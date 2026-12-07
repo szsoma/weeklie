@@ -22,7 +22,7 @@ import { startReminderScheduler } from './lib/reminders'
 import { computeDropOrder } from './lib/reorder'
 import { startWeeklyHabitScheduler } from './lib/scheduler'
 import { isOwnerSession } from './lib/owner-access'
-import { ownerEmail, supabase } from './lib/supabase'
+import { initialAuthRedirect, ownerEmail, supabase } from './lib/supabase'
 import { useStore } from './store'
 
 function decodeShareToken(token: string) {
@@ -78,6 +78,7 @@ function AuthenticatedApp() {
 
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [settingNewPin, setSettingNewPin] = useState(initialAuthRedirect?.kind === 'recovery')
   const [showReview, setShowReview] = useState(false)
   const [showAbout, setShowAbout] = useState(false)
   const [showFeatures, setShowFeatures] = useState(false)
@@ -97,7 +98,8 @@ function AuthenticatedApp() {
       }
       setAuthReady(true)
     })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setSettingNewPin(true)
       setSession(s)
       if (!isOwnerSession(s, ownerEmail)) {
         clearSessionData()
@@ -224,7 +226,11 @@ function AuthenticatedApp() {
   }
 
   if (!ownerSession) {
-    return <AuthScreen />
+    return <AuthScreen initialError={initialAuthRedirect?.kind === 'error' ? initialAuthRedirect.message : null} />
+  }
+
+  if (settingNewPin) {
+    return <AuthScreen mode="set-pin" onPinSet={() => setSettingNewPin(false)} />
   }
 
   return (
