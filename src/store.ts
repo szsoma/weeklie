@@ -1,5 +1,4 @@
 import { create } from 'zustand'
-import { subWeeks } from 'date-fns'
 import { supabase } from './lib/supabase'
 import { createId } from './nanoid'
 import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
@@ -10,6 +9,7 @@ import { findOverdueTasks } from './rollover'
 import { restoreDeletedTask, revertDayCheckin, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
+import { planCopyLastWeek } from './lib/week-tasks'
 import type {
   DayCheckin,
   FocusColumnId,
@@ -399,29 +399,17 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
 
   copyLastWeekTasks: async () => {
-    const { currentWeekStart, tasks } = get()
-    const previousWeekStart = subWeeks(currentWeekStart, 1)
-    const previousDays = getWeekDays(previousWeekStart).map(formatDate)
-    const currentDays = getWeekDays(currentWeekStart).map(formatDate)
-    const copied = tasks
-      .filter(task => task.date !== null && previousDays.includes(task.date) && !task.done)
-      .sort((a, b) => {
-        if (a.date === b.date) return a.order - b.order
-        return (a.date ?? '').localeCompare(b.date ?? '')
-      })
-
-    for (const task of copied) {
-      const previousDayIndex = previousDays.indexOf(task.date!)
-      const targetDate = currentDays[previousDayIndex]
-      if (!targetDate) continue
-      await get().addTask(task.title, targetDate, getTaskCarryoverOptions(task, {
+    const plan = planCopyLastWeek(get().tasks, get().currentWeekStart)
+    let created = 0
+    for (const { source, targetDate } of plan) {
+      const task = await get().addTask(source.title, targetDate, getTaskCarryoverOptions(source, {
         recurrence: null,
         due_time: null,
         silent: true,
       }))
+      if (task) created += 1
     }
-
-    return copied.length
+    return created
   },
 
   generateRecurringTasksForWeek: async (weekStart) => {

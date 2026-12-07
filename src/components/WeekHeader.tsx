@@ -7,6 +7,7 @@ import {
   nextWeek,
   prevWeek,
 } from "../dates";
+import { countHiddenDone, planCopyLastWeek } from "../lib/week-tasks";
 
 function Chevron({ direction }: { direction: "left" | "right" }) {
   return (
@@ -172,25 +173,18 @@ export default function WeekHeader({ onShowReview, onShowShare }: Props) {
   const setHideDone = useStore((s) => s.setHideDone);
   const todayFocusActive = useStore((s) => s.todayFocusActive);
   const toggleTodayFocus = useStore((s) => s.toggleTodayFocus);
-  const doneCount = useStore((s) => s.tasks.filter((t) => t.done).length);
   const tasks = useStore((s) => s.tasks);
   const copyLastWeekTasks = useStore((s) => s.copyLastWeekTasks);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isCopyingLastWeek, setIsCopyingLastWeek] = useState(false);
 
-  const previousWeekStart = prevWeek(currentWeekStart);
+  const doneCount = countHiddenDone(tasks, currentWeekStart);
+  const copyableCount = planCopyLastWeek(tasks, currentWeekStart).length;
   const today = formatDate(new Date());
   const visibleWeekIncludesToday = getWeekDays(currentWeekStart)
     .map(formatDate)
     .includes(today);
-  const previousWeekDates = new Set(
-    getWeekDays(previousWeekStart).map(formatDate),
-  );
-  const previousUndoneCount = tasks.filter(
-    (task) =>
-      task.date !== null && previousWeekDates.has(task.date) && !task.done,
-  ).length;
-  const copyLastWeekDisabled = isCopyingLastWeek || previousUndoneCount === 0;
+  const copyLastWeekDisabled = isCopyingLastWeek || copyableCount === 0;
   const copyLastWeekLabel = isCopyingLastWeek ? "Copying" : "Copy last week";
   const hideDoneDesktopLabel = getHideDoneText(hideDone, doneCount, "plain");
   const hideDoneMobileLabel = getHideDoneText(
@@ -263,7 +257,7 @@ export default function WeekHeader({ onShowReview, onShowShare }: Props) {
             <button
               onClick={handleCopyLastWeek}
               disabled={copyLastWeekDisabled}
-              title={getCopyLastWeekTitle(previousUndoneCount)}
+              title={getCopyLastWeekTitle(copyableCount)}
               className={`${DESKTOP_ACTION_BUTTON_CLASS} ${DISABLED_ACTION_CLASS}`}
             >
               <span className="hidden md:inline px-4">{copyLastWeekLabel}</span>
