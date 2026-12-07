@@ -8,8 +8,8 @@ Weekly 2.0 adds a cohesive set of tools across the three moments of a week — s
 
 **Planning the week**
 - **Week intention** — a single italic line under the header ("This week I want to…") saved per week.
-- **Copy last week** — pull undone tasks from the previous week onto the matching weekdays (title, color, and note copied; recurrence and backlog items skipped).
-- **Recurring tasks** — mark a task Daily or Weekly; completing it spawns the next undone instance with the same title, color, note, and due time.
+- **Copy last week** — pull undone tasks from the previous week onto the matching weekdays (title, color, and note copied; repeating tasks and backlog items skipped).
+- **Repeating tasks** — repeat a task daily, on weekdays or weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule; each week gets its own copies.
 
 **Day-to-day execution**
 - **Today focus** — toggle the floating-nav pill (or the mobile header button) to collapse the grid to just today; the backlog hides and the toggle disables outside the current week.
@@ -18,7 +18,6 @@ Weekly 2.0 adds a cohesive set of tools across the three moments of a week — s
 - **Backlog search** — filter the backlog by title as you type.
 
 **Weekly review**
-- **Week-over-week trends** — a small four-week completion chart under the ring stat.
 - **Slipped-task emphasis** — tasks rolled over three or more times get a warning badge and a gentle "Still relevant?" nudge.
 
 The light-mode background was also lightened toward near-white paper so task highlight colors read more clearly; dark mode is unchanged.
@@ -59,14 +58,14 @@ Component tests live under `tests/` and run on Node's built-in test runner — e
 ```
 src/
 ├── components/      # UI: WeekGrid, DayColumn, TaskRow, BacklogPanel,
-│                    #     WeekHeader, WeekIntention, WeekTrendBars,
-│                    #     TodayFocusButton, FloatingNav, dialogs
+│                    #     WeekHeader, ReviewScreen, HabitRepeatPopover,
+│                    #     FloatingNav, dialogs
 ├── hooks/           # React hooks (useRollover, useTheme, useHideOnScroll,
 │                    #              useFocusTrap, useGlobalShortcuts)
 ├── lib/             # Pure helpers (supabase client, sound, fractional-index,
-│                    #     reorder, recurrence, reminders, notifications,
-│                    #     habits, task-colors, quick-capture, scheduler,
-│                    #     streak, keyboard, week-insights, week-share)
+│                    #     reorder, reminders, notifications, habits,
+│                    #     task-colors, quick-capture, scheduler, streak,
+│                    #     keyboard, week-review, week-tasks)
 ├── store.ts         # Zustand store: tasks, events, reviews, actions
 ├── dates.ts         # Date/week helpers
 ├── sw.ts            # Service worker — precaching + notification-click bridge
@@ -76,7 +75,9 @@ src/
 
 `supabase/schema.sql` is the reference schema. Weekly 2.0 adds nullable `recurrence`, `note`, and `due_time` columns on `tasks` and an `intention` column on `week_reviews`; apply the same `alter table … add column if not exists` statements to your Supabase project before deploying.
 
-**Required before deploying this frontend:** apply `supabase/migrations/20260816000000_widen_task_order.sql` (`alter table public.tasks alter column "order" type double precision`) to your Supabase project. Drag-to-reorder now persists fractional order values (e.g. `1.5`) between existing rows. If the column is still `integer` when the new frontend ships, PostgREST rejects those writes with a 400 on any mid-column drop and the optimistic reorder silently reverts.
+**Required before deploying this frontend:** apply `supabase/migrations/20261208000000_remove_sharing_and_legacy_recurrence.sql`. It drops week sharing and converts any old Daily/Weekly repeating tasks into habits; without it those tasks stop repeating.
+
+**Also required:** apply `supabase/migrations/20260816000000_widen_task_order.sql` (`alter table public.tasks alter column "order" type double precision`) to your Supabase project. Drag-to-reorder now persists fractional order values (e.g. `1.5`) between existing rows. If the column is still `integer` when the new frontend ships, PostgREST rejects those writes with a 400 on any mid-column drop and the optimistic reorder silently reverts.
 
 **Also required before deploying the habit integrity changes:** apply `supabase/migrations/20261005000000_habit_integrity.sql` to the same Supabase project. It adds authenticated database functions that atomically create generated tasks and habit instances, and remove a habit with its future generated tasks. The frontend calls these functions; habit generation and removal will fail until the migration is applied. The migration preserves existing rows.
 

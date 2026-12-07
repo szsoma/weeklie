@@ -23,7 +23,7 @@ create table if not exists public.tasks (
 );
 
 alter table public.tasks
-  add column if not exists recurrence text,
+  add column if not exists recurrence text, -- legacy, unused; see 20261208000000 migration
   add column if not exists note text,
   add column if not exists due_time text;
 
@@ -63,6 +63,7 @@ alter table public.week_reviews
 alter table public.week_reviews
   add column if not exists reviewed_at timestamptz;
 
+-- day_checkins is no longer used by the app; kept so past check-ins are not lost.
 create table if not exists public.day_checkins (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -76,23 +77,8 @@ create table if not exists public.day_checkins (
   check (energy is null or energy between 1 and 5)
 );
 
-create table if not exists public.week_shares (
-  id text primary key,
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  week_id text not null,
-  week_start text not null,
-  token text not null unique,
-  revoked_at timestamptz,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (user_id, week_start)
-);
-
 create index if not exists day_checkins_user_id_date_idx
   on public.day_checkins (user_id, date);
-
-create index if not exists week_shares_user_week_start_idx
-  on public.week_shares (user_id, week_start);
 
 -- ============================================================
 -- Habit tables
@@ -159,11 +145,6 @@ create trigger day_checkins_set_updated_at
   before update on public.day_checkins
   for each row execute function public.set_updated_at();
 
-drop trigger if exists week_shares_set_updated_at on public.week_shares;
-create trigger week_shares_set_updated_at
-  before update on public.week_shares
-  for each row execute function public.set_updated_at();
-
 drop trigger if exists habit_templates_set_updated_at on public.habit_templates;
 create trigger habit_templates_set_updated_at
   before update on public.habit_templates
@@ -178,7 +159,6 @@ alter table public.tasks enable row level security;
 alter table public.task_events enable row level security;
 alter table public.week_reviews enable row level security;
 alter table public.day_checkins enable row level security;
-alter table public.week_shares enable row level security;
 alter table public.habit_templates enable row level security;
 alter table public.habit_instances enable row level security;
 
@@ -245,27 +225,6 @@ create policy "Users can update own day_checkins"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-drop policy if exists "Users can read own week shares" on public.week_shares;
-create policy "Users can read own week shares"
-  on public.week_shares for select to authenticated
-  using (user_id = auth.uid());
-
-drop policy if exists "Users can create own week shares" on public.week_shares;
-create policy "Users can create own week shares"
-  on public.week_shares for insert to authenticated
-  with check (user_id = auth.uid());
-
-drop policy if exists "Users can update own week shares" on public.week_shares;
-create policy "Users can update own week shares"
-  on public.week_shares for update to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid());
-
-drop policy if exists "Users can delete own week shares" on public.week_shares;
-create policy "Users can delete own week shares"
-  on public.week_shares for delete to authenticated
-  using (user_id = auth.uid());
-
 -- Habit templates RLS
 drop policy if exists "Users can read own habit_templates" on public.habit_templates;
 create policy "Users can read own habit_templates"
@@ -300,68 +259,9 @@ create policy "Users can update own habit_instances"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
--- ============================================================
--- Shared week RPC (security definer, anon-accessible)
--- ============================================================
-
-create or replace function public.get_shared_week(share_token text)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  share_record public.week_shares%rowtype;
-  week_end text;
-begin
-  select *
-    into share_record
-    from public.week_shares
-    where token = share_token
-      and revoked_at is null
-    limit 1;
-
-  if share_record.id is null then
-    return jsonb_build_object(
-      'ok', false,
-      'reason', 'unavailable'
-    );
-  end if;
-
-  week_end := to_char((share_record.week_start::date + interval '7 days'), 'YYYY-MM-DD');
-
-  return jsonb_build_object(
-    'ok', true,
-    'week_id', share_record.week_id,
-    'week_start', share_record.week_start,
-    'tasks', coalesce(
-      (
-        select jsonb_agg(
-          jsonb_build_object(
-            'id', t.id,
-            'title', t.title,
-            'date', t.date,
-            'done', t.done,
-            'color', t.color,
-            'order', t."order"
-          )
-          order by t.date, t."order"
-        )
-        from public.tasks t
-        where t.user_id = share_record.user_id
-          and t.deleted_at is null
-          and t.date is not null
-          and t.date >= share_record.week_start
-          and t.date < week_end
-      ),
-      '[]'::jsonb
-    )
-  );
-end;
-$$;
-
-revoke all on function public.get_shared_week(text) from public;
-grant execute on function public.get_shared_week(text) to anon, authenticated;
+-- Week sharing was removed (20261208000000 migration).
+drop function if exists public.get_shared_week(text);
+drop table if exists public.week_shares;
 
 -- ============================================================
 -- Habit integrity RPCs (also applied by the 2026-10-05 migration)

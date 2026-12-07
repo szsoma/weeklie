@@ -48,3 +48,47 @@ test('schema.sql replays twice on an empty database and habit instances accept u
     execFileSync('dropdb', ['--if-exists', db])
   }
 })
+
+test('legacy daily/weekly recurrence becomes habits and week sharing is dropped', {
+  skip: process.env.WEEKLIE_PG_TEST !== '1',
+}, () => {
+  const db = `weeklie_legacy_${randomUUID().replaceAll('-', '').slice(0, 12)}`
+  const MIGRATION = file('../supabase/migrations/20261208000000_remove_sharing_and_legacy_recurrence.sql')
+  const runFile = (path) => execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', path], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  })
+  const sql = (query) => execFileSync('psql', ['-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', query], {
+    encoding: 'utf8',
+  }).trim()
+
+  execFileSync('createdb', [db])
+  try {
+    runFile(AUTH_STUB)
+    runFile(SCHEMA)
+    sql(`insert into auth.users (id) values ('${USER}')`)
+    // A database that still has sharing from before this change.
+    sql(`create table public.week_shares (id text primary key)`)
+    sql(`create function public.get_shared_week(share_token text) returns jsonb language sql as $$ select '{}'::jsonb $$`)
+    // Daily chain: Mon (done), Tue (undone), plus a duplicate undone Tue copy.
+    sql(`insert into public.tasks (id, user_id, title, date, planned_date, done, recurrence) values
+      ('d1', '${USER}', 'Stretch', '2026-12-07', '2026-12-07', true, 'daily'),
+      ('d2', '${USER}', 'Stretch', '2026-12-08', '2026-12-08', false, 'daily'),
+      ('d3', '${USER}', 'Stretch', '2026-12-08', '2026-12-08', false, 'daily'),
+      ('w1', '${USER}', 'Plan', '2026-12-04', '2026-12-04', false, 'weekly'),
+      ('x1', '${USER}', 'Gone', '2026-12-04', '2026-12-04', false, 'weekly'),
+      ('p1', '${USER}', 'Plain', '2026-12-04', '2026-12-04', false, null)`)
+    sql(`update public.tasks set deleted_at = now() where id = 'x1'`)
+
+    runFile(MIGRATION)
+
+    assert.equal(sql(`select to_regclass('public.week_shares') is null`), 't')
+    assert.equal(sql(`select count(*) from pg_proc where proname = 'get_shared_week'`), '0')
+    assert.equal(sql(`select count(*) from public.tasks where recurrence is not null`), '0')
+    assert.equal(sql(`select string_agg(task_id || ':' || recurrence::text, ' | ' order by task_id) from public.habit_templates`),
+      'd1:{"freq": "daily", "interval": 1, "byWeekdays": []} | w1:{"freq": "weekly", "interval": 1, "byWeekdays": [5]}')
+    assert.equal(sql(`select string_agg(i.task_id || '@' || i.for_date || '/' || i.period_start, ' ' order by i.task_id)
+      from public.habit_instances i`), 'd1@2026-12-07/2026-12-07 d2@2026-12-08/2026-12-07 w1@2026-12-04/2026-11-30')
+  } finally {
+    execFileSync('dropdb', ['--if-exists', db])
+  }
+})

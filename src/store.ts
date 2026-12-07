@@ -2,16 +2,14 @@ import { create } from 'zustand'
 import { supabase } from './lib/supabase'
 import { createId } from './nanoid'
 import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
-import { getNextAvailableRecurringDate, getRecurringSeedsForWeek } from './lib/recurrence'
 import { getTopOrderForDate, resolveQuickCaptureDate } from './lib/quick-capture'
 import { fetchAllPages } from './lib/pagination'
 import { findOverdueTasks } from './rollover'
-import { restoreDeletedTask, revertDayCheckin, revertTaskUpdate } from './lib/optimistic'
+import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
 import { planCopyLastWeek } from './lib/week-tasks'
 import type {
-  DayCheckin,
   FocusColumnId,
   HabitInstance,
   HabitTemplate,
@@ -52,7 +50,7 @@ function readHideDone(): boolean {
 
 type AddTaskOptions = Partial<Pick<
   Task,
-  'color' | 'recurrence' | 'note' | 'due_time' | 'planned_date' | 'order'
+  'color' | 'note' | 'due_time' | 'planned_date' | 'order'
 >> & {
   silent?: boolean;
 };
@@ -78,7 +76,6 @@ type State = {
   tasks: Task[]
   events: TaskEvent[]
   reviews: WeekReview[]
-  dayCheckins: DayCheckin[]
   currentWeekStart: Date
   isLoading: boolean
   hideDone: boolean
@@ -97,7 +94,6 @@ type Actions = {
   loadTasks: () => Promise<boolean>
   loadEvents: () => Promise<void>
   loadReviews: () => Promise<void>
-  loadDayCheckinsForWeek: (weekStart: Date) => Promise<void>
   clearSessionData: () => void
   addTask: (title: string, date: string | null, options?: AddTaskOptions) => Promise<Task | null>
   updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>
@@ -105,7 +101,6 @@ type Actions = {
   deleteTask: (id: string) => Promise<void>
   moveTask: (id: string, newDate: string | null, newOrder: number) => Promise<void>
   copyLastWeekTasks: () => Promise<number>
-  generateRecurringTasksForWeek: (weekStart: Date) => Promise<void>
   setCurrentWeekStart: (date: Date) => Promise<void>
   rolloverTasks: () => Promise<number>
   saveReview: (review: WeekReview) => Promise<boolean>
@@ -123,7 +118,6 @@ type Actions = {
   openKeyboardHelp: () => void
   closeKeyboardHelp: () => void
   toggleTodayFocus: () => void
-  upsertDayCheckin: (date: string, updates: Partial<Pick<DayCheckin, 'energy' | 'mood' | 'note'>>) => Promise<void>
   createTaskFromQuickCapture: (input: {
     title: string;
     destination: QuickCaptureDestination;
@@ -164,7 +158,6 @@ function getTaskCarryoverOptions(
 ): AddTaskOptions {
   return {
     color: task.color,
-    recurrence: task.recurrence,
     note: task.note,
     due_time: task.due_time,
     ...overrides,
@@ -219,7 +212,6 @@ export const useStore = create<State & Actions>((set, get) => ({
   tasks: [],
   events: [],
   reviews: [],
-  dayCheckins: [],
   currentWeekStart: getWeekStart(new Date()),
   isLoading: true,
   hideDone: readHideDone(),
@@ -243,7 +235,6 @@ export const useStore = create<State & Actions>((set, get) => ({
         .range(from, to))
       const tasks = data.slice().sort((a, b) => a.order - b.order)
       set({ tasks, isLoading: false })
-      await get().generateRecurringTasksForWeek(get().currentWeekStart)
       return true
     } catch (error) {
       console.error('loadTasks failed', error)
@@ -278,27 +269,10 @@ export const useStore = create<State & Actions>((set, get) => ({
     }
   },
 
-  loadDayCheckinsForWeek: async (weekStart) => {
-    const days = getWeekDays(weekStart).map(formatDate)
-    const { data, error } = await supabase
-      .from('day_checkins')
-      .select('*')
-      .gte('date', days[0])
-      .lte('date', days[6])
-
-    if (error) {
-      console.error('loadDayCheckinsForWeek failed', error)
-      return
-    }
-
-    set({ dayCheckins: (data as DayCheckin[]) ?? [] })
-  },
-
   clearSessionData: () => set({
     tasks: [],
     events: [],
     reviews: [],
-    dayCheckins: [],
     quickCaptureOpen: false,
     quickCaptureNotice: null,
     backlogSearchFocused: false,
@@ -323,7 +297,6 @@ export const useStore = create<State & Actions>((set, get) => ({
       done: false,
       done_at: null,
       color: options.color ?? null,
-      recurrence: options.recurrence ?? null,
       note: options.note ?? null,
       due_time: options.due_time ?? null,
       order: options.order ?? maxOrder + 1,
@@ -370,16 +343,6 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!saved) return
     if (done) playChime('complete')
     await logEvent(id, done ? 'completed' : 'reopened', task.date, task.date)
-
-    if (!done || !task.recurrence) return
-
-    const nextDate = getNextAvailableRecurringDate(get().tasks, task)
-    if (!nextDate) return
-
-    await get().addTask(task.title, nextDate, getTaskCarryoverOptions(task, {
-      planned_date: nextDate,
-      silent: true,
-    }))
   },
 
   deleteTask: async (id) => {
@@ -429,23 +392,12 @@ export const useStore = create<State & Actions>((set, get) => ({
     let created = 0
     for (const { source, targetDate } of plan) {
       const task = await get().addTask(source.title, targetDate, getTaskCarryoverOptions(source, {
-        recurrence: null,
         due_time: null,
         silent: true,
       }))
       if (task) created += 1
     }
     return created
-  },
-
-  generateRecurringTasksForWeek: async (weekStart) => {
-    const seeds = getRecurringSeedsForWeek(get().tasks, weekStart)
-    for (const seed of seeds) {
-      await get().addTask(seed.sourceTask.title, seed.date, getTaskCarryoverOptions(seed.sourceTask, {
-        planned_date: seed.date,
-        silent: true,
-      }))
-    }
   },
 
   setCurrentWeekStart: async (date) => {
@@ -456,7 +408,6 @@ export const useStore = create<State & Actions>((set, get) => ({
         ? get().todayFocusActive
         : false,
     })
-    await get().generateRecurringTasksForWeek(date)
   },
 
   rolloverTasks: async () => {
@@ -613,46 +564,6 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!targetDate) return
     await get().moveTask(task.id, targetDate, getTopOrderForDate(tasks, targetDate))
     set({ focusedColumnId: targetDate })
-  },
-
-  upsertDayCheckin: async (date, updates) => {
-    const existing = get().dayCheckins.find(checkin => checkin.date === date)
-    const now = new Date().toISOString()
-    const applied: Partial<DayCheckin> = { ...updates, updated_at: now }
-    const optimistic = existing
-      ? { ...existing, ...applied }
-      : {
-          id: `pending-${date}`,
-          user_id: '',
-          date,
-          energy: updates.energy ?? null,
-          mood: updates.mood ?? null,
-          note: updates.note ?? null,
-          created_at: now,
-          updated_at: now,
-        }
-
-    set(state => ({
-      dayCheckins: state.dayCheckins.filter(checkin => checkin.date !== date).concat(optimistic as DayCheckin),
-    }))
-
-    const { data, error } = await supabase
-      .from('day_checkins')
-      .upsert({ date, ...updates }, { onConflict: 'user_id,date' })
-      .select()
-      .single()
-
-    if (error) {
-      console.error('upsertDayCheckin failed', error)
-      set(state => ({ dayCheckins: revertDayCheckin(state.dayCheckins, date, existing, applied) }))
-      return
-    }
-
-    set({
-      dayCheckins: get().dayCheckins
-        .filter(checkin => checkin.date !== date)
-        .concat(data as DayCheckin),
-    })
   },
 
   createTaskFromQuickCapture: async (input) => {

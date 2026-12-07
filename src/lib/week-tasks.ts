@@ -29,7 +29,7 @@ export function planCopyLastWeek(
   )
 
   return tasks
-    .filter(t => t.date !== null && previousDays.includes(t.date) && !t.done && !t.recurrence && !skipTaskIds.has(t.id))
+    .filter(t => t.date !== null && previousDays.includes(t.date) && !t.done && !skipTaskIds.has(t.id))
     .sort((a, b) => (a.date === b.date ? a.order - b.order : (a.date as string).localeCompare(b.date as string)))
     .map(source => ({ source, targetDate: currentDays[previousDays.indexOf(source.date as string)] }))
     .filter(item => !occupied.has(slotKey(item.targetDate, item.source.title)))

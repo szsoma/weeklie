@@ -88,26 +88,6 @@ function SettingsSection({ label, action, children }: SettingsSectionProps) {
   );
 }
 
-function RepeatIcon({ color }: { color?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-4 w-4"
-      fill="none"
-      stroke={color ?? "currentColor"}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M17 1l4 4-4 4" />
-      <path d="M3 11V9a4 4 0 014-4h14" />
-      <path d="M7 23l-4-4 4-4" />
-      <path d="M21 13v2a4 4 0 01-4 4H3" />
-    </svg>
-  );
-}
-
 function ClockIcon() {
   return (
     <svg
@@ -424,16 +404,6 @@ export default function TaskRow({ task }: Props) {
         >
           <ClockIcon />
           {task.due_time}
-        </span>
-      )}
-
-      {task.recurrence && (
-        <span
-          className="z-[1] flex-shrink-0 text-faint"
-          title={`Repeats ${task.recurrence}`}
-          aria-label={`Repeats ${task.recurrence}`}
-        >
-          <RepeatIcon color={taskColor ?? undefined} />
         </span>
       )}
 

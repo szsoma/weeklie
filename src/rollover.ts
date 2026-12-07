@@ -11,8 +11,8 @@ type FindOverdueOptions = {
 /**
  * Tasks to move onto today.
  *
- * Recurring tasks (legacy `recurrence`) and habit tasks are skipped: the app
- * already generates today's occurrence for them, so rolling yesterday's
+ * Habit tasks are skipped: the app already generates today's occurrence for
+ * them, so rolling yesterday's
  * occurrence forward would duplicate it. A missed occurrence stays on its day.
  */
 export function findOverdueTasks(tasks: Task[], options: FindOverdueOptions = {}): Task[] {
@@ -23,7 +23,6 @@ export function findOverdueTasks(tasks: Task[], options: FindOverdueOptions = {}
          t.date < today &&
          !t.done &&
          t.last_rolled_over_at !== today &&
-         !t.recurrence &&
          !skip.has(t.id),
   )
 }

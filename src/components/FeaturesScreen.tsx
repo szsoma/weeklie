@@ -24,29 +24,53 @@ const groups: FeatureGroup[] = [
     title: "Planning the week",
     items: [
       {
-        name: "Copy last week",
-        desc: "Pull undone tasks from the previous week onto the matching weekdays (title, color, and note copied; recurrence and backlog items skipped).",
+        name: "Week grid and backlog",
+        desc: "Monday to Sunday columns plus a backlog. Drag tasks to reorder them within a day or move them across days.",
       },
       {
-        name: "Recurring tasks",
-        desc: "Mark a task Daily or Weekly; completing it spawns the next undone instance with the same title, color, note, and due time.",
+        name: "Copy last week",
+        desc: "Pull last week's undone tasks onto the matching weekdays, with their color and note. Repeating tasks and backlog items are skipped.",
+      },
+      {
+        name: "Repeating tasks",
+        desc: "Set a task to repeat daily, on weekdays, on weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule. Each week gets its own copies, and the repeat menu shows this week's progress.",
+      },
+      {
+        name: "Quick capture",
+        desc: "Add a task from anywhere with the + button or Cmd/Ctrl + K, and pick its day and color as you type.",
       },
     ],
   },
   {
-    title: "Day-to-day execution",
+    title: "Day-to-day",
     items: [
       {
-        name: "Due-time reminders",
-        desc: "Set a reminder time on a task and get a browser notification with a Mark done action when it fires.",
+        name: "Today focus",
+        desc: "Collapse the grid to just today. Only available while you're looking at the current week.",
       },
       {
-        name: "Task notes",
-        desc: "A short second line under any task title for context (saves on blur / Enter, discards on Escape).",
+        name: "Automatic rollover",
+        desc: "Unfinished tasks from past days move to today. Repeating tasks stay where they were.",
+      },
+      {
+        name: "Hide done",
+        desc: "Hide finished tasks to see only what's left.",
+      },
+      {
+        name: "Reminders",
+        desc: "Set a reminder time on a task to get a notification with a Mark done action.",
+      },
+      {
+        name: "Notes and colors",
+        desc: "Add a short note under any task and color it to group related work.",
       },
       {
         name: "Backlog search",
         desc: "Filter the backlog by title as you type.",
+      },
+      {
+        name: "Chimes",
+        desc: "A soft sound when you add or complete a task.",
       },
     ],
   },
@@ -54,12 +78,16 @@ const groups: FeatureGroup[] = [
     title: "Weekly review",
     items: [
       {
-        name: "Week-over-week trends",
-        desc: "A small four-week completion chart under the ring stat.",
+        name: "Completion and streak",
+        desc: "See how much of the week you finished and how many weeks in a row you've done a review.",
       },
       {
-        name: "Slipped-task emphasis",
-        desc: "Tasks rolled over three or more times get a warning badge and a gentle \"Still relevant?\" nudge.",
+        name: "Slipped tasks",
+        desc: "Tasks that rolled over three or more times are flagged with a \"Still relevant?\" nudge. Any rolled-over task can be moved to next week, sent to the backlog, or deleted from the review.",
+      },
+      {
+        name: "Reflection",
+        desc: "Write a short note on how the week went.",
       },
     ],
   },
@@ -154,10 +182,6 @@ export default function FeaturesScreen({ onClose }: Props) {
           </p>
         </section>
 
-        <p className="mt-3 pt-4 border-t border-rule text-[12px] leading-relaxed text-faint">
-          The light-mode background was lightened toward near-white paper so task
-          highlight colors read more clearly; dark mode is unchanged.
-        </p>
       </div>
     </div>
   );

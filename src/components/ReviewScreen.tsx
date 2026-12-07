@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { useStore } from "../store";
 import { getWeekId } from "../dates";
-import { summarizeDayCheckins } from "../lib/week-insights";
 import { calculateReviewStreak, isCompletedReview } from "../lib/streak";
 import { computeWeekReviewStats, getNextWeekStartKey } from "../lib/week-review";
 import { getTopOrderForDate } from "../lib/quick-capture";
 import RingChart from "./RingChart";
-import WeekTrendBars from "./WeekTrendBars";
 import type { WeekReview } from "../types";
 
 type Props = {
@@ -18,7 +16,6 @@ export default function ReviewScreen({ onClose }: Props) {
   const events = useStore((s) => s.events);
   const reviews = useStore((s) => s.reviews);
   const weekStart = useStore((s) => s.currentWeekStart);
-  const dayCheckins = useStore((s) => s.dayCheckins);
   const saveReview = useStore((s) => s.saveReview);
   const deleteTask = useStore((s) => s.deleteTask);
   const moveTask = useStore((s) => s.moveTask);
@@ -28,7 +25,6 @@ export default function ReviewScreen({ onClose }: Props) {
   const existingReview = reviews.find((review) => review.week_id === weekId);
   const { weekTasks, completed, rolledOver, completedTaskIds, rolledOverTaskIds } =
     computeWeekReviewStats(tasks, events, weekStart);
-  const dayCheckinSummary = summarizeDayCheckins(dayCheckins, weekTasks);
   const completedReviews = reviews.filter(isCompletedReview);
 
   const [reflection, setReflection] = useState(existingReview?.reflection ?? "");
@@ -102,15 +98,6 @@ export default function ReviewScreen({ onClose }: Props) {
           </div>
         </div>
 
-        <WeekTrendBars
-          reviews={completedReviews}
-          currentWeek={{
-            week_id: weekId,
-            completed_count: completed.length,
-            planned_count: weekTasks.length,
-          }}
-        />
-
         {/* Done list */}
         <div className="mb-6">
           <h3 className="font-mono text-[12px] uppercase text-faint mb-3">
@@ -179,21 +166,6 @@ export default function ReviewScreen({ onClose }: Props) {
             })}
           </div>
         )}
-
-        <div className="mb-6">
-          <h3 className="mb-3 font-mono text-[12px] uppercase text-faint">
-            Daily rhythm
-          </h3>
-          <div className="space-y-2 rounded-xl bg-ink/[0.035] p-3 text-sm text-muted">
-            <div>Average energy: {dayCheckinSummary.averageEnergy ?? "No data"}</div>
-            <div>Most common mood: {dayCheckinSummary.mostCommonMood ?? "No data"}</div>
-            <div>Best energy day: {dayCheckinSummary.bestEnergyDay ?? "No data"}</div>
-            <div>Lowest energy day: {dayCheckinSummary.lowestEnergyDay ?? "No data"}</div>
-            {dayCheckinSummary.energyCompletionInsight && (
-              <div className="text-ink">{dayCheckinSummary.energyCompletionInsight}</div>
-            )}
-          </div>
-        </div>
 
         {/* Reflection */}
         <div className="mb-6">
