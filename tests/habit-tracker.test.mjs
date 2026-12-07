@@ -14,7 +14,7 @@ for (const path of migrationFiles) {
     assert.match(migration, /create table if not exists public\.habit_instances/);
     assert.match(migration, /habit_template_id text not null references public\.habit_templates/);
     assert.match(migration, /task_id text not null references public\.tasks/);
-    assert.match(migration, /unique \(habit_template_id, for_date\)/);
+    assert.match(migration, /create unique index if not exists habit_instances_template_date_idx\s+on public\.habit_instances \(habit_template_id, for_date\)/);
   });
 
   test(`migration scopes habit data to authenticated users`, () => {

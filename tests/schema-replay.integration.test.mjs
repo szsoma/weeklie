@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const file = (path) => fileURLToPath(new URL(path, import.meta.url))
+const AUTH_STUB = file('./fixtures/supabase-auth-stub.sql')
+const SCHEMA = file('../supabase/schema.sql')
+const NEW_MIGRATIONS = [
+  file('../supabase/migrations/20261207010000_drop_habit_instances_updated_at_trigger.sql'),
+]
+const USER = '00000000-0000-0000-0000-000000000001'
+
+test('schema.sql replays twice on an empty database and habit instances accept updates', {
+  skip: process.env.WEEKLIE_PG_TEST !== '1',
+}, () => {
+  const db = `weeklie_schema_${randomUUID().replaceAll('-', '').slice(0, 12)}`
+  const runFile = (path) => execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-f', path], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  })
+  const sql = (query) => execFileSync('psql', ['-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-d', db, '-c', query], {
+    encoding: 'utf8',
+  }).trim()
+
+  execFileSync('createdb', [db])
+  try {
+    runFile(AUTH_STUB)
+    runFile(SCHEMA)
+    runFile(SCHEMA) // the reference schema must be idempotent
+    sql(`insert into auth.users (id) values ('${USER}')`)
+    for (const migration of NEW_MIGRATIONS) runFile(migration)
+
+    sql(`insert into public.tasks (id, user_id, title, date) values ('t1', '${USER}', 'Stretch', '2026-12-07')`)
+    sql(`insert into public.habit_templates (id, user_id, task_id) values ('h1', '${USER}', 't1')`)
+    sql(`insert into public.habit_instances (id, habit_template_id, user_id, task_id, for_date, period_start)
+         values ('i1', 'h1', '${USER}', 't1', '2026-12-07', '2026-12-07')`)
+    sql(`update public.habit_instances set period_start = '2026-12-07' where id = 'i1'`)
+    assert.equal(sql('select count(*) from public.habit_instances'), '1')
+  } finally {
+    execFileSync('dropdb', ['--if-exists', db])
+  }
+})

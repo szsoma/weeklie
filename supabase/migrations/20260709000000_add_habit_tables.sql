@@ -34,19 +34,12 @@ create index if not exists habit_instances_user_id_date_idx
 create unique index if not exists habit_instances_template_date_idx
   on public.habit_instances (habit_template_id, for_date);
 
-alter table public.habit_instances
-  add constraint if not exists habit_instances_template_date_unq
-  unique (habit_template_id, for_date);
 
 drop trigger if exists habit_templates_set_updated_at on public.habit_templates;
 create trigger habit_templates_set_updated_at
   before update on public.habit_templates
   for each row execute function public.set_updated_at();
 
-drop trigger if exists habit_instances_set_updated_at on public.habit_instances;
-create trigger habit_instances_set_updated_at
-  before update on public.habit_instances
-  for each row execute function public.set_updated_at();
 
 alter table public.habit_templates enable row level security;
 alter table public.habit_instances enable row level security;
