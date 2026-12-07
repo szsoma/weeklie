@@ -10,8 +10,16 @@ function weekDateKeys(weekStart: Date): string[] {
 
 const slotKey = (date: string, title: string) => `${date}\u0000${title}`
 
-/** Undone tasks from last week mapped onto the same weekday, minus ones already copied. */
-export function planCopyLastWeek(tasks: Task[], currentWeekStart: Date): CopyPlanItem[] {
+/**
+ * Undone one-off tasks from last week mapped onto the same weekday, minus ones
+ * already copied. Recurring and habit tasks are excluded: they generate their own
+ * occurrences, and a one-off copy would duplicate them after rollover.
+ */
+export function planCopyLastWeek(
+  tasks: Task[],
+  currentWeekStart: Date,
+  skipTaskIds: ReadonlySet<string> = new Set(),
+): CopyPlanItem[] {
   const previousDays = weekDateKeys(subWeeks(currentWeekStart, 1))
   const currentDays = weekDateKeys(currentWeekStart)
   const occupied = new Set(
@@ -21,7 +29,7 @@ export function planCopyLastWeek(tasks: Task[], currentWeekStart: Date): CopyPla
   )
 
   return tasks
-    .filter(t => t.date !== null && previousDays.includes(t.date) && !t.done)
+    .filter(t => t.date !== null && previousDays.includes(t.date) && !t.done && !t.recurrence && !skipTaskIds.has(t.id))
     .sort((a, b) => (a.date === b.date ? a.order - b.order : (a.date as string).localeCompare(b.date as string)))
     .map(source => ({ source, targetDate: currentDays[previousDays.indexOf(source.date as string)] }))
     .filter(item => !occupied.has(slotKey(item.targetDate, item.source.title)))

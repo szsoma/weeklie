@@ -79,7 +79,8 @@ export default function ReviewScreen({ onClose }: Props) {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="grid place-items-center w-9 h-9 rounded-md text-muted hover:text-ink hover:bg-ink/[0.06] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            disabled={saveState === "saving"}
+            className="disabled:opacity-50 grid place-items-center w-9 h-9 rounded-md text-muted hover:text-ink hover:bg-ink/[0.06] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           >
             ✕
           </button>

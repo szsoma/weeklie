@@ -174,12 +174,18 @@ export default function WeekHeader({ onShowReview, onShowShare }: Props) {
   const todayFocusActive = useStore((s) => s.todayFocusActive);
   const toggleTodayFocus = useStore((s) => s.toggleTodayFocus);
   const tasks = useStore((s) => s.tasks);
+  const habitTemplates = useStore((s) => s.habitTemplates);
+  const habitInstances = useStore((s) => s.habitInstances);
   const copyLastWeekTasks = useStore((s) => s.copyLastWeekTasks);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isCopyingLastWeek, setIsCopyingLastWeek] = useState(false);
 
   const doneCount = countHiddenDone(tasks, currentWeekStart);
-  const copyableCount = planCopyLastWeek(tasks, currentWeekStart).length;
+  const habitTaskIds = new Set([
+    ...habitTemplates.map((h) => h.task_id),
+    ...habitInstances.map((h) => h.task_id),
+  ]);
+  const copyableCount = planCopyLastWeek(tasks, currentWeekStart, habitTaskIds).length;
   const today = formatDate(new Date());
   const visibleWeekIncludesToday = getWeekDays(currentWeekStart)
     .map(formatDate)

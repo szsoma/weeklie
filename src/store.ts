@@ -139,6 +139,25 @@ type Actions = {
   deleteHabitTemplateForTask: (taskId: string) => Promise<void>
 }
 
+// Habit tasks are looked up in the database rather than in state: habit
+// templates may still be loading, and instances are only loaded for the
+// visible week. Throws on failure.
+async function loadHabitTaskIds(): Promise<Set<string>> {
+  const [instanceRows, templateRows] = await Promise.all([
+    fetchAllPages<{ task_id: string }>((from, to) => supabase
+      .from('habit_instances')
+      .select('task_id')
+      .order('id', { ascending: true })
+      .range(from, to)),
+    fetchAllPages<{ task_id: string }>((from, to) => supabase
+      .from('habit_templates')
+      .select('task_id')
+      .order('id', { ascending: true })
+      .range(from, to)),
+  ])
+  return new Set([...instanceRows, ...templateRows].map(row => row.task_id))
+}
+
 function getTaskCarryoverOptions(
   task: Task,
   overrides: AddTaskOptions = {},
@@ -399,7 +418,14 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
 
   copyLastWeekTasks: async () => {
-    const plan = planCopyLastWeek(get().tasks, get().currentWeekStart)
+    let habitTaskIds: Set<string>
+    try {
+      habitTaskIds = await loadHabitTaskIds()
+    } catch (error) {
+      console.error('copyLastWeekTasks could not load habit tasks', error)
+      return 0
+    }
+    const plan = planCopyLastWeek(get().tasks, get().currentWeekStart, habitTaskIds)
     let created = 0
     for (const { source, targetDate } of plan) {
       const task = await get().addTask(source.title, targetDate, getTaskCarryoverOptions(source, {
@@ -442,19 +468,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     // visible week.
     let habitTaskIds: Set<string>
     try {
-      const [instanceRows, templateRows] = await Promise.all([
-        fetchAllPages<{ task_id: string }>((from, to) => supabase
-          .from('habit_instances')
-          .select('task_id')
-          .order('id', { ascending: true })
-          .range(from, to)),
-        fetchAllPages<{ task_id: string }>((from, to) => supabase
-          .from('habit_templates')
-          .select('task_id')
-          .order('id', { ascending: true })
-          .range(from, to)),
-      ])
-      habitTaskIds = new Set([...instanceRows, ...templateRows].map(row => row.task_id))
+      habitTaskIds = await loadHabitTaskIds()
     } catch (error) {
       console.error('rolloverTasks could not load habit tasks', error)
       return 0

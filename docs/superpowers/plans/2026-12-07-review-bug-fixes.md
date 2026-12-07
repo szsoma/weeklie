@@ -1564,7 +1564,11 @@ Ask the user before applying anything to the hosted project. Apply, in order, th
 1. `supabase/migrations/20261207000000_review_completion_marker.sql`
 2. `supabase/migrations/20261207010000_drop_habit_instances_updated_at_trigger.sql`
 
-Both are safe to re-run. Then deploy the frontend. Deploying the frontend first resets the visible streak to 1 until the backfill runs (`isCompletedReview` sees no `reviewed_at`), but nothing breaks.
+Both are safe to re-run. Then deploy the frontend.
+
+Deploy order matters: if the frontend ships before the migration, every review save fails (unknown column `reviewed_at`) and shows the error banner.
+
+Then re-run the backfill once the new build has rolled out (for example a day later). Installed PWA copies keep the old bundle until their service worker updates, and reviews saved from an old bundle after the migration get `reviewed_at = null`, so they would not count toward the streak. Run the backfill `update public.week_reviews ...` statement from `20261207000000_review_completion_marker.sql` once more. It is idempotent.
 
 - [ ] **Step 4: Finish the branch**
 

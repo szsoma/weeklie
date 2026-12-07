@@ -44,3 +44,14 @@ test('countHiddenDone counts done tasks in the visible week and the backlog only
   ]
   assert.equal(countHiddenDone(tasks, WEEK), 2)
 })
+
+test('recurring tasks from last week are not planned', () => {
+  const tasks = [task('rec', '2026-11-30', { recurrence: 'daily' }), task('one', '2026-11-30')]
+  assert.deepEqual(plan(tasks), [['one', '2026-12-07']])
+})
+
+test('tasks in skipTaskIds are not planned but siblings still are', () => {
+  const tasks = [task('habit', '2026-11-30'), task('one', '2026-11-30', { order: 2 })]
+  const planned = planCopyLastWeek(tasks, WEEK, new Set(['habit'])).map(i => i.source.id)
+  assert.deepEqual(planned, ['one'])
+})
