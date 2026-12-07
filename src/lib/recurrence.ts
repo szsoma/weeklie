@@ -1,4 +1,4 @@
-import { addDaysToDateKey, addWeeksToDateKey, formatDate, isDateInWeek } from '../dates'
+import { addDaysToDateKey, addWeeksToDateKey, formatDate, isDateInWeek } from '../dates.ts'
 import type { Task, TaskRecurrence } from '../types'
 
 export type RecurringTaskSeed = {

@@ -6,6 +6,7 @@ import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
 import { getNextAvailableRecurringDate, getRecurringSeedsForWeek } from './lib/recurrence'
 import { getTopOrderForDate, resolveQuickCaptureDate } from './lib/quick-capture'
 import { fetchAllPages } from './lib/pagination'
+import { findOverdueTasks } from './rollover'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
 import type {
@@ -441,15 +442,33 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
 
   rolloverTasks: async () => {
-    const tasks = get().tasks
     const today = formatDate(new Date())
-    const overdue = tasks.filter(
-      t => t.date !== null &&
-           t.date < today &&
-           !t.done &&
-           t.last_rolled_over_at !== today,
-    )
+    if (findOverdueTasks(get().tasks, { today }).length === 0) return 0
 
+    // Look habit tasks up in the database rather than in state: habit
+    // templates may still be loading, and instances are only loaded for the
+    // visible week.
+    let habitTaskIds: Set<string>
+    try {
+      const [instanceRows, templateRows] = await Promise.all([
+        fetchAllPages<{ task_id: string }>((from, to) => supabase
+          .from('habit_instances')
+          .select('task_id')
+          .order('id', { ascending: true })
+          .range(from, to)),
+        fetchAllPages<{ task_id: string }>((from, to) => supabase
+          .from('habit_templates')
+          .select('task_id')
+          .order('id', { ascending: true })
+          .range(from, to)),
+      ])
+      habitTaskIds = new Set([...instanceRows, ...templateRows].map(row => row.task_id))
+    } catch (error) {
+      console.error('rolloverTasks could not load habit tasks', error)
+      return 0
+    }
+
+    const overdue = findOverdueTasks(get().tasks, { today, skipTaskIds: habitTaskIds })
     for (const task of overdue) {
       await get().updateTask(task.id, {
         date: today,
