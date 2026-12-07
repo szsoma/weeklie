@@ -1,27 +1,17 @@
 import { useState } from "react";
 import { useStore } from "../store";
-import { formatDate, getWeekDays, getWeekId } from "../dates";
+import { getWeekId } from "../dates";
 import { summarizeDayCheckins } from "../lib/week-insights";
 import { calculateReviewStreak } from "../lib/streak";
-import { endOfISOWeek } from "date-fns";
+import { computeWeekReviewStats, getNextWeekStartKey } from "../lib/week-review";
+import { getTopOrderForDate } from "../lib/quick-capture";
 import RingChart from "./RingChart";
 import WeekTrendBars from "./WeekTrendBars";
-import type { TaskEvent, WeekReview } from "../types";
+import type { WeekReview } from "../types";
 
 type Props = {
   onClose: () => void;
 };
-
-function getEventTaskIds(
-  events: Pick<TaskEvent, "task_id" | "type">[],
-  type: TaskEvent["type"],
-): string[] {
-  return [
-    ...new Set(
-      events.filter((event) => event.type === type).map((event) => event.task_id),
-    ),
-  ];
-}
 
 export default function ReviewScreen({ onClose }: Props) {
   const tasks = useStore((s) => s.tasks);
@@ -33,40 +23,22 @@ export default function ReviewScreen({ onClose }: Props) {
   const deleteTask = useStore((s) => s.deleteTask);
   const moveTask = useStore((s) => s.moveTask);
 
-  const weekEnd = endOfISOWeek(weekStart);
-  const weekDays = getWeekDays(weekStart);
-  const weekStartKey = formatDate(weekStart);
-  const weekEndKey = formatDate(weekEnd);
-  const weekDateKeys = new Set(weekDays.map(formatDate));
   const weekId = getWeekId(weekStart);
+  const nextWeekStartKey = getNextWeekStartKey(weekStart);
   const existingReview = reviews.find((review) => review.week_id === weekId);
-
-  const weekTasks = tasks.filter(
-    (t) => t.date !== null && weekDateKeys.has(t.date),
-  );
-
-  const weekEvents = events.filter((e) => {
-    const eventDate = e.created_at.slice(0, 10);
-    return eventDate >= weekStartKey && eventDate <= weekEndKey;
-  });
-
-  const completedTaskIds = getEventTaskIds(weekEvents, "completed");
-  const rolledOverTaskIds = getEventTaskIds(weekEvents, "rolled-over");
-  const completedTaskIdSet = new Set(completedTaskIds);
-  const rolledOverTaskIdSet = new Set(rolledOverTaskIds);
-
-  const completed = tasks.filter((t) => completedTaskIdSet.has(t.id));
-  const rolledOver = tasks.filter((t) => rolledOverTaskIdSet.has(t.id));
+  const { weekTasks, completed, rolledOver, completedTaskIds, rolledOverTaskIds } =
+    computeWeekReviewStats(tasks, events, weekStart);
   const dayCheckinSummary = summarizeDayCheckins(dayCheckins, weekTasks);
 
   const [reflection, setReflection] = useState(existingReview?.reflection ?? "");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle");
 
   const streak = calculateReviewStreak(
     reviews.map((review) => review.week_id),
     weekStart,
   );
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const now = new Date().toISOString();
     const review: WeekReview = {
       week_id: weekId,
@@ -82,8 +54,12 @@ export default function ReviewScreen({ onClose }: Props) {
       created_at: existingReview?.created_at ?? now,
       updated_at: now,
     };
-    saveReview(review);
-    onClose();
+    setSaveState("saving");
+    if (await saveReview(review)) {
+      onClose();
+    } else {
+      setSaveState("error");
+    }
   };
 
   return (
@@ -177,14 +153,14 @@ export default function ReviewScreen({ onClose }: Props) {
                   )}
                   <button
                     onClick={() =>
-                      moveTask(task.id, weekStartKey, task.order)
+                      moveTask(task.id, nextWeekStartKey, getTopOrderForDate(tasks, nextWeekStartKey))
                     }
                     className="text-[11px] font-mono uppercase text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/10 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     Next wk
                   </button>
                   <button
-                    onClick={() => moveTask(task.id, null, task.order)}
+                    onClick={() => moveTask(task.id, null, getTopOrderForDate(tasks, null))}
                     className="text-[11px] font-mono uppercase text-muted hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/10 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                   >
                     Backlog
@@ -231,11 +207,17 @@ export default function ReviewScreen({ onClose }: Props) {
           />
         </div>
 
+        {saveState === "error" && (
+          <p role="alert" className="mb-3 text-sm text-red-600">
+            Couldn't save your review. Check your connection and try again.
+          </p>
+        )}
         <button
           onClick={handleSave}
-          className="w-full py-3.5 bg-ink text-bg rounded-md font-mono text-[14px] uppercase hover:opacity-80 active:scale-[0.99] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          disabled={saveState === "saving"}
+          className="w-full py-3.5 bg-ink text-bg rounded-md font-mono text-[14px] uppercase hover:opacity-80 active:scale-[0.99] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
-          Done
+          {saveState === "saving" ? "Saving…" : "Done"}
         </button>
       </div>
     </div>

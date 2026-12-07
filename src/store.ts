@@ -107,7 +107,7 @@ type Actions = {
   generateRecurringTasksForWeek: (weekStart: Date) => Promise<void>
   setCurrentWeekStart: (date: Date) => Promise<void>
   rolloverTasks: () => Promise<number>
-  saveReview: (review: WeekReview) => Promise<void>
+  saveReview: (review: WeekReview) => Promise<boolean>
   saveIntention: (input: SaveIntentionInput) => Promise<void>
   normalizeOrders: (date: string | null) => void
   setHideDone: (value: boolean) => void
@@ -499,6 +499,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!persisted) {
       set({ reviews: prev })
     }
+    return persisted
   },
 
   saveIntention: async ({ weekStart, intention }) => {
