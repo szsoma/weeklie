@@ -1,11 +1,17 @@
 /// <reference lib="webworker" />
 
+import { clientsClaim } from 'workbox-core'
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching'
 import { MARK_DONE_MESSAGE_TYPE } from './lib/notifications'
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<unknown>;
 }
+
+// registerType 'autoUpdate' needs the custom worker to take over at once;
+// without this a deploy waits until every app window is closed.
+self.skipWaiting()
+clientsClaim()
 
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
