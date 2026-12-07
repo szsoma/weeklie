@@ -7,6 +7,7 @@ import { getNextAvailableRecurringDate, getRecurringSeedsForWeek } from './lib/r
 import { getTopOrderForDate, resolveQuickCaptureDate } from './lib/quick-capture'
 import { fetchAllPages } from './lib/pagination'
 import { findOverdueTasks } from './rollover'
+import { restoreDeletedTask, revertDayCheckin, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
 import type {
@@ -99,7 +100,7 @@ type Actions = {
   loadDayCheckinsForWeek: (weekStart: Date) => Promise<void>
   clearSessionData: () => void
   addTask: (title: string, date: string | null, options?: AddTaskOptions) => Promise<Task | null>
-  updateTask: (id: string, updates: Partial<Task>) => Promise<void>
+  updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>
   toggleDone: (id: string) => Promise<void>
   deleteTask: (id: string) => Promise<void>
   moveTask: (id: string, newDate: string | null, newOrder: number) => Promise<void>
@@ -328,15 +329,17 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
 
   updateTask: async (id, updates) => {
-    const prev = get().tasks
-    const now = new Date().toISOString()
-    const updatesWithTs = { ...updates, updated_at: now }
-    set({ tasks: prev.map(t => (t.id === id ? { ...t, ...updatesWithTs } : t)) })
-    const { error } = await supabase.from('tasks').update(updatesWithTs).eq('id', id)
+    const previous = get().tasks.find(t => t.id === id)
+    if (!previous) return false
+    const applied: Partial<Task> = { ...updates, updated_at: new Date().toISOString() }
+    set(state => ({ tasks: state.tasks.map(t => (t.id === id ? { ...t, ...applied } : t)) }))
+    const { error } = await supabase.from('tasks').update(applied).eq('id', id)
     if (error) {
       console.error('updateTask failed', error)
-      set({ tasks: prev }) // revert
+      set(state => ({ tasks: revertTaskUpdate(state.tasks, previous, applied) }))
+      return false
     }
+    return true
   },
 
   toggleDone: async (id) => {
@@ -344,7 +347,8 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!task) return
     const done = !task.done
     const now = new Date().toISOString()
-    await get().updateTask(id, { done, done_at: done ? now : null })
+    const saved = await get().updateTask(id, { done, done_at: done ? now : null })
+    if (!saved) return
     if (done) playChime('complete')
     await logEvent(id, done ? 'completed' : 'reopened', task.date, task.date)
 
@@ -363,16 +367,15 @@ export const useStore = create<State & Actions>((set, get) => ({
     const task = get().tasks.find(t => t.id === id)
     if (!task) return
     const now = new Date().toISOString()
-    const prev = get().tasks
     // optimistic soft-delete: hide immediately
-    set({ tasks: prev.filter(t => t.id !== id) })
+    set(state => ({ tasks: state.tasks.filter(t => t.id !== id) }))
     const { error } = await supabase
       .from('tasks')
       .update({ deleted_at: now, updated_at: now })
       .eq('id', id)
     if (error) {
       console.error('deleteTask failed', error)
-      set({ tasks: prev }) // revert
+      set(state => ({ tasks: restoreDeletedTask(state.tasks, task) }))
       return
     }
     await logEvent(id, 'deleted', task.date, null)
@@ -381,7 +384,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   moveTask: async (id, newDate, newOrder) => {
     const task = get().tasks.find(t => t.id === id)
     if (!task) return
-    await get().updateTask(id, { date: newDate, order: newOrder })
+    const saved = await get().updateTask(id, { date: newDate, order: newOrder })
+    if (!saved) return
     await logEvent(id, 'moved', task.date, newDate)
 
     const dayTasks = get().tasks
@@ -469,17 +473,20 @@ export const useStore = create<State & Actions>((set, get) => ({
     }
 
     const overdue = findOverdueTasks(get().tasks, { today, skipTaskIds: habitTaskIds })
+    let moved = 0
     for (const task of overdue) {
-      await get().updateTask(task.id, {
+      const saved = await get().updateTask(task.id, {
         date: today,
         rolled_over_count: task.rolled_over_count + 1,
         last_rolled_over_at: today,
         planned_date: task.planned_date ?? task.date,
       })
+      if (!saved) continue
+      moved += 1
       await logEvent(task.id, 'rolled-over', task.date, today)
     }
 
-    return overdue.length
+    return moved
   },
 
   saveReview: async (review) => {
@@ -607,11 +614,11 @@ export const useStore = create<State & Actions>((set, get) => ({
   },
 
   upsertDayCheckin: async (date, updates) => {
-    const prev = get().dayCheckins
-    const existing = prev.find(checkin => checkin.date === date)
+    const existing = get().dayCheckins.find(checkin => checkin.date === date)
     const now = new Date().toISOString()
+    const applied: Partial<DayCheckin> = { ...updates, updated_at: now }
     const optimistic = existing
-      ? { ...existing, ...updates, updated_at: now }
+      ? { ...existing, ...applied }
       : {
           id: `pending-${date}`,
           user_id: '',
@@ -623,7 +630,9 @@ export const useStore = create<State & Actions>((set, get) => ({
           updated_at: now,
         }
 
-    set({ dayCheckins: prev.filter(checkin => checkin.date !== date).concat(optimistic as DayCheckin) })
+    set(state => ({
+      dayCheckins: state.dayCheckins.filter(checkin => checkin.date !== date).concat(optimistic as DayCheckin),
+    }))
 
     const { data, error } = await supabase
       .from('day_checkins')
@@ -633,7 +642,7 @@ export const useStore = create<State & Actions>((set, get) => ({
 
     if (error) {
       console.error('upsertDayCheckin failed', error)
-      set({ dayCheckins: prev })
+      set(state => ({ dayCheckins: revertDayCheckin(state.dayCheckins, date, existing, applied) }))
       return
     }
 
