@@ -60,6 +60,9 @@ create table if not exists public.week_reviews (
 alter table public.week_reviews
   add column if not exists intention text;
 
+alter table public.week_reviews
+  add column if not exists reviewed_at timestamptz;
+
 create table if not exists public.day_checkins (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,

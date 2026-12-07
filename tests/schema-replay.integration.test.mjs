@@ -8,6 +8,7 @@ const file = (path) => fileURLToPath(new URL(path, import.meta.url))
 const AUTH_STUB = file('./fixtures/supabase-auth-stub.sql')
 const SCHEMA = file('../supabase/schema.sql')
 const NEW_MIGRATIONS = [
+  file('../supabase/migrations/20261207000000_review_completion_marker.sql'),
   file('../supabase/migrations/20261207010000_drop_habit_instances_updated_at_trigger.sql'),
 ]
 const USER = '00000000-0000-0000-0000-000000000001'
@@ -29,7 +30,13 @@ test('schema.sql replays twice on an empty database and habit instances accept u
     runFile(SCHEMA)
     runFile(SCHEMA) // the reference schema must be idempotent
     sql(`insert into auth.users (id) values ('${USER}')`)
+    sql(`update public.week_reviews set reviewed_at = null`)
+    sql(`insert into public.week_reviews (week_id, user_id, intention) values ('2026-W49', '${USER}', 'Ship it')`)
+    sql(`insert into public.week_reviews (week_id, user_id, planned_count, completed_count, viewed_at)
+         values ('2026-W48', '${USER}', 5, 3, '2026-11-29T18:00:00Z')`)
     for (const migration of NEW_MIGRATIONS) runFile(migration)
+    assert.equal(sql(`select reviewed_at is null from public.week_reviews where week_id = '2026-W49'`), 't')
+    assert.equal(sql(`select reviewed_at = '2026-11-29T18:00:00Z' from public.week_reviews where week_id = '2026-W48'`), 't')
 
     sql(`insert into public.tasks (id, user_id, title, date) values ('t1', '${USER}', 'Stretch', '2026-12-07')`)
     sql(`insert into public.habit_templates (id, user_id, task_id) values ('h1', '${USER}', 't1')`)

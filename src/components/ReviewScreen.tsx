@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useStore } from "../store";
 import { getWeekId } from "../dates";
 import { summarizeDayCheckins } from "../lib/week-insights";
-import { calculateReviewStreak } from "../lib/streak";
+import { calculateReviewStreak, isCompletedReview } from "../lib/streak";
 import { computeWeekReviewStats, getNextWeekStartKey } from "../lib/week-review";
 import { getTopOrderForDate } from "../lib/quick-capture";
 import RingChart from "./RingChart";
@@ -29,12 +29,13 @@ export default function ReviewScreen({ onClose }: Props) {
   const { weekTasks, completed, rolledOver, completedTaskIds, rolledOverTaskIds } =
     computeWeekReviewStats(tasks, events, weekStart);
   const dayCheckinSummary = summarizeDayCheckins(dayCheckins, weekTasks);
+  const completedReviews = reviews.filter(isCompletedReview);
 
   const [reflection, setReflection] = useState(existingReview?.reflection ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "error">("idle");
 
   const streak = calculateReviewStreak(
-    reviews.map((review) => review.week_id),
+    completedReviews.map((review) => review.week_id),
     weekStart,
   );
 
@@ -48,6 +49,7 @@ export default function ReviewScreen({ onClose }: Props) {
       reflection,
       intention: existingReview?.intention ?? null,
       viewed_at: now,
+      reviewed_at: now,
       streak,
       completed_task_ids: completedTaskIds,
       rolled_over_task_ids: rolledOverTaskIds,
@@ -100,7 +102,7 @@ export default function ReviewScreen({ onClose }: Props) {
         </div>
 
         <WeekTrendBars
-          reviews={reviews}
+          reviews={completedReviews}
           currentWeek={{
             week_id: weekId,
             completed_count: completed.length,

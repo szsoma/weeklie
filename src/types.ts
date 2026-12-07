@@ -45,6 +45,7 @@ export type WeekReview = {
   reflection: string;
   intention: string | null;
   viewed_at: string;
+  reviewed_at: string | null; // set only when the weekly review is completed
   streak: number;
   completed_task_ids: string[];
   rolled_over_task_ids: string[];

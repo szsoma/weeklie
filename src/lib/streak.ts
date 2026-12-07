@@ -22,3 +22,8 @@ export function calculateReviewStreak(
 
   return streak
 }
+
+/** True for rows saved from the weekly review, not rows that only hold an intention. */
+export function isCompletedReview(review: { reviewed_at?: string | null }): boolean {
+  return Boolean(review.reviewed_at)
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateReviewStreak } from "../src/lib/streak.ts";
+import { calculateReviewStreak, isCompletedReview } from "../src/lib/streak.ts";
 import { getWeekStart } from "../src/dates.ts";
 
 // getWeekStart("2026-08-12") === 2026-08-10, whose week id is 2026-W33.
@@ -38,4 +38,20 @@ test("crosses the ISO year boundary", () => {
 
 test("accepts a Set as well as an array", () => {
   assert.equal(calculateReviewStreak(new Set(["2026-W32"]), augWeek), 2);
+});
+
+test("only rows marked reviewed count as completed reviews", () => {
+  assert.equal(isCompletedReview({ reviewed_at: "2026-12-06T18:00:00.000Z" }), true);
+  assert.equal(isCompletedReview({ reviewed_at: null }), false);
+  // Rows loaded before the migration lack the column; they must not inflate the streak.
+  assert.equal(isCompletedReview({}), false);
+});
+
+test("an intention-only week breaks the streak", () => {
+  const reviews = [
+    { week_id: "2026-W32", reviewed_at: null },
+    { week_id: "2026-W31", reviewed_at: "2026-08-02T18:00:00.000Z" },
+  ];
+  const reviewed = reviews.filter(isCompletedReview).map((r) => r.week_id);
+  assert.equal(calculateReviewStreak(reviewed, augWeek), 1);
 });

@@ -517,6 +517,7 @@ export const useStore = create<State & Actions>((set, get) => ({
           reflection: '',
           intention,
           viewed_at: now,
+          reviewed_at: null,
           streak: 0,
           completed_task_ids: [],
           rolled_over_task_ids: [],
