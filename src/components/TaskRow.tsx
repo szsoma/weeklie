@@ -5,6 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { REMINDER_PRESET_TIMES, requestReminderPermission } from "../lib/reminders";
 import { getWeekStart } from "../dates";
 import { formatRecurrenceSummary } from "../lib/habits";
+import { createEditGate, resolveTitleCommit } from "../lib/inline-edit";
 import { TASK_COLOR_TOKENS, TASK_COLOR_HEX, getTaskColorHex } from "../lib/task-colors";
 import type { TaskColorToken } from "../lib/task-colors";
 import { useStore } from "../store";
@@ -135,6 +136,8 @@ export default function TaskRow({ task }: Props) {
   const [editTitle, setEditTitle] = useState(task.title);
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [editNote, setEditNote] = useState(task.note ?? "");
+  const [titleGate] = useState(createEditGate);
+  const [noteGate] = useState(createEditGate);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() =>
     "Notification" in window ? Notification.permission : "denied",
   );
@@ -160,24 +163,27 @@ export default function TaskRow({ task }: Props) {
   }, [isEditingNote]);
 
   const handleSave = () => {
-    const trimmed = editTitle.trim();
-    if (trimmed) {
-      updateTask(task.id, { title: trimmed });
-    } else {
-      deleteTask(task.id);
-    }
+    if (!titleGate.close()) return;
     setIsEditing(false);
+    const commit = resolveTitleCommit(task.title, editTitle);
+    if (commit.kind === "update") updateTask(task.id, { title: commit.title });
+    if (commit.kind === "delete") {
+      if (window.confirm("Delete this task?")) deleteTask(task.id);
+      else setEditTitle(task.title);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") handleSave();
     if (e.key === "Escape") {
+      titleGate.close();
       setEditTitle(task.title);
       setIsEditing(false);
     }
   };
 
   const handleNoteSave = () => {
+    if (!noteGate.close()) return;
     const trimmed = editNote.trim().slice(0, 300);
     if (trimmed === (task.note ?? "")) {
       setIsEditingNote(false);
@@ -190,6 +196,7 @@ export default function TaskRow({ task }: Props) {
   const handleNoteKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") handleNoteSave();
     if (e.key === "Escape") {
+      noteGate.close();
       setEditNote(task.note ?? "");
       setIsEditingNote(false);
     }
@@ -351,6 +358,7 @@ export default function TaskRow({ task }: Props) {
         {isEditing ? (
           <input
             ref={inputRef}
+            onFocus={() => titleGate.open()}
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
             onBlur={handleSave}
@@ -378,7 +386,11 @@ export default function TaskRow({ task }: Props) {
             ref={noteInputRef}
             value={editNote}
             maxLength={300}
-            onChange={(e) => setEditNote(e.target.value)}
+            onFocus={() => noteGate.open()}
+            onChange={(e) => {
+              noteGate.open();
+              setEditNote(e.target.value);
+            }}
             onBlur={handleNoteSave}
             onKeyDown={handleNoteKeyDown}
             onPointerDown={(e) => e.stopPropagation()}
@@ -533,7 +545,11 @@ export default function TaskRow({ task }: Props) {
                   type="text"
                   value={editNote}
                   maxLength={300}
-                  onChange={(e) => setEditNote(e.target.value)}
+                  onFocus={() => noteGate.open()}
+                  onChange={(e) => {
+                    noteGate.open();
+                    setEditNote(e.target.value);
+                  }}
                   onBlur={handleNoteSave}
                   onKeyDown={handleNoteKeyDown}
                   onPointerDown={(e) => e.stopPropagation()}
