@@ -47,6 +47,15 @@ export default function AuthScreen(props: Props) {
         ) : (
           <UnlockForm initialError={props.initialError ?? null} />
         )}
+
+        {props.mode !== "set-pin" && (
+          <div className="mt-6 border-t border-rule pt-5 text-center">
+            <p className="mb-3 text-sm text-muted">New here? Try Weekly without an account.</p>
+            <a href="/demo" className={`block ${buttonClass} border border-rule-strong !bg-transparent !text-ink`}>
+              Try the demo
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );

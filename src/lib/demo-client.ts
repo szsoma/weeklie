@@ -1,0 +1,209 @@
+// Demo mode: a tiny in-browser stand-in for the Supabase client.
+// Implements only the query-builder surface the store uses and keeps every
+// row in this visitor's localStorage. Nothing leaves the browser.
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { addDays, format, startOfWeek } from 'date-fns'
+
+type Row = Record<string, unknown>
+type Db = Record<string, Row[]>
+type Result = { data: unknown; error: { message: string } | null }
+
+const STORAGE_KEY = 'weeklie.demo.v1'
+export const DEMO_EMAIL = 'demo@weekly.local'
+const DEMO_USER_ID = 'demo-user'
+const TABLES = ['tasks', 'task_events', 'week_reviews', 'habit_templates', 'habit_instances']
+
+const randomId = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)
+const nowIso = () => new Date().toISOString()
+
+function seed(): Db {
+  const monday = startOfWeek(new Date(), { weekStartsOn: 1 })
+  const day = (n: number) => format(addDays(monday, n), 'yyyy-MM-dd')
+  const samples: Array<[string, string | null, boolean, string | null]> = [
+    ['Welcome to Weekly — this is a demo', day(0), true, 'yellow'],
+    ['Drag a task to another day', day(0), false, null],
+    ['Click a task to edit, add a note or colour', day(1), false, 'blue'],
+    ['Press N for quick capture', day(2), false, null],
+    ['Plan the weekend', day(4), false, 'green'],
+    ['Ideas live in the backlog', null, false, 'purple'],
+  ]
+  const tasks = samples.map(([title, date, done], i) => tableDefaults('tasks', {
+    id: randomId(), title, date, done, color: samples[i][3], order: i + 1,
+    done_at: done ? nowIso() : null, planned_date: date,
+  }))
+  return { tasks, task_events: [], week_reviews: [], habit_templates: [], habit_instances: [] }
+}
+
+function load(): Db {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const db = JSON.parse(raw) as Db
+      for (const t of TABLES) db[t] ??= []
+      return db
+    }
+  } catch { /* storage unavailable: fall through to a fresh in-memory db */ }
+  const db = seed()
+  save(db)
+  return db
+}
+
+let db: Db | null = null
+const getDb = () => (db ??= load())
+function save(next: Db) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch { /* in-memory only */ }
+}
+const persist = () => save(getDb())
+
+function tableDefaults(table: string, row: Row): Row {
+  const now = nowIso()
+  const base: Row = { user_id: DEMO_USER_ID, created_at: now }
+  if (table === 'tasks') Object.assign(base, {
+    done: false, done_at: null, color: null, note: null, due_time: null, order: 1,
+    updated_at: now, deleted_at: null, planned_date: null, rolled_over_count: 0,
+    last_rolled_over_at: null,
+  })
+  if (table === 'week_reviews') Object.assign(base, { updated_at: now, reviewed_at: null, intention: null })
+  if (table === 'habit_templates') Object.assign(base, { updated_at: now, active: true, target_per_period: 1 })
+  return { ...base, ...row }
+}
+
+type Filter = (row: Row) => boolean
+
+class Query implements PromiseLike<Result> {
+  private filters: Filter[] = []
+  private sort: { col: string; asc: boolean } | null = null
+  private span: [number, number] | null = null
+  private returning = false
+  private mode: 'many' | 'single' | 'maybe' = 'many'
+  private table: string
+  private op: 'select' | 'insert' | 'update'
+  private payload: Row | Row[] | undefined
+
+  constructor(table: string, op: 'select' | 'insert' | 'update', payload?: Row | Row[]) {
+    this.table = table
+    this.op = op
+    this.payload = payload
+  }
+
+  select() { this.returning = true; return this }
+  eq(col: string, v: unknown) { this.filters.push(r => r[col] === v); return this }
+  is(col: string, v: unknown) { this.filters.push(r => (r[col] ?? null) === v); return this }
+  gte(col: string, v: string) { this.filters.push(r => String(r[col]) >= v); return this }
+  lte(col: string, v: string) { this.filters.push(r => String(r[col]) <= v); return this }
+  order(col: string, opts?: { ascending?: boolean }) { this.sort = { col, asc: opts?.ascending !== false }; return this }
+  range(from: number, to: number) { this.span = [from, to]; return this }
+  single() { this.mode = 'single'; return this }
+  maybeSingle() { this.mode = 'maybe'; return this }
+
+  private run(): Result {
+    const rows = (getDb()[this.table] ??= [])
+    let out: Row[]
+    if (this.op === 'insert') {
+      const list = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}]
+      out = list.map(r => tableDefaults(this.table, structuredClone(r)))
+      rows.push(...out)
+      persist()
+      if (!this.returning) return { data: null, error: null }
+    } else if (this.op === 'update') {
+      out = rows.filter(r => this.filters.every(f => f(r)))
+      for (const r of out) Object.assign(r, structuredClone(this.payload))
+      persist()
+      if (!this.returning) return { data: null, error: null }
+    } else {
+      out = rows.filter(r => this.filters.every(f => f(r)))
+    }
+    if (this.sort) {
+      const { col, asc } = this.sort
+      out = [...out].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : String(a[col]) > String(b[col]) ? 1 : 0) * (asc ? 1 : -1))
+    }
+    if (this.span) out = out.slice(this.span[0], this.span[1] + 1)
+    const copy = structuredClone(out)
+    if (this.mode === 'many') return { data: copy, error: null }
+    if (copy.length === 0) return this.mode === 'maybe' ? { data: null, error: null } : { data: null, error: { message: 'No rows' } }
+    return { data: copy[0], error: null }
+  }
+
+  then<A = Result, B = never>(ok?: ((v: Result) => A | PromiseLike<A>) | null, fail?: ((e: unknown) => B | PromiseLike<B>) | null) {
+    return Promise.resolve().then(() => this.run()).then(ok, fail)
+  }
+}
+
+function rpc(name: string, args: Record<string, string>): Promise<Result> {
+  const d = getDb()
+  if (name === 'create_habit_occurrence') {
+    const template = d.habit_templates.find(t => t.id === args.p_template_id && t.active)
+    const base = template && d.tasks.find(t => t.id === template.task_id && !t.deleted_at)
+    if (!template || !base) return Promise.resolve({ data: null, error: { message: 'Habit template unavailable' } })
+    if (d.habit_instances.some(i => i.habit_template_id === args.p_template_id && i.for_date === args.p_for_date)) {
+      return Promise.resolve({ data: null, error: null })
+    }
+    const sameDay = d.tasks.filter(t => t.date === args.p_for_date && !t.deleted_at).map(t => Number(t.order))
+    const task = tableDefaults('tasks', {
+      id: args.p_task_id, title: base.title, date: args.p_for_date, color: base.color,
+      note: base.note, due_time: base.due_time, planned_date: args.p_for_date,
+      order: sameDay.length ? Math.max(...sameDay) + 1 : 1,
+    })
+    const instance = tableDefaults('habit_instances', {
+      id: args.p_instance_id, habit_template_id: args.p_template_id, task_id: args.p_task_id,
+      for_date: args.p_for_date, period_start: args.p_period_start,
+    })
+    const event = tableDefaults('task_events', {
+      id: args.p_event_id, task_id: args.p_task_id, type: 'created', from_date: null, to_date: args.p_for_date,
+    })
+    d.tasks.push(task); d.habit_instances.push(instance); d.task_events.push(event)
+    persist()
+    return Promise.resolve({ data: structuredClone({ task, instance, event }), error: null })
+  }
+  if (name === 'remove_habit_template_for_task') {
+    const template = d.habit_templates.find(t => t.task_id === args.p_task_id)
+    if (!template) return Promise.resolve({ data: { deleted_task_ids: [] }, error: null })
+    const ids = new Set(d.habit_instances
+      .filter(i => i.habit_template_id === template.id && String(i.for_date) >= args.p_from_date)
+      .map(i => i.task_id))
+    const removed: string[] = []
+    for (const t of d.tasks) {
+      if (ids.has(t.id) && !t.deleted_at) {
+        t.deleted_at = nowIso()
+        removed.push(String(t.id))
+        d.task_events.push(tableDefaults('task_events', { id: randomId(), task_id: t.id, type: 'deleted', from_date: t.date, to_date: null }))
+      }
+    }
+    d.habit_templates = d.habit_templates.filter(t => t.id !== template.id)
+    d.habit_instances = d.habit_instances.filter(i => i.habit_template_id !== template.id)
+    persist()
+    return Promise.resolve({ data: { deleted_task_ids: removed }, error: null })
+  }
+  return Promise.resolve({ data: null, error: { message: `Unknown rpc ${name}` } })
+}
+
+const session = {
+  access_token: 'demo', refresh_token: 'demo', token_type: 'bearer', expires_in: 3600,
+  user: { id: DEMO_USER_ID, email: DEMO_EMAIL, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: nowIso() },
+} as unknown as Session
+
+/** "Sign out" in the demo wipes this visitor's data and starts fresh. */
+export function resetDemo() {
+  try { localStorage.removeItem(STORAGE_KEY) } catch { /* ignore */ }
+  db = null
+  window.location.reload()
+}
+
+const unsupported = async () => ({ data: null, error: { message: 'Not available in the demo' } })
+
+export const demoClient = {
+  from: (table: string) => ({
+    select: () => new Query(table, 'select'),
+    insert: (payload: Row | Row[]) => new Query(table, 'insert', payload),
+    update: (payload: Row) => new Query(table, 'update', payload),
+  }),
+  rpc,
+  auth: {
+    getSession: async () => ({ data: { session }, error: null }),
+    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+    signOut: async () => { resetDemo(); return { error: null } },
+    signInWithPassword: unsupported,
+    resetPasswordForEmail: unsupported,
+    updateUser: unsupported,
+  },
+} as unknown as SupabaseClient

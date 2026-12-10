@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useHideOnScroll } from "../hooks/useHideOnScroll";
 import { useTheme, type ThemeMode } from "../hooks/useTheme";
+import { isDemoMode } from "../lib/supabase";
 
 function Hamburger({ open }: { open: boolean }) {
   return (
@@ -134,7 +135,7 @@ export default function FloatingNav({
             }}
             className={linkClass}
           >
-            Forget this device
+            {isDemoMode ? <>Reset demo data</> : <>Forget this device</>}
           </button>
         </div>
       </nav>
