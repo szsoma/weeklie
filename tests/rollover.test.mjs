@@ -1,10 +1,8 @@
 process.env.TZ = 'Europe/Budapest'
 
 import assert from 'node:assert/strict'
-import test, { mock } from 'node:test'
+import test from 'node:test'
 import { findOverdueTasks } from '../src/rollover.ts'
-import { getRecurringSeedsForWeek } from '../src/lib/recurrence.ts'
-import { getWeekStart } from '../src/dates.ts'
 
 const TODAY = '2026-12-08'
 
@@ -15,7 +13,6 @@ const task = (overrides) => ({
   done: false,
   done_at: null,
   color: null,
-  recurrence: null,
   note: null,
   due_time: null,
   order: 1,
@@ -45,25 +42,7 @@ test('leaves done, backlog, today, and already-rolled tasks alone', () => {
   assert.deepEqual(findOverdueTasks(tasks, { today: TODAY }), [])
 })
 
-test('skips legacy recurring tasks', () => {
-  const tasks = [task({ id: 'daily', recurrence: 'daily' }), task({ id: 'weekly', recurrence: 'weekly' })]
-  assert.deepEqual(findOverdueTasks(tasks, { today: TODAY }), [])
-})
-
 test('skips habit occurrences and habit base tasks passed in skipTaskIds', () => {
   const tasks = [task({ id: 'habit' }), task({ id: 'plain' })]
   assert.deepEqual(ids(findOverdueTasks(tasks, { today: TODAY, skipTaskIds: new Set(['habit']) })), ['plain'])
-})
-
-test('regression: generating today\'s recurring copy then rolling over leaves one task today', () => {
-  mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 8, 9, 0, 0) })
-  try {
-    let tasks = [task({ id: 'yesterday', title: 'Stretch', recurrence: 'daily' })]
-    const seeds = getRecurringSeedsForWeek(tasks, getWeekStart(new Date()))
-    tasks = tasks.concat(seeds.map((seed, i) => task({ id: `seed${i}`, title: 'Stretch', recurrence: 'daily', date: seed.date })))
-    for (const overdue of findOverdueTasks(tasks)) overdue.date = TODAY
-    assert.deepEqual(ids(tasks.filter((t) => t.date === TODAY)), ['seed0'])
-  } finally {
-    mock.timers.reset()
-  }
 })

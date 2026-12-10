@@ -7,7 +7,7 @@ import { computeWeekReviewStats, getNextWeekStartKey } from '../src/lib/week-rev
 const WEEK = new Date(2026, 11, 7) // Monday 2026-12-07
 
 const task = (id, date, done) => ({
-  id, title: id, date, done, done_at: null, color: null, recurrence: null, note: null,
+  id, title: id, date, done, done_at: null, color: null, note: null,
   due_time: null, order: 1, created_at: '2026-12-01T08:00:00.000Z', updated_at: '2026-12-01T08:00:00.000Z',
   deleted_at: null, planned_date: date, rolled_over_count: 1, last_rolled_over_at: null,
 })

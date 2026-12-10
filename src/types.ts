@@ -1,5 +1,3 @@
-export type TaskRecurrence = 'daily' | 'weekly';
-
 export type Task = {
   id: string;
   title: string;
@@ -7,7 +5,6 @@ export type Task = {
   done: boolean;
   done_at: string | null;
   color: string | null; // "red" | "orange" | "yellow" | "green" | "blue" | "purple"
-  recurrence: TaskRecurrence | null;
   note: string | null;
   due_time: string | null;
   order: number;
@@ -49,54 +46,6 @@ export type WeekReview = {
   streak: number;
   completed_task_ids: string[];
   rolled_over_task_ids: string[];
-  created_at: string;
-  updated_at: string;
-};
-
-export type WeekShare = {
-  id: string;
-  week_id: string;
-  week_start: string;
-  token: string;
-  revoked_at: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type SharedWeekTask = Pick<
-  Task,
-  'id' | 'title' | 'date' | 'done' | 'color' | 'order'
->;
-
-export type SharedWeekAvailable = {
-  ok: true;
-  week_id: string;
-  week_start: string;
-  tasks: SharedWeekTask[];
-};
-
-export type SharedWeekUnavailable = {
-  ok: false;
-  reason: 'unavailable';
-};
-
-export type SharedWeekResponse = SharedWeekAvailable | SharedWeekUnavailable;
-
-export type MoodOption =
-  | 'Calm'
-  | 'Focused'
-  | 'Scattered'
-  | 'Tired'
-  | 'Stressed'
-  | 'Good';
-
-export type DayCheckin = {
-  id: string;
-  user_id: string;
-  date: string;
-  energy: number | null;
-  mood: MoodOption | null;
-  note: string | null;
   created_at: string;
   updated_at: string;
 };

@@ -9,8 +9,6 @@ import FloatingNav from './components/FloatingNav'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
 import QuickCaptureDialog from './components/QuickCaptureDialog'
 import ReviewScreen from './components/ReviewScreen'
-import ShareWeekDialog from './components/ShareWeekDialog'
-import SharedWeekPage from './components/SharedWeekPage'
 import Toast from './components/Toast'
 import WeekGrid from './components/WeekGrid'
 import WeekHeader from './components/WeekHeader'
@@ -24,14 +22,6 @@ import { startWeeklyHabitScheduler } from './lib/scheduler'
 import { isOwnerSession } from './lib/owner-access'
 import { initialAuthRedirect, ownerEmail, supabase } from './lib/supabase'
 import { useStore } from './store'
-
-function decodeShareToken(token: string) {
-  try {
-    return decodeURIComponent(token)
-  } catch {
-    return token
-  }
-}
 
 function TaskDragOverlay() {
   const { active } = useDndContext()
@@ -51,21 +41,11 @@ function TaskDragOverlay() {
 }
 
 export default function App() {
-  const shareMatch = window.location.pathname.match(/^\/share\/([^/]+)$/)
-  if (shareMatch) {
-    return <SharedWeekPage token={decodeShareToken(shareMatch[1])} />
-  }
-
-  return <AuthenticatedApp />
-}
-
-function AuthenticatedApp() {
   const { toast: rolloverToast, clearToast } = useRollover()
   const moveTask = useStore(s => s.moveTask)
   const loadTasks = useStore(s => s.loadTasks)
   const loadEvents = useStore(s => s.loadEvents)
   const loadReviews = useStore(s => s.loadReviews)
-  const loadDayCheckinsForWeek = useStore(s => s.loadDayCheckinsForWeek)
   const loadHabitTemplates = useStore(s => s.loadHabitTemplates)
   const loadHabitInstancesForWeek = useStore(s => s.loadHabitInstancesForWeek)
   const generateHabitInstancesForWeek = useStore(s => s.generateHabitInstancesForWeek)
@@ -82,7 +62,6 @@ function AuthenticatedApp() {
   const [showReview, setShowReview] = useState(false)
   const [showAbout, setShowAbout] = useState(false)
   const [showFeatures, setShowFeatures] = useState(false)
-  const [showShare, setShowShare] = useState(false)
   const ownerSession = isOwnerSession(session, ownerEmail) ? session : null
   const ownerId = ownerSession?.user.id ?? null
   const [habitBaseReadyFor, setHabitBaseReadyFor] = useState<string | null>(null)
@@ -127,11 +106,6 @@ function AuthenticatedApp() {
     void loadReviews()
     return () => { cancelled = true }
   }, [ownerId, loadTasks, loadEvents, loadReviews, loadHabitTemplates])
-
-  useEffect(() => {
-    if (!ownerSession) return
-    loadDayCheckinsForWeek(currentWeekStart)
-  }, [ownerSession, currentWeekStart, loadDayCheckinsForWeek])
 
   useEffect(() => {
     if (!ownerSession || isLoading) return
@@ -246,10 +220,7 @@ function AuthenticatedApp() {
           </div>
         ) : (
           <>
-            <WeekHeader
-              onShowReview={() => setShowReview(true)}
-              onShowShare={() => setShowShare(true)}
-            />
+            <WeekHeader onShowReview={() => setShowReview(true)} />
             <WeekGrid />
             <FloatingNav
               onForgetDevice={handleForgetDevice}
@@ -261,12 +232,6 @@ function AuthenticatedApp() {
         )}
       </div>
       {showReview && <ReviewScreen onClose={() => setShowReview(false)} />}
-      {showShare && (
-        <ShareWeekDialog
-          weekStart={currentWeekStart}
-          onClose={() => setShowShare(false)}
-        />
-      )}
       <QuickCaptureDialog />
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}

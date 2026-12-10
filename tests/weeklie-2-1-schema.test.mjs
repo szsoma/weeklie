@@ -21,7 +21,7 @@ test("Weeklie 2.1 schema scopes new data to authenticated users", () => {
 });
 
 test("Weeklie 2.1 TypeScript contracts are present", () => {
-  assert.match(types, /export type DayCheckin =/);
+  assert.doesNotMatch(types, /export type (DayCheckin|WeekShare|TaskRecurrence) =/);
   assert.match(types, /export type QuickCaptureDestination =/);
   assert.match(types, /export type FocusColumnId =/);
 });
