@@ -202,3 +202,23 @@ pre,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Nav logo: the pill is ink-coloured, so it turns light in dark mode and
+   needs the deep logo variant there. */
+.logo-on-dark-theme {
+  display: none;
+}
+:root[data-theme="dark"] .logo-on-light-theme {
+  display: none;
+}
+:root[data-theme="dark"] .logo-on-dark-theme {
+  display: inline;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-on-light-theme {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .logo-on-dark-theme {
+    display: inline;
+  }
+}

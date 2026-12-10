@@ -158,7 +158,13 @@ export default function FloatingNav({
             <img
               src="/weekly-logo.svg"
               alt="Weekly"
-              className="h-[20px] w-auto"
+              className="logo-on-light-theme h-[20px] w-auto"
+            />
+            <img
+              src="/weekly-logo-dark.svg"
+              alt=""
+              aria-hidden
+              className="logo-on-dark-theme h-[20px] w-auto"
             />
           </a>
 
