@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ToastAction } from '../store'
+import { CloseIcon } from './icons'
 
 type Props = {
   message: string
@@ -54,9 +55,7 @@ export default function Toast({ message, action, onDismiss, duration = 5000 }: P
         aria-label="Dismiss"
         className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full text-bg/70 hover:bg-bg/10 hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg/20"
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-          <path d="M18 6L6 18M6 6l12 12" />
-        </svg>
+        <CloseIcon />
       </button>
     </div>
   )

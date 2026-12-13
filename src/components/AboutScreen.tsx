@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { CloseIcon } from "./icons";
 
 type Props = {
   onClose: () => void;
@@ -39,17 +40,7 @@ export default function AboutScreen({ onClose }: Props) {
             aria-label="Close about"
             className="grid place-items-center w-8 h-8 -mr-1 rounded-full text-muted hover:text-ink hover:bg-ink/[0.06] transition"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              aria-hidden
-            >
-              <path d="M6 6l12 12M6 18L18 6" />
-            </svg>
+            <CloseIcon className="w-5 h-5" />
           </button>
         </div>
         <p className="text-sm leading-relaxed text-muted">

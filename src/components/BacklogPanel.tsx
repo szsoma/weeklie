@@ -5,6 +5,7 @@ import { useStore } from "../store";
 import { useShallow } from "zustand/shallow";
 import TaskRow from "./TaskRow";
 import NewTaskLine from "./NewTaskLine";
+import { CloseIcon } from "./icons";
 
 export default function BacklogPanel() {
   const { setNodeRef } = useDroppable({
@@ -86,7 +87,7 @@ export default function BacklogPanel() {
               aria-label="Clear backlog filter"
               className="ml-2 text-faint hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/10 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
-              x
+              <CloseIcon className="h-3.5 w-3.5" />
             </button>
           )}
         </div>

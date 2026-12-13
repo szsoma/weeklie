@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useStore } from "../store";
+import { CloseIcon } from "./icons";
 
 const SHORTCUTS = [
   ["Quick capture", "Cmd/Ctrl + K"],
@@ -44,7 +45,7 @@ export default function KeyboardShortcutsDialog() {
             aria-label="Close keyboard shortcuts"
             className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-ink/[0.06] hover:text-ink"
           >
-            x
+            <CloseIcon />
           </button>
         </div>
         <dl className="space-y-2">

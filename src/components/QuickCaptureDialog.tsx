@@ -4,6 +4,7 @@ import { getDefaultQuickCaptureDestination } from "../lib/quick-capture";
 import { TASK_COLOR_TOKENS, TASK_COLOR_HEX } from "../lib/task-colors";
 import { useStore } from "../store";
 import type { QuickCaptureDestination } from "../types";
+import { CloseIcon } from "./icons";
 
 const DESTINATIONS: { value: QuickCaptureDestination; label: string }[] = [
   { value: "today", label: "Today" },
@@ -97,7 +98,7 @@ export default function QuickCaptureDialog() {
             aria-label="Close quick capture"
             className="grid h-8 w-8 place-items-center rounded-full text-faint transition hover:bg-ink/[0.06] hover:text-ink"
           >
-            x
+            <CloseIcon />
           </button>
         </div>
 

@@ -58,3 +58,17 @@ test('repeat presets autosave; target and Save only for custom', () => {
   const row = read('components/TaskRow.tsx')
   assert.doesNotMatch(row, /formatRecurrenceSummary/)
 })
+
+test('every close button uses the shared CloseIcon', () => {
+  const files = ['QuickCaptureDialog', 'KeyboardShortcutsDialog', 'BacklogPanel', 'ReviewScreen',
+    'AboutScreen', 'FeaturesScreen', 'Toast', 'TaskRow']
+  for (const name of files) {
+    const src = read(`components/${name}.tsx`)
+    assert.match(src, /<CloseIcon/, `${name} should render <CloseIcon>`)
+    assert.doesNotMatch(src, /M18 6L6 18|M6 6l12 12|✕|>\s*x\s*</, `${name} still draws its own close glyph`)
+  }
+})
+
+test('mobile copy-last-week explains when there is nothing to copy', () => {
+  assert.match(read('components/WeekHeader.tsx'), /Nothing to copy from last week/)
+})

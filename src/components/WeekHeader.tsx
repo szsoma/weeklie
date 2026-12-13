@@ -328,7 +328,14 @@ export default function WeekHeader({ onShowReview }: Props) {
                   className={`${MOBILE_MENU_ITEM_CLASS} ${DISABLED_ACTION_CLASS}`}
                 >
                   <CalendarIcon />
-                  <span>{copyLastWeekLabel}</span>
+                  <span className="flex flex-col items-start text-left">
+                    <span>{copyLastWeekLabel}</span>
+                    {copyableCount === 0 && !isCopyingLastWeek && (
+                      <span className="text-[11px] normal-case text-faint">
+                        Nothing to copy from last week
+                      </span>
+                    )}
+                  </span>
                 </button>
 
 

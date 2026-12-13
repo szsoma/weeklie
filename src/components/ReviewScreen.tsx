@@ -7,6 +7,7 @@ import { computeWeekReviewStats, getNextWeekStartKey } from "../lib/week-review"
 import { getTopOrderForDate } from "../lib/quick-capture";
 import RingChart from "./RingChart";
 import type { WeekReview } from "../types";
+import { CloseIcon } from "./icons";
 
 type Props = {
   onClose: () => void;
@@ -104,7 +105,7 @@ export default function ReviewScreen({ onClose }: Props) {
             disabled={saveState === "saving"}
             className="disabled:opacity-50 grid place-items-center w-9 h-9 rounded-md text-muted hover:text-ink hover:bg-ink/[0.06] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           >
-            ✕
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 

@@ -12,6 +12,7 @@ import { useStore } from "../store";
 import HabitRepeatPopover from "./HabitRepeatPopover";
 import type { Task } from "../types";
 import type { ReactNode } from "react";
+import { CloseIcon } from "./icons";
 
 const TASK_ROW_BASE_CLASS =
   "group relative grid grid-cols-[1rem_minmax(0,1fr)_auto_auto_auto] items-center m-1 gap-x-2 px-2 min-h-10 text-sm leading-snug rounded-[20px] transition-colors";
@@ -473,18 +474,7 @@ export default function TaskRow({ task }: Props) {
               aria-label="Close task settings"
               className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-ink/[0.06] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
+              <CloseIcon />
             </button>
           </div>
 
