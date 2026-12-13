@@ -23,6 +23,11 @@ export function formatWeekLabel(weekStart: Date): string {
   return `${format(weekStart, 'MMM d')} – ${format(weekEnd, 'MMM d')}`
 }
 
+/** "Week 50 · 2026": ISO week number and ISO week-year of the given week. */
+export function formatWeekMeta(weekStart: Date): string {
+  return `Week ${getISOWeek(weekStart)} · ${getISOWeekYear(weekStart)}`
+}
+
 export function getWeekDays(weekStart: Date): Date[] {
   const weekEnd = endOfISOWeek(weekStart)
   return eachDayOfInterval({ start: weekStart, end: weekEnd })

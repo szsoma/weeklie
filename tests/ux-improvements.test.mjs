@@ -37,3 +37,14 @@ test('rollover returns moved ids and offers to send them to the backlog', () => 
   const row = read('components/TaskRow.tsx')
   assert.match(row, /getRolloverBadge\(task\)/)
 })
+
+test('header shows week meta and names the toggle Focus', () => {
+  const header = read('components/WeekHeader.tsx')
+  assert.match(header, /\{formatWeekMeta\(currentWeekStart\)\}/)
+  assert.match(header, /aria-label="Focus on today"/)
+  assert.match(header, />Focus</)
+  assert.doesNotMatch(header, /Toggle today focus/)
+  for (const file of ['components/KeyboardShortcutsDialog.tsx', 'components/FeaturesScreen.tsx']) {
+    assert.match(read(file), /\["Focus on today", "T"\]/)
+  }
+})

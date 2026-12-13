@@ -48,7 +48,7 @@ test("keyboard help dialog documents user-facing shortcuts", () => {
   assert.match(help, /Keyboard shortcuts/);
   assert.match(help, /Quick capture/);
   assert.match(help, /Focus backlog/);
-  assert.match(help, /Toggle today/);
+  assert.match(help, /Focus on today/);
   assert.match(help, /Move task/);
 });
 

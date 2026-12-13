@@ -12,7 +12,7 @@ type FeatureGroup = {
 const shortcuts: [string, string][] = [
   ["Quick capture", "Cmd/Ctrl + K"],
   ["Focus backlog", "/"],
-  ["Toggle today", "T"],
+  ["Focus on today", "T"],
   ["Add task", "N"],
   ["Mark done", "Space"],
   ["Move task", "Shift + Arrow"],

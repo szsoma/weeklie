@@ -3,6 +3,7 @@ import { useStore } from "../store";
 import {
   formatDate,
   formatWeekLabel,
+  formatWeekMeta,
   getWeekDays,
   getWeekStart,
   nextWeek,
@@ -191,7 +192,7 @@ export default function WeekHeader({ onShowReview }: Props) {
     <header className="flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 py-4 border-b-2 border-rule">
         <div className="flex flex-col min-w-0 items-start text-left md:w-[280px]">
           <span className="font-mono text-[11px] uppercase text-muted tracking-[0.08em] leading-none mb-1">
-            Week
+            {formatWeekMeta(currentWeekStart)}
           </span>
           <h1 className="max-w-full truncate font-mono font-semibold text-[24px] md:text-[22px] tracking-tight leading-none whitespace-nowrap">
             {formatWeekLabel(currentWeekStart)}
@@ -234,14 +235,14 @@ export default function WeekHeader({ onShowReview }: Props) {
               onClick={toggleTodayFocus}
               disabled={!visibleWeekIncludesToday}
               aria-pressed={todayFocusActive}
-              aria-label="Toggle today focus"
+              aria-label="Focus on today"
               className={`relative h-8 font-mono text-[14px] uppercase rounded-md border transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
                 todayFocusActive
                   ? "bg-ink text-bg border-ink"
                   : "border-rule-strong text-muted hover:text-ink hover:bg-ink/[0.06]"
               } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
             >
-              <span className="hidden md:inline px-4">Today</span>
+              <span className="hidden md:inline px-4">Focus</span>
             </button>
 
             <button
@@ -304,7 +305,7 @@ export default function WeekHeader({ onShowReview }: Props) {
                   className="flex items-center gap-3 w-full px-4 py-3 font-mono text-[14px] text-ink hover:bg-ink/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   <CalendarIcon />
-                  <span>Today</span>
+                  <span>Focus on today</span>
                 </button>
 
                 <button
