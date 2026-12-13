@@ -34,7 +34,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Repeating tasks",
-        desc: "Set a task to repeat daily, on weekdays, on weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule. Each week gets its own copies, and the repeat menu shows this week's progress.",
+        desc: "Set a task to repeat daily, on weekdays, on weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule. Presets save as soon as you pick them; custom schedules have their own Save. Each week gets its own copies.",
       },
       {
         name: "Quick capture",
@@ -47,11 +47,11 @@ const groups: FeatureGroup[] = [
     items: [
       {
         name: "Today focus",
-        desc: "Collapse the grid to just today. Only available while you're looking at the current week.",
+        desc: "Collapse the grid to just today with the Focus button or T. Only available while you're looking at the current week.",
       },
       {
         name: "Automatic rollover",
-        desc: "Unfinished tasks from past days move to today. Repeating tasks stay where they were.",
+        desc: "Unfinished tasks from past days move to today, and the notice lets you send them to the backlog instead. A ↻ count on a task shows how many times it has moved. Repeating tasks stay where they were.",
       },
       {
         name: "Hide done",
@@ -89,6 +89,10 @@ const groups: FeatureGroup[] = [
       {
         name: "Reflection",
         desc: "Write a short note on how the week went.",
+      },
+      {
+        name: "Plan next week",
+        desc: "Finish a review with \"Save & plan next week\" to jump straight into the coming week.",
       },
     ],
   },

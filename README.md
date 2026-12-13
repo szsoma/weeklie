@@ -11,13 +11,15 @@ Weekly 2.0 adds a cohesive set of tools across the three moments of a week — s
 - **Repeating tasks** — repeat a task daily, on weekdays or weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule; each week gets its own copies.
 
 **Day-to-day execution**
-- **Today focus** — toggle the floating-nav pill (or the mobile header button) to collapse the grid to just today; the backlog hides and the toggle disables outside the current week.
+- **Today focus** — the **Focus** button (or `T`) collapses the grid to just today; it is available only on the current week. **This week** jumps back to the current week from any other.
+- **Visible rollover** — unfinished tasks from past days move to today; the notice offers **Send to backlog**, and a `↻N` badge shows how often a task has slipped.
 - **Due-time reminders** — set a reminder time on a task and get a browser notification with a **Mark done** action when it fires.
 - **Task notes** — a short second line under any task title for context (saves on blur / Enter, discards on Escape).
 - **Backlog search** — filter the backlog by title as you type.
 
 **Weekly review**
 - **Slipped-task emphasis** — tasks rolled over three or more times get a warning badge and a gentle "Still relevant?" nudge.
+- **Plan next week** — **Save & plan next week** saves the review and opens the coming week.
 
 The light-mode background was also lightened toward near-white paper so task highlight colors read more clearly; dark mode is unchanged.
 
