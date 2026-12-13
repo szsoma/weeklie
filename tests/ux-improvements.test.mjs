@@ -17,3 +17,11 @@ test('toasts carry a labelled action', () => {
   assert.doesNotMatch(toast, /onUndo/)
   assert.match(read('App.tsx'), /action=\{toast\.action\}/)
 })
+
+test('task titles wrap to two lines and expose the full title', () => {
+  const row = read('components/TaskRow.tsx')
+  assert.match(row, /const TASK_TITLE_BASE_CLASS = "block cursor-text line-clamp-2 break-words"/)
+  assert.doesNotMatch(row, /TASK_TITLE_BASE_CLASS = "[^"]*truncate/)
+  assert.match(row, /rounded-\[20px\] transition-colors/)
+  assert.match(row, /title=\{task\.title\}/)
+})

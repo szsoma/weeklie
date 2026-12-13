@@ -14,11 +14,11 @@ import type { Task } from "../types";
 import type { ReactNode } from "react";
 
 const TASK_ROW_BASE_CLASS =
-  "group relative grid grid-cols-[1rem_minmax(0,1fr)_auto_auto_auto] items-center m-1 gap-x-2 px-2 min-h-10 text-sm leading-snug rounded-full transition-colors";
+  "group relative grid grid-cols-[1rem_minmax(0,1fr)_auto_auto_auto] items-center m-1 gap-x-2 px-2 min-h-10 text-sm leading-snug rounded-[20px] transition-colors";
 const TASK_ROW_DRAGGING_CLASS = "opacity-40 cursor-grabbing";
 const TASK_ROW_EDITING_CLASS = "cursor-text";
 const TASK_ROW_IDLE_CLASS = "cursor-grab hover:bg-ink/[0.025]";
-const TASK_TITLE_BASE_CLASS = "block cursor-text truncate";
+const TASK_TITLE_BASE_CLASS = "block cursor-text line-clamp-2 break-words";
 const SETTINGS_SECTION_CLASS = "space-y-2";
 const SETTINGS_LABEL_CLASS =
   "font-mono text-[10px] uppercase tracking-normal text-faint";
@@ -312,7 +312,7 @@ export default function TaskRow({ task }: Props) {
     >
       {taskColor && (
         <div
-          className="absolute inset-0 rounded-full pointer-events-none"
+          className="absolute inset-0 rounded-[20px] pointer-events-none"
           style={colorBg}
         />
       )}
@@ -362,6 +362,7 @@ export default function TaskRow({ task }: Props) {
               setEditTitle(task.title);
               setIsEditing(true);
             }}
+            title={task.title}
             className={getTaskTitleClassName(task.done)}
           >
             {task.title}
