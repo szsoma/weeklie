@@ -35,7 +35,7 @@ export default function WeekGrid() {
             key={day.toISOString()}
             ref={isToday(day) ? todayRef : undefined}
           >
-            <DayColumn date={day} />
+            <DayColumn date={day} collapsible />
           </div>
         ))}
         <BacklogPanel />

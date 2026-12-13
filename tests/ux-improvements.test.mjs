@@ -88,3 +88,11 @@ test('desktop chrome lives in the header; theme applies from App', () => {
   assert.match(menu, /Keyboard shortcuts/)
   assert.match(menu, /onShowShortcuts/)
 })
+
+test('mobile grid collapses empty past days', () => {
+  const column = read('components/DayColumn.tsx')
+  assert.match(column, /collapsible\?: boolean/)
+  assert.match(column, /shouldCollapseDay\(dateKey, formatDate\(new Date\(\)\), tasks\.length\)/)
+  assert.match(column, /Nothing planned/)
+  assert.match(read('components/WeekGrid.tsx'), /<DayColumn date=\{day\} collapsible \/>/)
+})

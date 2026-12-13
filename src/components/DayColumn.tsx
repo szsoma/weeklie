@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useStore } from "../store";
 import { useShallow } from "zustand/shallow";
 import { formatDate, isToday } from "../dates";
+import { shouldCollapseDay } from "../lib/week-layout";
 import TaskRow from "./TaskRow";
 import NewTaskLine from "./NewTaskLine";
 
 type Props = {
   date: Date;
+  /** Phone layout: let an empty past day shrink to its header. */
+  collapsible?: boolean;
 };
 
-export default function DayColumn({ date }: Props) {
+export default function DayColumn({ date, collapsible = false }: Props) {
   const dateKey = formatDate(date);
   const tasks = useStore(
     useShallow((s) =>
@@ -30,6 +34,31 @@ export default function DayColumn({ date }: Props) {
   const monthName = date.toLocaleDateString("en-US", { month: "short" });
   const dayNum = date.getDate();
   const today = isToday(date);
+  const [expanded, setExpanded] = useState(false);
+  const collapsed =
+    collapsible && !expanded && shouldCollapseDay(dateKey, formatDate(new Date()), tasks.length);
+
+  if (collapsed) {
+    return (
+      <button
+        ref={setNodeRef}
+        type="button"
+        onClick={() => setExpanded(true)}
+        aria-label={`${dayName} ${dayNum} ${monthName}: nothing planned. Show day`}
+        className="weeklie-focus-ring w-full px-2 min-h-[44px] flex items-center justify-between gap-2 bg-bg text-left"
+      >
+        <span className="flex items-baseline gap-1.5 opacity-60">
+          <span className="font-mono font-semibold text-[18px] leading-none tabular-nums text-ink">
+            {String(dayNum).padStart(2, "0")}
+          </span>
+          <span className="font-mono font-semibold text-[18px] uppercase text-ink leading-none">
+            {monthName}
+          </span>
+        </span>
+        <span className="font-mono text-[12px] text-faint">Nothing planned · {dayName}</span>
+      </button>
+    );
+  }
 
   return (
     <div
