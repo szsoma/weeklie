@@ -7,10 +7,15 @@ export function useRollover() {
   useEffect(() => {
     if (isLoading) return // wait until the first load completes
     const run = async () => {
-      const count = await useStore.getState().rolloverTasks()
-      if (count > 0) {
-        useStore.getState().showToast(`${count} task${count > 1 ? 's' : ''} moved to today`)
-      }
+      const ids = await useStore.getState().rolloverTasks()
+      if (ids.length === 0) return
+      useStore.getState().showToast(
+        `${ids.length} unfinished task${ids.length > 1 ? 's' : ''} moved to today`,
+        {
+          label: 'Send to backlog',
+          run: () => { void useStore.getState().moveTasksToBacklog(ids) },
+        },
+      )
     }
     run()
   }, [isLoading])

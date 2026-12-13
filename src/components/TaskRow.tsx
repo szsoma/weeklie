@@ -8,6 +8,7 @@ import { formatRecurrenceSummary } from "../lib/habits";
 import { createEditGate, resolveTitleCommit } from "../lib/inline-edit";
 import { TASK_COLOR_TOKENS, TASK_COLOR_HEX, getTaskColorHex } from "../lib/task-colors";
 import type { TaskColorToken } from "../lib/task-colors";
+import { getRolloverBadge } from "../lib/task-badges";
 import { useStore } from "../store";
 import HabitRepeatPopover from "./HabitRepeatPopover";
 import type { Task } from "../types";
@@ -228,6 +229,7 @@ export default function TaskRow({ task }: Props) {
   };
 
   const taskColor = getTaskColorHex(task.color);
+  const rolloverBadge = getRolloverBadge(task);
   const colorBg = taskColor ? { backgroundColor: `${taskColor}18` } : undefined;
 
   return (
@@ -404,6 +406,18 @@ export default function TaskRow({ task }: Props) {
           </button>
         ) : null}
       </div>
+
+      {rolloverBadge && (
+        <span
+          className={`z-[1] flex-shrink-0 font-mono text-[11px] tabular-nums ${
+            rolloverBadge.chronic ? "text-red-600" : "text-faint"
+          }`}
+          title={rolloverBadge.title}
+          aria-label={rolloverBadge.title}
+        >
+          {rolloverBadge.label}
+        </span>
+      )}
 
       {task.due_time && (
         <span

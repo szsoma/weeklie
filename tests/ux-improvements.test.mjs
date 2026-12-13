@@ -26,3 +26,14 @@ test('task titles wrap to two lines and expose the full title', () => {
   assert.match(row, /rounded-\[20px\] transition-colors/)
   assert.match(row, /title=\{task\.title\}/)
 })
+
+test('rollover returns moved ids and offers to send them to the backlog', () => {
+  const store = read('store.ts')
+  assert.match(store, /rolloverTasks: \(\) => Promise<string\[\]>/)
+  assert.match(store, /moveTasksToBacklog: \(ids: string\[\]\) => Promise<void>/)
+  const hook = read('hooks/useRollover.ts')
+  assert.match(hook, /label: 'Send to backlog'/)
+  assert.match(hook, /moveTasksToBacklog\(ids\)/)
+  const row = read('components/TaskRow.tsx')
+  assert.match(row, /getRolloverBadge\(task\)/)
+})

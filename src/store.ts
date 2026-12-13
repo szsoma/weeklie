@@ -107,7 +107,7 @@ type Actions = {
   moveTask: (id: string, newDate: string | null, newOrder: number) => Promise<void>
   copyLastWeekTasks: () => Promise<number>
   setCurrentWeekStart: (date: Date) => Promise<void>
-  rolloverTasks: () => Promise<number>
+  rolloverTasks: () => Promise<string[]>
   saveReview: (review: WeekReview) => Promise<boolean>
   normalizeOrders: (date: string | null) => void
   setHideDone: (value: boolean) => void
@@ -116,6 +116,7 @@ type Actions = {
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
   restoreTask: (task: Task) => Promise<void>
+  moveTasksToBacklog: (ids: string[]) => Promise<void>
   setBacklogSearchFocused: (focused: boolean) => void
   setTodayFocusActive: (active: boolean) => void
   setFocusedColumn: (columnId: FocusColumnId) => void
@@ -437,7 +438,7 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   rolloverTasks: async () => {
     const today = formatDate(new Date())
-    if (findOverdueTasks(get().tasks, { today }).length === 0) return 0
+    if (findOverdueTasks(get().tasks, { today }).length === 0) return []
 
     // Look habit tasks up in the database rather than in state: habit
     // templates may still be loading, and instances are only loaded for the
@@ -447,11 +448,11 @@ export const useStore = create<State & Actions>((set, get) => ({
       habitTaskIds = await loadHabitTaskIds()
     } catch (error) {
       console.error('rolloverTasks could not load habit tasks', error)
-      return 0
+      return []
     }
 
     const overdue = findOverdueTasks(get().tasks, { today, skipTaskIds: habitTaskIds })
-    let moved = 0
+    const movedIds: string[] = []
     for (const task of overdue) {
       const saved = await get().updateTask(task.id, {
         date: today,
@@ -460,11 +461,17 @@ export const useStore = create<State & Actions>((set, get) => ({
         planned_date: task.planned_date ?? task.date,
       })
       if (!saved) continue
-      moved += 1
+      movedIds.push(task.id)
       await logEvent(task.id, 'rolled-over', task.date, today)
     }
 
-    return moved
+    return movedIds
+  },
+
+  moveTasksToBacklog: async (ids) => {
+    for (const id of ids) {
+      await get().moveTask(id, null, getTopOrderForDate(get().tasks, null))
+    }
   },
 
   saveReview: async (review) => {
