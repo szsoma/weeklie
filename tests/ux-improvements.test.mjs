@@ -1,0 +1,19 @@
+process.env.TZ = 'Europe/Budapest'
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
+
+test('toasts carry a labelled action', () => {
+  const store = read('store.ts')
+  assert.match(store, /export type ToastAction = \{ label: string; run: \(\) => void \}/)
+  assert.match(store, /showToast: \(message: string, action\?: ToastAction\) => void/)
+  assert.match(store, /showToast\('Task deleted', \{ label: 'Undo', run: \(\) => \{ void get\(\)\.restoreTask\(task\) \} \}\)/)
+  const toast = read('components/Toast.tsx')
+  assert.match(toast, /action\?: ToastAction/)
+  assert.match(toast, /\{action\.label\}/)
+  assert.doesNotMatch(toast, /onUndo/)
+  assert.match(read('App.tsx'), /action=\{toast\.action\}/)
+})

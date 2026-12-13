@@ -67,10 +67,12 @@ type ReviewPersistenceInput = {
   createInsertPayload: (now: string) => ReviewPersistencePayload
 }
 
+export type ToastAction = { label: string; run: () => void }
+
 export type ToastState = {
   id: number
   message: string
-  undo?: () => void
+  action?: ToastAction
 }
 
 let nextToastId = 1
@@ -111,7 +113,7 @@ type Actions = {
   setHideDone: (value: boolean) => void
   openQuickCapture: () => void
   closeQuickCapture: () => void
-  showToast: (message: string, undo?: () => void) => void
+  showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
   restoreTask: (task: Task) => Promise<void>
   setBacklogSearchFocused: (focused: boolean) => void
@@ -365,7 +367,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       get().showToast("Couldn't delete the task. Try again.")
       return
     }
-    get().showToast('Task deleted', () => { void get().restoreTask(task) })
+    get().showToast('Task deleted', { label: 'Undo', run: () => { void get().restoreTask(task) } })
     await logEvent(id, 'deleted', task.date, null)
   },
 
@@ -509,7 +511,7 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   closeQuickCapture: () => set({ quickCaptureOpen: false }),
 
-  showToast: (message, undo) => set({ toast: { id: nextToastId++, message, undo } }),
+  showToast: (message, action) => set({ toast: { id: nextToastId++, message, action } }),
 
   dismissToast: () => set({ toast: null }),
 

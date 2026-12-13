@@ -26,11 +26,11 @@ test('quick capture confirms where the task landed', () => {
 
 test('every delete offers undo and the app renders the store toast', () => {
   const store = read('store.ts')
-  assert.match(store, /showToast\('Task deleted', \(\) => \{ void get\(\)\.restoreTask\(task\) \}\)/)
+  assert.match(store, /showToast\('Task deleted', \{ label: 'Undo', run: \(\) => \{ void get\(\)\.restoreTask\(task\) \} \}\)/)
   assert.match(store, /restoreTask: async \(task\) =>/)
   const app = read('App.tsx')
   assert.match(app, /key=\{toast\.id\}/)
-  assert.match(app, /onUndo=\{toast\.undo\}/)
+  assert.match(app, /action=\{toast\.action\}/)
 })
 
 test('toast timer is not restarted by parent re-renders', () => {

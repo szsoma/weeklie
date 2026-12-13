@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ToastAction } from '../store'
 
 type Props = {
   message: string
-  onUndo?: () => void
+  action?: ToastAction
   onDismiss: () => void
   duration?: number
 }
 
-export default function Toast({ message, onUndo, onDismiss, duration = 5000 }: Props) {
+export default function Toast({ message, action, onDismiss, duration = 5000 }: Props) {
   const [visible, setVisible] = useState(true)
   // Read through a ref so a parent re-render (a new callback identity) does
   // not restart the timer and keep the toast on screen indefinitely.
@@ -35,16 +36,16 @@ export default function Toast({ message, onUndo, onDismiss, duration = 5000 }: P
       className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] left-1/2 -translate-x-1/2 max-w-[calc(100vw-2rem)] bg-ink text-bg pl-4 pr-1.5 py-1.5 rounded-full shadow-lg z-[65] flex items-center gap-2 transition-opacity ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
       <span className="text-[14px] truncate">{message}</span>
-      {onUndo && (
+      {action && (
         <button
           type="button"
           onClick={() => {
-            onUndo()
+            action.run()
             onDismissRef.current()
           }}
-          className="rounded-full px-2 py-1 font-mono text-[12px] uppercase underline underline-offset-2 hover:bg-bg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg/20"
+          className="rounded-full px-2 py-1 font-mono text-[12px] uppercase underline underline-offset-2 whitespace-nowrap hover:bg-bg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg/20"
         >
-          Undo
+          {action.label}
         </button>
       )}
       <button

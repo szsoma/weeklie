@@ -243,7 +243,7 @@ export default function App() {
           // A new toast remounts, restarting its timer.
           key={toast.id}
           message={toast.message}
-          onUndo={toast.undo}
+          action={toast.action}
           onDismiss={dismissToast}
         />
       )}
