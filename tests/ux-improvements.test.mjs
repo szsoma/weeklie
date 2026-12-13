@@ -96,3 +96,11 @@ test('mobile grid collapses empty past days', () => {
   assert.match(column, /Nothing planned/)
   assert.match(read('components/WeekGrid.tsx'), /<DayColumn date=\{day\} collapsible \/>/)
 })
+
+test('review reflection is multi-line and can lead into next week', () => {
+  const review = read('components/ReviewScreen.tsx')
+  assert.match(review, /<textarea[\s\S]*?aria-label="Weekly reflection"/)
+  assert.match(review, /const handleSave = async \(planNextWeek: boolean\)/)
+  assert.match(review, /if \(planNextWeek\) void setCurrentWeekStart\(nextWeek\(weekStart\)\)/)
+  assert.match(review, /Save & plan next week/)
+})

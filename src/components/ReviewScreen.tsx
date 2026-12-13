@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useStore } from "../store";
-import { getWeekId } from "../dates";
+import { getWeekId, nextWeek } from "../dates";
 import { calculateReviewStreak, isCompletedReview } from "../lib/streak";
 import { computeWeekReviewStats, getNextWeekStartKey } from "../lib/week-review";
 import { getTopOrderForDate } from "../lib/quick-capture";
@@ -21,6 +21,7 @@ export default function ReviewScreen({ onClose }: Props) {
   const saveReview = useStore((s) => s.saveReview);
   const deleteTask = useStore((s) => s.deleteTask);
   const moveTask = useStore((s) => s.moveTask);
+  const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart);
 
   const weekId = getWeekId(weekStart);
   const nextWeekStartKey = getNextWeekStartKey(weekStart);
@@ -56,7 +57,7 @@ export default function ReviewScreen({ onClose }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose, saveState]);
 
-  const handleSave = async () => {
+  const handleSave = async (planNextWeek: boolean) => {
     const now = new Date().toISOString();
     const review: WeekReview = {
       week_id: weekId,
@@ -76,6 +77,7 @@ export default function ReviewScreen({ onClose }: Props) {
     setSaveState("saving");
     if (await saveReview(review)) {
       onClose();
+      if (planNextWeek) void setCurrentWeekStart(nextWeek(weekStart));
     } else {
       setSaveState("error");
     }
@@ -210,13 +212,14 @@ export default function ReviewScreen({ onClose }: Props) {
           <h3 className="font-mono text-[12px] uppercase text-faint mb-3">
             Reflection
           </h3>
-          <input
+          <textarea
             value={reflection}
             onChange={(e) => setReflection(e.target.value)}
-            placeholder="How was your week?"
+            placeholder="How was your week? What would you change next week?"
             name="reflection"
             aria-label="Weekly reflection"
-            className="w-full bg-transparent border-b border-rule-strong outline-none py-2.5 text-[17px] placeholder:text-faint focus-visible:outline-none focus-visible:bg-ink/[0.03] transition-colors"
+            rows={3}
+            className="w-full resize-y rounded-xl border border-rule-strong bg-transparent p-3 text-[16px] leading-relaxed outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-ink/15 transition-colors"
           />
         </div>
 
@@ -225,13 +228,22 @@ export default function ReviewScreen({ onClose }: Props) {
             Couldn't save your review. Check your connection and try again.
           </p>
         )}
-        <button
-          onClick={handleSave}
-          disabled={saveState === "saving"}
-          className="w-full py-3.5 bg-ink text-bg rounded-md font-mono text-[14px] uppercase hover:opacity-80 active:scale-[0.99] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-        >
-          {saveState === "saving" ? "Saving…" : "Done"}
-        </button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            onClick={() => handleSave(false)}
+            disabled={saveState === "saving"}
+            className="w-full py-3.5 rounded-md border border-rule-strong font-mono text-[14px] uppercase text-ink hover:bg-ink/[0.06] active:scale-[0.99] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          >
+            {saveState === "saving" ? "Saving…" : "Done"}
+          </button>
+          <button
+            onClick={() => handleSave(true)}
+            disabled={saveState === "saving"}
+            className="w-full py-3.5 bg-ink text-bg rounded-md font-mono text-[14px] uppercase hover:opacity-80 active:scale-[0.99] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          >
+            Save & plan next week
+          </button>
+        </div>
       </div>
     </div>
   );
