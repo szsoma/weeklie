@@ -18,7 +18,7 @@ const TASK_ROW_BASE_CLASS =
 const TASK_ROW_DRAGGING_CLASS = "opacity-40 cursor-grabbing";
 const TASK_ROW_EDITING_CLASS = "cursor-text";
 const TASK_ROW_IDLE_CLASS = "cursor-grab hover:bg-ink/[0.025]";
-const TASK_TITLE_BASE_CLASS = "block cursor-text line-clamp-2 break-words";
+const TASK_TITLE_BASE_CLASS = "cursor-text line-clamp-2 break-words";
 const SETTINGS_SECTION_CLASS = "space-y-2";
 const SETTINGS_LABEL_CLASS =
   "font-mono text-[10px] uppercase tracking-normal text-faint";
