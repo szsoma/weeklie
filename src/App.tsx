@@ -14,6 +14,7 @@ import WeekGrid from './components/WeekGrid'
 import WeekHeader from './components/WeekHeader'
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts'
 import { useRollover } from './hooks/useRollover'
+import { useTheme } from './hooks/useTheme'
 import { getTaskIdToComplete } from './lib/notifications'
 import { loadHabitBase, loadHabitWeek } from './lib/habit-startup'
 import { startReminderScheduler } from './lib/reminders'
@@ -42,6 +43,9 @@ function TaskDragOverlay() {
 
 export default function App() {
   useRollover()
+  // Applies the saved theme on load. Lives here, not in a menu, because the
+  // menus are not always mounted (the pill is phone-only).
+  const { theme, setTheme } = useTheme()
   const toast = useStore(s => s.toast)
   const dismissToast = useStore(s => s.dismissToast)
   const moveTask = useStore(s => s.moveTask)
@@ -222,9 +226,18 @@ export default function App() {
           </div>
         ) : (
           <>
-            <WeekHeader onShowReview={() => setShowReview(true)} />
+            <WeekHeader
+              onShowReview={() => setShowReview(true)}
+              onShowAbout={() => setShowAbout(true)}
+              onShowFeatures={() => setShowFeatures(true)}
+              onForgetDevice={handleForgetDevice}
+              theme={theme}
+              onThemeChange={setTheme}
+            />
             <WeekGrid />
             <FloatingNav
+              theme={theme}
+              onThemeChange={setTheme}
               onForgetDevice={handleForgetDevice}
               onShowAbout={() => setShowAbout(true)}
               onShowFeatures={() => setShowFeatures(true)}

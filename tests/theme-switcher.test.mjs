@@ -6,8 +6,8 @@ function readOptional(url) {
   return existsSync(url) ? readFileSync(url, "utf8") : "";
 }
 
-const floatingNavSource = readFileSync(
-  new URL("../src/components/FloatingNav.tsx", import.meta.url),
+const appMenuSource = readFileSync(
+  new URL("../src/components/AppMenu.tsx", import.meta.url),
   "utf8",
 );
 const cssSource = readFileSync(
@@ -18,12 +18,12 @@ const themeHookSource = readOptional(
   new URL("../src/hooks/useTheme.ts", import.meta.url),
 );
 
-test("FloatingNav exposes System, Light, and Dark theme options", () => {
-  assert.match(floatingNavSource, /Theme/);
-  assert.match(floatingNavSource, /System/);
-  assert.match(floatingNavSource, /Light/);
-  assert.match(floatingNavSource, /Dark/);
-  assert.match(floatingNavSource, /aria-label=\{`Set theme to \$\{option\.label\}`\}/);
+test("AppMenu exposes System, Light, and Dark theme options", () => {
+  assert.match(appMenuSource, /Theme/);
+  assert.match(appMenuSource, /System/);
+  assert.match(appMenuSource, /Light/);
+  assert.match(appMenuSource, /Dark/);
+  assert.match(appMenuSource, /aria-label=\{`Set theme to \$\{option\.label\}`\}/);
 });
 
 test("theme CSS supports explicit light and dark overrides", () => {

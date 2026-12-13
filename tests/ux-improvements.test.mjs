@@ -72,3 +72,19 @@ test('every close button uses the shared CloseIcon', () => {
 test('mobile copy-last-week explains when there is nothing to copy', () => {
   assert.match(read('components/WeekHeader.tsx'), /Nothing to copy from last week/)
 })
+
+test('desktop chrome lives in the header; theme applies from App', () => {
+  const app = read('App.tsx')
+  assert.match(app, /const \{ theme, setTheme \} = useTheme\(\)/)
+  const nav = read('components/FloatingNav.tsx')
+  assert.match(nav, /if \(isDesktop\) return null/)
+  assert.doesNotMatch(nav, /useTheme\(/)
+  assert.match(nav, /<AppMenu/)
+  const header = read('components/WeekHeader.tsx')
+  assert.match(header, /<AppMenu/)
+  assert.match(header, /aria-label="Open quick capture"/)
+  assert.match(header, /hidden lg:flex items-center gap-2/)
+  const menu = read('components/AppMenu.tsx')
+  assert.match(menu, /Keyboard shortcuts/)
+  assert.match(menu, /onShowShortcuts/)
+})

@@ -7,6 +7,10 @@ const floatingNavSource = readFileSync(
   new URL("../src/components/FloatingNav.tsx", import.meta.url),
   "utf8",
 );
+const appMenuSource = readFileSync(
+  new URL("../src/components/AppMenu.tsx", import.meta.url),
+  "utf8",
+);
 const authScreenSource = readFileSync(
   new URL("../src/components/AuthScreen.tsx", import.meta.url),
   "utf8",
@@ -22,8 +26,8 @@ test("App lets this device forget its Supabase session", () => {
 test("FloatingNav offers a local device forget action without account links", () => {
   assert.match(floatingNavSource, /onForgetDevice\?: \(\) => void/);
   assert.match(floatingNavSource, /onForgetDevice\?\.\(\)/);
-  assert.match(floatingNavSource, />\s*Forget this device\s*</);
-  assert.doesNotMatch(floatingNavSource, /href="#login"|href="#signup"|>\s*Logout\s*</);
+  assert.match(appMenuSource, />\s*Forget this device\s*</);
+  assert.doesNotMatch(appMenuSource, /href="#login"|href="#signup"|>\s*Logout\s*</);
 });
 
 test("AuthScreen uses the supplied full-screen image and blurred white panel", () => {

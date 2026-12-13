@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { ThemeMode } from "../hooks/useTheme";
 import { useStore } from "../store";
+import AppMenu from "./AppMenu";
+import { MenuIcon } from "./icons";
 import {
   formatDate,
   formatWeekLabel,
@@ -146,9 +149,21 @@ function getCopyLastWeekTitle(previousUndoneCount: number): string {
 
 type Props = {
   onShowReview?: () => void;
+  onShowAbout?: () => void;
+  onShowFeatures?: () => void;
+  onForgetDevice?: () => void;
+  theme: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
 };
 
-export default function WeekHeader({ onShowReview }: Props) {
+export default function WeekHeader({
+  onShowReview,
+  onShowAbout,
+  onShowFeatures,
+  onForgetDevice,
+  theme,
+  onThemeChange,
+}: Props) {
   const currentWeekStart = useStore((s) => s.currentWeekStart);
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart);
   const hideDone = useStore((s) => s.hideDone);
@@ -160,6 +175,18 @@ export default function WeekHeader({ onShowReview }: Props) {
   const habitInstances = useStore((s) => s.habitInstances);
   const copyLastWeekTasks = useStore((s) => s.copyLastWeekTasks);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [appMenuOpen, setAppMenuOpen] = useState(false);
+  const openQuickCapture = useStore((s) => s.openQuickCapture);
+  const openKeyboardHelp = useStore((s) => s.openKeyboardHelp);
+
+  useEffect(() => {
+    if (!appMenuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAppMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [appMenuOpen]);
   const [isCopyingLastWeek, setIsCopyingLastWeek] = useState(false);
 
   const doneCount = countHiddenDone(tasks, currentWeekStart);
@@ -190,7 +217,7 @@ export default function WeekHeader({ onShowReview }: Props) {
 
   return (
     <header className="flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 py-4 border-b-2 border-rule">
-        <div className="flex flex-col min-w-0 items-start text-left md:w-[280px]">
+        <div className="flex flex-col min-w-0 items-start text-left lg:w-[280px]">
           <span className="font-mono text-[11px] uppercase text-muted tracking-[0.08em] leading-none mb-1">
             {formatWeekMeta(currentWeekStart)}
           </span>
@@ -221,16 +248,16 @@ export default function WeekHeader({ onShowReview }: Props) {
               onClick={() => setCurrentWeekStart(getWeekStart(new Date()))}
               aria-label="Go to this week"
               title="Go to this week"
-              className={`${NAV_BUTTON_CLASS} md:w-auto md:px-3 md:border md:border-rule-strong md:rounded-md font-mono text-[12px] uppercase whitespace-nowrap`}
+              className={`${NAV_BUTTON_CLASS} lg:w-auto lg:px-3 lg:border lg:border-rule-strong lg:rounded-md font-mono text-[12px] uppercase whitespace-nowrap`}
             >
-              <span className="md:hidden">
+              <span className="lg:hidden">
                 <CalendarIcon />
               </span>
-              <span className="hidden md:inline">This week</span>
+              <span className="hidden lg:inline">This week</span>
             </button>
           )}
 
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden lg:flex items-center gap-2">
             <button
               onClick={toggleTodayFocus}
               disabled={!visibleWeekIncludesToday}
@@ -275,7 +302,7 @@ export default function WeekHeader({ onShowReview }: Props) {
             </button>
           </div>
 
-          <div className="relative md:hidden">
+          <div className="relative lg:hidden">
             <button
               onClick={() => setMenuOpen((v) => !v)}
               aria-expanded={menuOpen}
@@ -350,6 +377,48 @@ export default function WeekHeader({ onShowReview }: Props) {
                   <span>Review</span>
                 </button>
               </div>
+            )}
+          </div>
+
+          {/* Wrapper owns visibility: putting hidden/md:grid on the button
+              itself would fight the `grid` it needs for centering. */}
+          <div className="hidden md:block">
+            <button
+              type="button"
+              onClick={openQuickCapture}
+              aria-label="Open quick capture"
+              title="Quick capture (Cmd/Ctrl + K)"
+              className="grid place-items-center w-10 h-8 rounded-lg bg-ink text-bg text-[20px] leading-none hover:opacity-85 active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+            >
+              +
+            </button>
+          </div>
+
+          <div className="relative hidden md:block">
+            <button
+              type="button"
+              onClick={() => setAppMenuOpen((v) => !v)}
+              aria-expanded={appMenuOpen}
+              aria-label={appMenuOpen ? "Close menu" : "Open menu"}
+              className={NAV_BUTTON_CLASS}
+            >
+              <MenuIcon className="w-5 h-5" />
+            </button>
+            {appMenuOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setAppMenuOpen(false)} aria-hidden />
+                <div className="absolute right-0 top-full mt-1 z-[45] w-80 bg-surface border border-rule-strong rounded-xl shadow-lg overflow-hidden px-5 py-1">
+                  <AppMenu
+                    theme={theme}
+                    onThemeChange={onThemeChange}
+                    onShowAbout={onShowAbout}
+                    onShowFeatures={onShowFeatures}
+                    onShowShortcuts={openKeyboardHelp}
+                    onForgetDevice={onForgetDevice}
+                    onDone={() => setAppMenuOpen(false)}
+                  />
+                </div>
+              </>
             )}
           </div>
         </div>
