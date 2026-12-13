@@ -4,7 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { useStore } from "../store";
 import { useShallow } from "zustand/shallow";
 import { formatDate, isToday } from "../dates";
-import { shouldCollapseDay } from "../lib/week-layout";
+import { collapsedDayLabel, shouldCollapseDay } from "../lib/week-layout";
 import TaskRow from "./TaskRow";
 import NewTaskLine from "./NewTaskLine";
 
@@ -23,6 +23,9 @@ export default function DayColumn({ date, collapsible = false }: Props) {
         .sort((a, b) => a.order - b.order),
     ),
   );
+  const hiddenDoneCount = useStore((s) =>
+    s.hideDone ? s.tasks.filter((t) => t.date === dateKey && t.done).length : 0,
+  );
   const setFocusedColumn = useStore((s) => s.setFocusedColumn);
 
   const { setNodeRef } = useDroppable({
@@ -39,12 +42,13 @@ export default function DayColumn({ date, collapsible = false }: Props) {
     collapsible && !expanded && shouldCollapseDay(dateKey, formatDate(new Date()), tasks.length);
 
   if (collapsed) {
+    const summary = collapsedDayLabel(hiddenDoneCount);
     return (
       <button
         ref={setNodeRef}
         type="button"
         onClick={() => setExpanded(true)}
-        aria-label={`${dayName} ${dayNum} ${monthName}: nothing planned. Show day`}
+        aria-label={`${dayName} ${dayNum} ${monthName}: ${summary.toLowerCase()}. Show day`}
         className="weeklie-focus-ring w-full px-2 min-h-[44px] flex items-center justify-between gap-2 bg-bg text-left"
       >
         <span className="flex items-baseline gap-1.5 opacity-60">
@@ -55,7 +59,7 @@ export default function DayColumn({ date, collapsible = false }: Props) {
             {monthName}
           </span>
         </span>
-        <span className="font-mono text-[12px] text-faint">Nothing planned · {dayName}</span>
+        <span className="font-mono text-[12px] text-faint">{summary} · {dayName}</span>
       </button>
     );
   }
@@ -105,7 +109,7 @@ export default function DayColumn({ date, collapsible = false }: Props) {
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {today && (
-            <span className="rounded-full bg-ink px-2 py-1 font-mono text-[10px] uppercase leading-none text-bg">
+            <span className="md:max-xl:hidden rounded-full bg-ink px-2 py-1 font-mono text-[10px] uppercase leading-none text-bg">
               Today
             </span>
           )}

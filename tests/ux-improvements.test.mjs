@@ -93,7 +93,7 @@ test('mobile grid collapses empty past days', () => {
   const column = read('components/DayColumn.tsx')
   assert.match(column, /collapsible\?: boolean/)
   assert.match(column, /shouldCollapseDay\(dateKey, formatDate\(new Date\(\)\), tasks\.length\)/)
-  assert.match(column, /Nothing planned/)
+  assert.match(read('lib/week-layout.ts'), /Nothing planned/)
   assert.match(read('components/WeekGrid.tsx'), /<DayColumn date=\{day\} collapsible \/>/)
 })
 
@@ -103,4 +103,37 @@ test('review reflection is multi-line and can lead into next week', () => {
   assert.match(review, /const handleSave = async \(planNextWeek: boolean\)/)
   assert.match(review, /if \(planNextWeek\) void setCurrentWeekStart\(nextWeek\(weekStart\)\)/)
   assert.match(review, /Save & plan next week/)
+})
+
+test('habit repeat saves never overlap and the reset timer is cleaned up', () => {
+  const popover = read('components/HabitRepeatPopover.tsx')
+  assert.match(popover, /const resetTimer = useRef/)
+  assert.match(popover, /window\.clearTimeout\(resetTimer\.current\)/)
+  assert.match(popover, /resetTimer\.current = window\.setTimeout/)
+  assert.match(popover, /useEffect\(\(\) => \(\) => window\.clearTimeout\(resetTimer\.current\), \[\]\)/)
+  assert.match(popover, /disabled=\{isSaving\}/g)
+  assert.equal(popover.match(/disabled=\{isSaving\}/g).length, 2)
+  assert.match(popover, /if \(isSaving\) return/)
+})
+
+test('Today pill hides in the narrow desktop column range', () => {
+  assert.match(read('components/DayColumn.tsx'), /md:max-xl:hidden[^"]*bg-ink/)
+})
+
+test('collapsed day labels count done tasks hidden by Hide done', async () => {
+  const { collapsedDayLabel } = await import('../src/lib/week-layout.ts')
+  assert.equal(collapsedDayLabel(0), 'Nothing planned')
+  assert.equal(collapsedDayLabel(2), '2 done')
+  const column = read('components/DayColumn.tsx')
+  assert.match(column, /collapsedDayLabel\(hiddenDoneCount\)/)
+  assert.match(column, /\{summary\} · \{dayName\}/)
+  assert.match(column, /\$\{summary\.toLowerCase\(\)\}\. Show day/)
+})
+
+test('mobile copy hint keeps full opacity when the item is disabled', () => {
+  const header = read('components/WeekHeader.tsx')
+  assert.match(header, /group \$\{MOBILE_MENU_ITEM_CLASS\} disabled:cursor-not-allowed/)
+  assert.match(header, /group-disabled:opacity-40/)
+  assert.match(header, /<span className=\{DISABLED_FADE_CLASS\}>\{copyLastWeekLabel\}<\/span>/)
+  assert.match(header, /text-\[11px\] normal-case text-faint/)
 })

@@ -111,6 +111,7 @@ const DESKTOP_ACTION_BASE_CLASS =
 const DESKTOP_ACTION_BUTTON_CLASS = `${DESKTOP_ACTION_BASE_CLASS} border-rule-strong text-muted hover:text-ink hover:bg-ink/[0.06]`;
 const MOBILE_MENU_ITEM_CLASS =
   "flex items-center gap-3 w-full px-4 py-3 font-mono text-[12px] text-ink hover:bg-ink/[0.06] transition";
+const DISABLED_FADE_CLASS = "group-disabled:opacity-40";
 const DISABLED_ACTION_CLASS = "disabled:opacity-40 disabled:cursor-not-allowed";
 
 function getShowDoneLabel(doneCount: number): string {
@@ -352,11 +353,13 @@ export default function WeekHeader({
                     setMenuOpen(false);
                   }}
                   disabled={copyLastWeekDisabled}
-                  className={`${MOBILE_MENU_ITEM_CLASS} ${DISABLED_ACTION_CLASS}`}
+                  className={`group ${MOBILE_MENU_ITEM_CLASS} disabled:cursor-not-allowed`}
                 >
-                  <CalendarIcon />
+                  <span className={`shrink-0 ${DISABLED_FADE_CLASS}`}>
+                    <CalendarIcon />
+                  </span>
                   <span className="flex flex-col items-start text-left">
-                    <span>{copyLastWeekLabel}</span>
+                    <span className={DISABLED_FADE_CLASS}>{copyLastWeekLabel}</span>
                     {copyableCount === 0 && !isCopyingLastWeek && (
                       <span className="text-[11px] normal-case text-faint">
                         Nothing to copy from last week

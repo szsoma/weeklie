@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatRecurrenceSummary, getHabitProgress, getWeekdayLabel, presetToRule } from "../lib/habits";
 import { useStore } from "../store";
 import type { RecurrencePreset, RecurrenceRule } from "../types";
@@ -87,18 +87,25 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
   const [target, setTarget] = useState(() => template?.target_per_period ?? 1);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
+  const resetTimer = useRef<number | undefined>(undefined);
+  const isSaving = saveState === "saving";
+
+  useEffect(() => () => window.clearTimeout(resetTimer.current), []);
+
   const save = async (nextRule: RecurrenceRule | null = rule) => {
+    window.clearTimeout(resetTimer.current);
     setSaveState("saving");
     try {
       await upsertHabitTemplate(taskId, nextRule, Math.max(1, target));
       setSaveState("saved");
-      window.setTimeout(() => setSaveState("idle"), 1500);
+      resetTimer.current = window.setTimeout(() => setSaveState("idle"), 1500);
     } catch {
       setSaveState("error");
     }
   };
 
   const handlePreset = (value: RecurrencePreset) => {
+    if (isSaving) return;
     setPreset(value);
     if (value === "custom") {
       // Custom rules span several fields; they save with the Save button.
@@ -139,6 +146,7 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
             <button
               key={option.value}
               type="button"
+              disabled={isSaving}
               onClick={(e) => {
                 e.stopPropagation();
                 handlePreset(option.value);
@@ -146,7 +154,7 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
               className={getSettingsChoiceClassName(
                 preset === option.value,
                 "px-2 py-2 text-xs",
-              )}
+              ) + " disabled:cursor-not-allowed disabled:opacity-60"}
             >
               {option.label}
             </button>
@@ -237,7 +245,7 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
 
           <button
             type="button"
-            disabled={saveState === "saving"}
+            disabled={isSaving}
             onClick={(e) => {
               e.stopPropagation();
               void save();

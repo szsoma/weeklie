@@ -9,3 +9,8 @@ export function shouldCollapseDay(
 ): boolean {
   return dateKey < todayKey && visibleTaskCount === 0
 }
+
+/** Summary for a collapsed day; done tasks hidden by "Hide done" still count as planned. */
+export function collapsedDayLabel(hiddenDoneCount: number): string {
+  return hiddenDoneCount > 0 ? `${hiddenDoneCount} done` : 'Nothing planned'
+}
