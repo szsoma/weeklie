@@ -23,7 +23,8 @@ export type TaskEventType =
   | 'reopened'
   | 'moved'
   | 'rolled-over'
-  | 'deleted';
+  | 'deleted'
+  | 'restored';
 
 export type TaskEvent = {
   id: string;

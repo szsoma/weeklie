@@ -49,7 +49,7 @@
   --faint: #6f6657;
   --rule: rgba(26, 26, 26, 0.12);
   --rule-strong: rgba(26, 26, 26, 0.22);
-  --today: #fff;
+  --today: #f8f2d8; /* must match :root, or forcing Light hides today */
 }
 
 :root[data-theme="dark"] {

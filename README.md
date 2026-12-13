@@ -7,7 +7,6 @@ A minimalist weekly task planner. Plan your week across Monday–Sunday columns 
 Weekly 2.0 adds a cohesive set of tools across the three moments of a week — setting it up, working through it, and reviewing it.
 
 **Planning the week**
-- **Week intention** — a single italic line under the header ("This week I want to…") saved per week.
 - **Copy last week** — pull undone tasks from the previous week onto the matching weekdays (title, color, and note copied; repeating tasks and backlog items skipped).
 - **Repeating tasks** — repeat a task daily, on weekdays or weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule; each week gets its own copies.
 

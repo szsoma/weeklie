@@ -236,6 +236,11 @@ export default function TaskRow({ task }: Props) {
       style={rowStyle}
       {...listeners}
       {...attributes}
+      // dnd-kit marks the row role="button", but it contains its own
+      // checkbox and options button; nested interactive roles confuse
+      // assistive tech, so expose it as a labelled group instead.
+      role="group"
+      aria-label={task.title}
       data-task-id={task.id}
       data-task-column={task.date ?? "backlog"}
       tabIndex={0}
@@ -312,10 +317,12 @@ export default function TaskRow({ task }: Props) {
         />
       )}
 
-      <label className="relative flex-shrink-0 inline-flex w-4 h-4 cursor-pointer z-[1]">
+      {/* The ::after pad grows the tap target to 28px without moving layout. */}
+      <label className="relative flex-shrink-0 inline-flex w-4 h-4 cursor-pointer z-[1] after:absolute after:-inset-1.5 after:content-['']">
         <input
           type="checkbox"
           checked={task.done}
+          aria-label={task.done ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
           onChange={() => toggleDone(task.id)}
           onPointerDown={(e) => e.stopPropagation()}
           className="peer sr-only"
@@ -418,7 +425,7 @@ export default function TaskRow({ task }: Props) {
         aria-label="Task options"
         aria-controls={settingsPopoverId}
         aria-haspopup="dialog"
-        className="flex-shrink-0 w-4 h-4 grid place-items-center text-faint hover:text-ink transition-colors rounded-md z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+        className="relative flex-shrink-0 w-4 h-4 grid place-items-center text-faint hover:text-ink transition-colors rounded-md z-[1] after:absolute after:-inset-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
           <circle cx="12" cy="5" r="2" />

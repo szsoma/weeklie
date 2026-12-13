@@ -2,17 +2,18 @@ import { useEffect, useState } from "react";
 
 /**
  * Returns `true` while the user has scrolled down inside the element matching
- * `selector`, and `false` again once they return to the top. Mobile only —
- * no-ops (always false) at or above the md breakpoint.
+ * `selector`, and `false` again once they return to the top. Pass
+ * `enabled=false` (desktop) to keep it always `false`; the effect re-runs when
+ * it flips, so it attaches to the scroller once the mobile layout mounts.
  */
-export function useHideOnScroll(selector: string): boolean {
+export function useHideOnScroll(selector: string, enabled = true): boolean {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     const el = document.querySelector<HTMLElement>(selector);
     if (!el) return;
 
-    const mq = window.matchMedia("(max-width: 767px)");
     let lastTop = el.scrollTop;
 
     const update = () => {
@@ -26,17 +27,9 @@ export function useHideOnScroll(selector: string): boolean {
       lastTop = top;
     };
 
-    const onBreakpoint = () => {
-      if (!mq.matches) setHidden(false);
-    };
-
     el.addEventListener("scroll", update, { passive: true });
-    mq.addEventListener("change", onBreakpoint);
-    return () => {
-      el.removeEventListener("scroll", update);
-      mq.removeEventListener("change", onBreakpoint);
-    };
-  }, [selector]);
+    return () => el.removeEventListener("scroll", update);
+  }, [selector, enabled]);
 
-  return hidden;
+  return enabled && hidden;
 }

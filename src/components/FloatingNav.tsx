@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useHideOnScroll } from "../hooks/useHideOnScroll";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import { useTheme, type ThemeMode } from "../hooks/useTheme";
 import { isDemoMode } from "../lib/supabase";
 
@@ -50,7 +51,8 @@ export default function FloatingNav({
   onOpenQuickCapture,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const hidden = useHideOnScroll(".weekgrid");
+  const isDesktop = useIsDesktop();
+  const hidden = useHideOnScroll(".weekgrid", !isDesktop);
   const { theme, setTheme } = useTheme();
 
   const linkClass =
@@ -74,7 +76,9 @@ export default function FloatingNav({
             ? "opacity-100 scale-100 translate-y-0"
             : "opacity-0 scale-95 translate-y-2 pointer-events-none"
         }`}
-        aria-hidden={!open}
+        // inert, not just aria-hidden: a closed menu must also leave the
+        // tab order, or keyboard users tab into invisible buttons.
+        inert={!open}
       >
         <div className="flex flex-col px-6 py-2">
           <button
@@ -150,11 +154,7 @@ export default function FloatingNav({
       >
         <div className="flex items-center justify-between px-4 py-3">
           {/* Wordmark */}
-          <a
-            href="#"
-            className="inline-flex items-center shrink-0 hover:opacity-80 transition"
-            aria-label="Weekly"
-          >
+          <span className="inline-flex items-center shrink-0">
             <img
               src="/weekly-logo.svg"
               alt="Weekly"
@@ -166,7 +166,7 @@ export default function FloatingNav({
               aria-hidden
               className="logo-on-dark-theme h-[20px] w-auto"
             />
-          </a>
+          </span>
 
           {/* Burger button */}
           <button

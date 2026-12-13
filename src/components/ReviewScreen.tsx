@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useStore } from "../store";
 import { getWeekId } from "../dates";
 import { calculateReviewStreak, isCompletedReview } from "../lib/streak";
@@ -34,6 +35,25 @@ export default function ReviewScreen({ onClose }: Props) {
     completedReviews.map((review) => review.week_id),
     weekStart,
   );
+  // `streak` counts this week as reviewed (it is what gets saved). Until this
+  // week's review is actually saved, show only the weeks already earned.
+  const reviewedThisWeek = existingReview ? isCompletedReview(existingReview) : false;
+  const displayStreak = reviewedThisWeek ? streak : streak - 1;
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, true);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && saveState !== "saving") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose, saveState]);
 
   const handleSave = async () => {
     const now = new Date().toISOString();
@@ -62,7 +82,13 @@ export default function ReviewScreen({ onClose }: Props) {
 
   return (
     <div className="fixed inset-0 bg-bg z-50 overflow-y-auto p-4 sm:p-6 md:p-8">
-      <div className="bg-surface max-w-lg mx-auto px-5 sm:px-6 py-6 sm:py-8 border border-rule-strong rounded-2xl shadow-sm">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Weekly review"
+        tabIndex={-1}
+        className="outline-none bg-surface max-w-lg mx-auto px-5 sm:px-6 py-6 sm:py-8 border border-rule-strong rounded-2xl shadow-sm">
         <div className="flex justify-between items-center mb-6">
           <div className="flex flex-col">
             <span className="font-mono text-[11px] uppercase text-faint tracking-[0.08em] leading-none mb-1.5">
@@ -83,18 +109,26 @@ export default function ReviewScreen({ onClose }: Props) {
         </div>
 
         {/* Streak */}
-        <div className="text-sm text-muted mb-4 font-mono">
-          🔥 {streak}-week review streak
-        </div>
+        {displayStreak > 0 && (
+          <div className="text-sm text-muted mb-4 font-mono">
+            🔥 {displayStreak}-week review streak
+          </div>
+        )}
 
         {/* Stats */}
         <div className="flex items-center gap-5 mb-6">
           <RingChart completed={completed.length} total={weekTasks.length} />
           <div>
-            <div className="text-2xl font-mono font-semibold tabular-nums">
-              {completed.length} of {weekTasks.length}
-            </div>
-            <div className="text-sm text-muted">tasks completed</div>
+            {weekTasks.length === 0 ? (
+              <div className="text-sm text-muted">No tasks planned this week.</div>
+            ) : (
+              <>
+                <div className="text-2xl font-mono font-semibold tabular-nums">
+                  {completed.length} of {weekTasks.length}
+                </div>
+                <div className="text-sm text-muted">tasks completed</div>
+              </>
+            )}
           </div>
         </div>
 
@@ -103,6 +137,9 @@ export default function ReviewScreen({ onClose }: Props) {
           <h3 className="font-mono text-[12px] uppercase text-faint mb-3">
             Completed
           </h3>
+          {completed.length === 0 && (
+            <p className="text-sm text-faint">Nothing completed yet.</p>
+          )}
           {completed.map((task) => (
             <div
               key={task.id}

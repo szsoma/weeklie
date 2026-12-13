@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { supabase } from './lib/supabase'
 import { createId } from './nanoid'
-import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
-import { getTopOrderForDate, resolveQuickCaptureDate } from './lib/quick-capture'
+import { formatDate, getWeekDays, getWeekStart } from './dates'
+import { describeQuickCaptureTarget, getTopOrderForDate, resolveQuickCaptureDate } from './lib/quick-capture'
 import { fetchAllPages } from './lib/pagination'
 import { findOverdueTasks } from './rollover'
 import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
@@ -55,11 +55,6 @@ type AddTaskOptions = Partial<Pick<
   silent?: boolean;
 };
 
-type SaveIntentionInput = {
-  weekStart: Date;
-  intention: string;
-};
-
 type ReviewPersistencePayload = Partial<WeekReview>
 
 type ReviewPersistenceInput = {
@@ -72,6 +67,14 @@ type ReviewPersistenceInput = {
   createInsertPayload: (now: string) => ReviewPersistencePayload
 }
 
+export type ToastState = {
+  id: number
+  message: string
+  undo?: () => void
+}
+
+let nextToastId = 1
+
 type State = {
   tasks: Task[]
   events: TaskEvent[]
@@ -80,7 +83,7 @@ type State = {
   isLoading: boolean
   hideDone: boolean
   quickCaptureOpen: boolean
-  quickCaptureNotice: string | null
+  toast: ToastState | null
   backlogSearchFocused: boolean
   todayFocusActive: boolean
   focusedColumnId: FocusColumnId
@@ -104,12 +107,13 @@ type Actions = {
   setCurrentWeekStart: (date: Date) => Promise<void>
   rolloverTasks: () => Promise<number>
   saveReview: (review: WeekReview) => Promise<boolean>
-  saveIntention: (input: SaveIntentionInput) => Promise<void>
   normalizeOrders: (date: string | null) => void
   setHideDone: (value: boolean) => void
   openQuickCapture: () => void
   closeQuickCapture: () => void
-  clearQuickCaptureNotice: () => void
+  showToast: (message: string, undo?: () => void) => void
+  dismissToast: () => void
+  restoreTask: (task: Task) => Promise<void>
   setBacklogSearchFocused: (focused: boolean) => void
   setTodayFocusActive: (active: boolean) => void
   setFocusedColumn: (columnId: FocusColumnId) => void
@@ -216,7 +220,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   isLoading: true,
   hideDone: readHideDone(),
   quickCaptureOpen: false,
-  quickCaptureNotice: null,
+  toast: null,
   backlogSearchFocused: false,
   todayFocusActive: false,
   focusedColumnId: null,
@@ -274,7 +278,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     events: [],
     reviews: [],
     quickCaptureOpen: false,
-    quickCaptureNotice: null,
+    toast: null,
     backlogSearchFocused: false,
     todayFocusActive: false,
     focusedColumnId: null,
@@ -358,9 +362,28 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (error) {
       console.error('deleteTask failed', error)
       set(state => ({ tasks: restoreDeletedTask(state.tasks, task) }))
+      get().showToast("Couldn't delete the task. Try again.")
       return
     }
+    get().showToast('Task deleted', () => { void get().restoreTask(task) })
     await logEvent(id, 'deleted', task.date, null)
+  },
+
+  restoreTask: async (task) => {
+    const now = new Date().toISOString()
+    const restored: Task = { ...task, deleted_at: null, updated_at: now }
+    set(state => ({ tasks: restoreDeletedTask(state.tasks, restored) }))
+    const { error } = await supabase
+      .from('tasks')
+      .update({ deleted_at: null, updated_at: now })
+      .eq('id', task.id)
+    if (error) {
+      console.error('restoreTask failed', error)
+      set(state => ({ tasks: state.tasks.filter(t => t.id !== task.id) }))
+      get().showToast("Couldn't restore the task.")
+      return
+    }
+    await logEvent(task.id, 'restored', null, task.date)
   },
 
   moveTask: async (id, newDate, newOrder) => {
@@ -462,51 +485,6 @@ export const useStore = create<State & Actions>((set, get) => ({
     return persisted
   },
 
-  saveIntention: async ({ weekStart, intention }) => {
-    const prev = get().reviews
-    const weekId = getWeekId(weekStart)
-    const now = new Date().toISOString()
-    const existing = prev.find(review => review.week_id === weekId)
-    const nextReview: WeekReview = existing
-      ? { ...existing, intention, updated_at: now }
-      : {
-          week_id: weekId,
-          completed_count: 0,
-          planned_count: 0,
-          rolled_over_count: 0,
-          reflection: '',
-          intention,
-          viewed_at: now,
-          reviewed_at: null,
-          streak: 0,
-          completed_task_ids: [],
-          rolled_over_task_ids: [],
-          created_at: now,
-          updated_at: now,
-        }
-
-    set({ reviews: prev.filter(r => r.week_id !== weekId).concat(nextReview) })
-
-    const persisted = await persistReviewChange({
-      weekId,
-      selectErrorMessage: 'saveIntention select failed',
-      updateErrorMessage: 'saveIntention update failed',
-      insertErrorMessage: 'saveIntention insert failed',
-      getTimestamp: () => now,
-      createUpdatePayload: timestamp => ({ intention, updated_at: timestamp }),
-      createInsertPayload: timestamp => ({
-        week_id: weekId,
-        intention,
-        viewed_at: timestamp,
-        updated_at: timestamp,
-      }),
-    })
-
-    if (!persisted) {
-      set({ reviews: prev })
-    }
-  },
-
   normalizeOrders: (date) => {
     const { tasks, updateTask } = get()
     const dayTasks = tasks.filter(t => t.date === date).sort((a, b) => a.order - b.order)
@@ -531,7 +509,9 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   closeQuickCapture: () => set({ quickCaptureOpen: false }),
 
-  clearQuickCaptureNotice: () => set({ quickCaptureNotice: null }),
+  showToast: (message, undo) => set({ toast: { id: nextToastId++, message, undo } }),
+
+  dismissToast: () => set({ toast: null }),
 
   setBacklogSearchFocused: (focused) => set({ backlogSearchFocused: focused }),
 
@@ -579,15 +559,8 @@ export const useStore = create<State & Actions>((set, get) => ({
     })
 
     if (task) {
-      const label = targetDate === null
-        ? 'backlog'
-        : input.destination === 'today'
-          ? 'today'
-          : input.destination
-      set({
-        quickCaptureOpen: false,
-        quickCaptureNotice: `Added to ${label}`,
-      })
+      set({ quickCaptureOpen: false })
+      get().showToast(`Added to ${describeQuickCaptureTarget(targetDate)}`)
     }
 
     return task

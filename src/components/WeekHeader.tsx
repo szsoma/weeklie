@@ -4,6 +4,7 @@ import {
   formatDate,
   formatWeekLabel,
   getWeekDays,
+  getWeekStart,
   nextWeek,
   prevWeek,
 } from "../dates";
@@ -187,17 +188,17 @@ export default function WeekHeader({ onShowReview }: Props) {
   };
 
   return (
-    <header className="flex items-center justify-between px-4 sm:px-6 md:px-8 py-4 border-b-2 border-rule">
+    <header className="flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 py-4 border-b-2 border-rule">
         <div className="flex flex-col min-w-0 items-start text-left md:w-[280px]">
           <span className="font-mono text-[11px] uppercase text-muted tracking-[0.08em] leading-none mb-1">
             Week
           </span>
-          <h1 className="font-mono font-semibold text-[24px] md:text-[22px] tracking-tight leading-none whitespace-nowrap">
+          <h1 className="max-w-full truncate font-mono font-semibold text-[24px] md:text-[22px] tracking-tight leading-none whitespace-nowrap">
             {formatWeekLabel(currentWeekStart)}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={() => setCurrentWeekStart(prevWeek(currentWeekStart))}
             aria-label="Previous week"
@@ -213,6 +214,20 @@ export default function WeekHeader({ onShowReview }: Props) {
           >
             <Chevron direction="right" />
           </button>
+
+          {!visibleWeekIncludesToday && (
+            <button
+              onClick={() => setCurrentWeekStart(getWeekStart(new Date()))}
+              aria-label="Go to this week"
+              title="Go to this week"
+              className={`${NAV_BUTTON_CLASS} md:w-auto md:px-3 md:border md:border-rule-strong md:rounded-md font-mono text-[12px] uppercase whitespace-nowrap`}
+            >
+              <span className="md:hidden">
+                <CalendarIcon />
+              </span>
+              <span className="hidden md:inline">This week</span>
+            </button>
+          )}
 
           <div className="hidden md:flex items-center gap-2">
             <button

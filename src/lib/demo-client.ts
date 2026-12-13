@@ -2,13 +2,14 @@
 // Implements only the query-builder surface the store uses and keeps every
 // row in this visitor's localStorage. Nothing leaves the browser.
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { addDays, format, startOfWeek } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from 'date-fns'
 
 type Row = Record<string, unknown>
 type Db = Record<string, Row[]>
 type Result = { data: unknown; error: { message: string } | null }
 
-const STORAGE_KEY = 'weeklie.demo.v1'
+// v2: v1 seeds rolled over on first visit and used colors that don't exist.
+const STORAGE_KEY = 'weeklie.demo.v2'
 export const DEMO_EMAIL = 'demo@weekly.local'
 const DEMO_USER_ID = 'demo-user'
 const TABLES = ['tasks', 'task_events', 'week_reviews', 'habit_templates', 'habit_instances']
@@ -17,15 +18,20 @@ const randomId = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toStri
 const nowIso = () => new Date().toISOString()
 
 function seed(): Db {
-  const monday = startOfWeek(new Date(), { weekStartsOn: 1 })
-  const day = (n: number) => format(addDays(monday, n), 'yyyy-MM-dd')
+  // Seed from today onward (capped at Sunday): anything dated before today
+  // would be rolled over the moment the demo loads.
+  const today = startOfDay(new Date())
+  const sunday = addDays(startOfWeek(today, { weekStartsOn: 1 }), 6)
+  const daysLeft = differenceInCalendarDays(sunday, today)
+  const day = (n: number) => format(addDays(today, Math.min(n, daysLeft)), 'yyyy-MM-dd')
+  // Colors must be TASK_COLOR_TOKENS (red, orange, yellow, green).
   const samples: Array<[string, string | null, boolean, string | null]> = [
     ['Welcome to Weekly — this is a demo', day(0), true, 'yellow'],
     ['Drag a task to another day', day(0), false, null],
-    ['Click a task to edit, add a note or colour', day(1), false, 'blue'],
-    ['Press N for quick capture', day(2), false, null],
+    ['Click a title to edit it; ⋮ for notes and colours', day(1), false, 'orange'],
+    ['Press Cmd/Ctrl + K for quick capture', day(2), false, null],
     ['Plan the weekend', day(4), false, 'green'],
-    ['Ideas live in the backlog', null, false, 'purple'],
+    ['Ideas live in the backlog', null, false, 'red'],
   ]
   const tasks = samples.map(([title, date, done], i) => tableDefaults('tasks', {
     id: randomId(), title, date, done, color: samples[i][3], order: i + 1,
@@ -36,6 +42,7 @@ function seed(): Db {
 
 function load(): Db {
   try {
+    localStorage.removeItem('weeklie.demo.v1')
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const db = JSON.parse(raw) as Db

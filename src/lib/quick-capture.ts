@@ -1,5 +1,6 @@
-import { formatDate, getWeekDays, getWeekStart } from '../dates'
-import type { QuickCaptureDestination, Task } from '../types'
+import { format } from 'date-fns'
+import { formatDate, getWeekDays, getWeekStart, parseDateKey } from '../dates.ts'
+import type { QuickCaptureDestination, Task } from '../types.ts'
 
 const WEEKDAY_INDEX: Record<Exclude<QuickCaptureDestination, 'today' | 'backlog'>, number> = {
   monday: 0,
@@ -43,4 +44,14 @@ export function getTopOrderForDate(tasks: Task[], date: string | null): number {
   const destinationTasks = tasks.filter(task => task.date === date)
   if (destinationTasks.length === 0) return 1
   return Math.min(...destinationTasks.map(task => task.order)) - 1
+}
+
+/** Where a captured task landed, for the confirmation toast. */
+export function describeQuickCaptureTarget(
+  date: string | null,
+  today: string = formatDate(new Date()),
+): string {
+  if (date === null) return 'backlog'
+  if (date === today) return 'today'
+  return format(parseDateKey(date), 'EEEE, MMM d')
 }

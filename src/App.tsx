@@ -41,7 +41,9 @@ function TaskDragOverlay() {
 }
 
 export default function App() {
-  const { toast: rolloverToast, clearToast } = useRollover()
+  useRollover()
+  const toast = useStore(s => s.toast)
+  const dismissToast = useStore(s => s.dismissToast)
   const moveTask = useStore(s => s.moveTask)
   const loadTasks = useStore(s => s.loadTasks)
   const loadEvents = useStore(s => s.loadEvents)
@@ -236,10 +238,13 @@ export default function App() {
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}
-      {rolloverToast && (
+      {toast && (
         <Toast
-          message={rolloverToast.message}
-          onDismiss={clearToast}
+          // A new toast remounts, restarting its timer.
+          key={toast.id}
+          message={toast.message}
+          onUndo={toast.undo}
+          onDismiss={dismissToast}
         />
       )}
       <TaskDragOverlay />

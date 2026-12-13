@@ -64,7 +64,7 @@ export default function DayColumn({ date }: Props) {
     >
       <div
         className="sticky top-0 z-10 md:static px-2 min-h-[44px] flex items-center justify-between gap-2 border-b border-rule"
-        style={{ backgroundColor: "var(--bg)" }}
+        style={{ backgroundColor: today ? "var(--today)" : "var(--bg)" }}
       >
         <div className="flex items-baseline gap-1.5 min-w-0">
           <span className="font-mono font-semibold text-[18px] leading-none tabular-nums text-ink">
@@ -74,9 +74,16 @@ export default function DayColumn({ date }: Props) {
             {monthName}
           </span>
         </div>
-        <span className="font-mono text-[18px] leading-none text-muted">
-          {dayName}
-        </span>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {today && (
+            <span className="rounded-full bg-ink px-2 py-1 font-mono text-[10px] uppercase leading-none text-bg">
+              Today
+            </span>
+          )}
+          <span className="font-mono text-[18px] leading-none text-muted">
+            {dayName}
+          </span>
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-5 md:pb-24">
