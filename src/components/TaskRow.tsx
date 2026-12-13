@@ -4,7 +4,6 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { REMINDER_PRESET_TIMES, requestReminderPermission } from "../lib/reminders";
 import { getWeekStart } from "../dates";
-import { formatRecurrenceSummary } from "../lib/habits";
 import { createEditGate, resolveTitleCommit } from "../lib/inline-edit";
 import { TASK_COLOR_TOKENS, TASK_COLOR_HEX, getTaskColorHex } from "../lib/task-colors";
 import type { TaskColorToken } from "../lib/task-colors";
@@ -132,8 +131,6 @@ export default function TaskRow({ task }: Props) {
   const setFocusedTask = useStore((s) => s.setFocusedTask);
   const setFocusedColumn = useStore((s) => s.setFocusedColumn);
   const moveFocusedTask = useStore((s) => s.moveFocusedTask);
-  const habitTemplates = useStore((s) => s.habitTemplates);
-  const template = habitTemplates.find((t) => t.task_id === task.id && t.active);
 
   useEffect(() => {
     if (isEditing) inputRef.current?.focus();
@@ -556,11 +553,6 @@ export default function TaskRow({ task }: Props) {
 
             <SettingsSection label="Repeat">
               <div className="rounded-xl border border-rule bg-bg/40 p-3">
-                <div className="mb-3 text-sm text-muted">
-                  {template
-                    ? formatRecurrenceSummary(template.recurrence)
-                    : "Never"}
-                </div>
                 <HabitRepeatPopover
                   taskId={task.id}
                   baseDate={getHabitPopoverBaseDate(task)}

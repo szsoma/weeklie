@@ -48,3 +48,13 @@ test('header shows week meta and names the toggle Focus', () => {
     assert.match(read(file), /\["Focus on today", "T"\]/)
   }
 })
+
+test('repeat presets autosave; target and Save only for custom', () => {
+  const popover = read('components/HabitRepeatPopover.tsx')
+  assert.doesNotMatch(popover, />Repeat</)
+  assert.match(popover, /void save\(nextRule\)/)
+  assert.match(popover, /const save = async \(nextRule: RecurrenceRule \| null = rule\)/)
+  assert.match(popover, /\{preset === "custom" && \(\s*<>\s*<section className=\{SETTINGS_SECTION_CLASS\}>\s*<div className=\{SETTINGS_LABEL_CLASS\}>Target per period/)
+  const row = read('components/TaskRow.tsx')
+  assert.doesNotMatch(row, /formatRecurrenceSummary/)
+})

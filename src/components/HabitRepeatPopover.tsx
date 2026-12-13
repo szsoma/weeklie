@@ -87,19 +87,29 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
   const [target, setTarget] = useState(() => template?.target_per_period ?? 1);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
+  const save = async (nextRule: RecurrenceRule | null = rule) => {
+    setSaveState("saving");
+    try {
+      await upsertHabitTemplate(taskId, nextRule, Math.max(1, target));
+      setSaveState("saved");
+      window.setTimeout(() => setSaveState("idle"), 1500);
+    } catch {
+      setSaveState("error");
+    }
+  };
+
   const handlePreset = (value: RecurrencePreset) => {
     setPreset(value);
-    if (value === "never") {
-      setRule(null);
-      return;
-    }
     if (value === "custom") {
+      // Custom rules span several fields; they save with the Save button.
       setRule(
         rule ?? { freq: "weekly", interval: 1, byWeekdays: [baseDate.getDay()] },
       );
       return;
     }
-    setRule(presetToRule(value, baseDate));
+    const nextRule = value === "never" ? null : presetToRule(value, baseDate);
+    setRule(nextRule);
+    void save(nextRule);
   };
 
   const toggleWeekday = (day: number) => {
@@ -115,17 +125,6 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
     setRule({ ...rule, interval: Math.max(1, interval) });
   };
 
-  const save = async () => {
-    setSaveState("saving");
-    try {
-      await upsertHabitTemplate(taskId, rule, Math.max(1, target));
-      setSaveState("saved");
-      window.setTimeout(() => setSaveState("idle"), 1500);
-    } catch {
-      setSaveState("error");
-    }
-  };
-
   const summary = rule ? formatRecurrenceSummary(rule) : "Never";
   const progress =
     template && periodStart
@@ -135,7 +134,6 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
   return (
     <div className="flex flex-col gap-4">
       <section className={SETTINGS_SECTION_CLASS}>
-        <div className={SETTINGS_LABEL_CLASS}>Repeat</div>
         <div className="grid grid-cols-3 gap-2">
           {PRESETS.map((option) => (
             <button
@@ -216,33 +214,40 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
         </>
       )}
 
-      <section className={SETTINGS_SECTION_CLASS}>
-        <div className={SETTINGS_LABEL_CLASS}>Target per period</div>
-        <input
-          type="number"
-          min={1}
-          value={target}
-          onChange={(e) => setTarget(Math.max(1, parseInt(e.target.value, 10) || 1))}
-          className="w-full rounded-xl border border-rule bg-bg/40 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ink/15"
-        />
-      </section>
-
-      <div className="rounded-xl bg-ink/[0.035] px-3 py-2 text-xs text-muted">
+      <div className="rounded-xl bg-ink/[0.035] px-3 py-2 text-xs text-muted" role="status">
         {summary}
         {progress ? ` — ${progress.completed}/${progress.total} done this week` : null}
+        {saveState === "saving" ? " · Saving…" : null}
+        {saveState === "saved" ? " · Saved" : null}
+        {saveState === "error" ? " · Couldn't save" : null}
       </div>
 
-      <button
-        type="button"
-        disabled={saveState === "saving"}
-        onClick={(e) => {
-          e.stopPropagation();
-          save();
-        }}
-        className="w-full rounded-md bg-ink px-4 py-2 font-mono text-[13px] uppercase text-bg disabled:opacity-60"
-      >
-        {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Failed" : "Save"}
-      </button>
+      {preset === "custom" && (
+        <>
+          <section className={SETTINGS_SECTION_CLASS}>
+            <div className={SETTINGS_LABEL_CLASS}>Target per period</div>
+            <input
+              type="number"
+              min={1}
+              value={target}
+              onChange={(e) => setTarget(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              className="w-full rounded-xl border border-rule bg-bg/40 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ink/15"
+            />
+          </section>
+
+          <button
+            type="button"
+            disabled={saveState === "saving"}
+            onClick={(e) => {
+              e.stopPropagation();
+              void save();
+            }}
+            className="w-full rounded-md bg-ink px-4 py-2 font-mono text-[13px] uppercase text-bg disabled:opacity-60"
+          >
+            {saveState === "saving" ? "Saving…" : "Save custom repeat"}
+          </button>
+        </>
+      )}
     </div>
   );
 }
