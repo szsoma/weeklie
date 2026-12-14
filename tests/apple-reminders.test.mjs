@@ -22,8 +22,8 @@ test('the task reminder time and note carry over', () => {
   })
 })
 
-test('backlog tasks have no due date', () => {
-  assert.equal(buildReminderPayload({ ...base, date: null, due_time: '09:00' }).due, '')
+test('backlog tasks have no due key at all', () => {
+  assert.equal('due' in buildReminderPayload({ ...base, date: null, due_time: '09:00' }), false)
 })
 
 test('the shortcut URL names the shortcut and round-trips the payload', () => {

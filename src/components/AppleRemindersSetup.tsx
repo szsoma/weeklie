@@ -25,9 +25,10 @@ const steps = [
     <b className="font-medium text-ink">Shortcut Input</b>.
   </>,
   <>
-    Add three <b className="font-medium text-ink">Get Value for Key</b> actions on that dictionary, for the
-    keys <span className={KEY_CLASS}>title</span>, <span className={KEY_CLASS}>notes</span> and{" "}
-    <span className={KEY_CLASS}>due</span>.
+    Add three <b className="font-medium text-ink">Get Value for Key</b> actions. In each, type the key as
+    plain text (<span className={KEY_CLASS}>title</span>, <span className={KEY_CLASS}>notes</span> and{" "}
+    <span className={KEY_CLASS}>due</span>), not a variable, and set "in" to the{" "}
+    <b className="font-medium text-ink">Dictionary</b> from step 2.
   </>,
   <>
     Add <b className="font-medium text-ink">If</b> <span className={KEY_CLASS}>due</span> has any value.

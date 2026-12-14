@@ -15,6 +15,7 @@
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
   --color-today: var(--today);
+  --color-link: var(--link);
 }
 
 :root {
@@ -26,6 +27,7 @@
   --rule: rgba(26, 26, 26, 0.12);
   --rule-strong: rgba(26, 26, 26, 0.22);
   --today: #f8f2d8;
+  --link: #1d6fe0; /* inline @time tokens */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +40,7 @@
     --rule: rgba(233, 227, 214, 0.16);
     --rule-strong: rgba(233, 227, 214, 0.26);
     --today: #27241e;
+    --link: #6aa7ff;
   }
 }
 
@@ -50,6 +53,7 @@
   --rule: rgba(26, 26, 26, 0.12);
   --rule-strong: rgba(26, 26, 26, 0.22);
   --today: #f8f2d8; /* must match :root, or forcing Light hides today */
+  --link: #1d6fe0;
 }
 
 :root[data-theme="dark"] {
@@ -61,6 +65,7 @@
   --rule: rgba(233, 227, 214, 0.16);
   --rule-strong: rgba(233, 227, 214, 0.26);
   --today: #27241e;
+  --link: #6aa7ff;
 }
 
 @layer base {

@@ -1,5 +1,7 @@
 import { useState, useRef } from "react";
 import { useStore } from "../store";
+import { parseDueTimeToken } from "../lib/due-time-token";
+import TimeTokenInput from "./TimeTokenInput";
 
 type Props = {
   date: string | null; // null = Backlog
@@ -14,7 +16,9 @@ export default function NewTaskLine({ date }: Props) {
   const handleSave = () => {
     const trimmed = title.trim();
     if (trimmed) {
-      addTask(trimmed, date);
+      // "Lunch @12:00" → task "Lunch" due at 12:00
+      const parsed = parseDueTimeToken(trimmed);
+      addTask(parsed.title, date, parsed.dueTime ? { due_time: parsed.dueTime } : undefined);
       setTitle("");
     }
   };
@@ -37,7 +41,7 @@ export default function NewTaskLine({ date }: Props) {
       }`}
     >
       <div className="w-4 h-4 rounded-[5px] flex-shrink-0 border border-dashed border-rule-strong/70" />
-      <input
+      <TimeTokenInput
         ref={inputRef}
         data-new-task-column={date ?? "backlog"}
         value={title}
