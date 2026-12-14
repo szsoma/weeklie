@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { parseDueTimeToken } from "../lib/due-time-token";
 import { getDefaultQuickCaptureDestination } from "../lib/quick-capture";
 import { TASK_COLOR_TOKENS, TASK_COLOR_HEX } from "../lib/task-colors";
 import { useStore } from "../store";
 import type { QuickCaptureDestination } from "../types";
 import { CloseIcon } from "./icons";
+import TimeTokenInput from "./TimeTokenInput";
 
 const DESTINATIONS: { value: QuickCaptureDestination; label: string }[] = [
   { value: "today", label: "Today" },
@@ -39,6 +41,9 @@ export default function QuickCaptureDialog() {
   );
   const destination = selectedDestination ?? defaultDestination;
   const canSubmit = useMemo(() => title.trim().length > 0, [title]);
+  // "Lunch @12:00" in the title overrides the Due time field.
+  const parsedTitle = useMemo(() => parseDueTimeToken(title.trim()), [title]);
+  const effectiveDueTime = parsedTitle.dueTime ?? dueTime;
   useFocusTrap(dialogRef, open);
 
   useEffect(() => {
@@ -62,10 +67,10 @@ export default function QuickCaptureDialog() {
   const submit = async () => {
     if (!canSubmit) return;
     const task = await createTaskFromQuickCapture({
-      title,
+      title: parsedTitle.title,
       destination,
       note,
-      due_time: dueTime || null,
+      due_time: effectiveDueTime || null,
       color,
     });
     if (task) reset();
@@ -104,14 +109,15 @@ export default function QuickCaptureDialog() {
 
         <label className="mb-3 block">
           <span className="mb-1 block font-mono text-[11px] uppercase text-faint">Task</span>
-          <input
+          <TimeTokenInput
             ref={inputRef}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) submit();
             }}
-            className="w-full rounded-xl border border-rule bg-bg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ink/15"
+            placeholder="Lunch @12:00 or @morning"
+            className="w-full rounded-xl border border-rule bg-bg px-3 py-2 text-sm placeholder:text-faint outline-none focus:ring-2 focus:ring-ink/15"
           />
         </label>
 
@@ -142,7 +148,9 @@ export default function QuickCaptureDialog() {
             <span className="mb-1 block font-mono text-[11px] uppercase text-faint">Due time</span>
             <input
               type="time"
-              value={dueTime}
+              value={effectiveDueTime}
+              readOnly={parsedTitle.dueTime !== null}
+              title={parsedTitle.dueTime ? "Set by @ in the task title" : undefined}
               onChange={(event) => setDueTime(event.target.value)}
               className="w-full rounded-xl border border-rule bg-bg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ink/15"
             />

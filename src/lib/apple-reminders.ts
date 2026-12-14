@@ -18,18 +18,17 @@ export const DEFAULT_REMINDER_TIME = '09:00'
 export type ReminderPayload = {
   title: string
   notes: string
-  /** "YYYY-MM-DD HH:MM" in local time, or "" for backlog tasks. */
-  due: string
+  /** "YYYY-MM-DD HH:MM" in local time. Left out for backlog tasks, so the
+   *  Shortcut's "If due has any value" check is false. */
+  due?: string
 }
 
 type ReminderTask = Pick<Task, 'title' | 'note' | 'date' | 'due_time'>
 
 export function buildReminderPayload(task: ReminderTask): ReminderPayload {
-  return {
-    title: task.title.trim(),
-    notes: task.note?.trim() ?? '',
-    due: task.date ? `${task.date} ${task.due_time ?? DEFAULT_REMINDER_TIME}` : '',
-  }
+  const payload: ReminderPayload = { title: task.title.trim(), notes: task.note?.trim() ?? '' }
+  if (task.date) payload.due = `${task.date} ${task.due_time ?? DEFAULT_REMINDER_TIME}`
+  return payload
 }
 
 export function buildShortcutUrl(payload: ReminderPayload): string {
