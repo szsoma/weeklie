@@ -106,6 +106,9 @@ function MoreIcon() {
 
 const NAV_BUTTON_CLASS =
   "grid place-items-center w-10 h-8 rounded-lg text-muted hover:text-ink hover:bg-ink/[0.06] active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+// Sits beside the week title, so it is narrower than the toolbar buttons.
+const WEEK_STEP_BUTTON_CLASS =
+  "grid place-items-center w-8 h-8 rounded-lg text-muted hover:text-ink hover:bg-ink/[0.06] active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15";
 const DESKTOP_ACTION_BASE_CLASS =
   "h-8 w-auto font-mono text-[12px] uppercase rounded-md border active:scale-[0.98] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 const DESKTOP_ACTION_BUTTON_CLASS = `${DESKTOP_ACTION_BASE_CLASS} border-rule-strong text-muted hover:text-ink hover:bg-ink/[0.06]`;
@@ -218,32 +221,34 @@ export default function WeekHeader({
 
   return (
     <header className="flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 py-4 border-b-2 border-rule">
-        <div className="flex flex-col min-w-0 items-start text-left lg:w-[280px]">
+        <div className="flex flex-col min-w-0 items-start text-left lg:min-w-[280px]">
           <span className="font-mono text-[14px] uppercase text-muted tracking-[0.08em] leading-none mb-1.5">
             {formatWeekMeta(currentWeekStart)}
           </span>
-          <h1 className="max-w-full truncate font-mono font-semibold text-[24px] md:text-[22px] tracking-tight leading-none whitespace-nowrap">
-            {formatWeekLabel(currentWeekStart)}
-          </h1>
+          <div className="flex max-w-full items-center gap-2">
+            <h1 className="min-w-0 truncate font-mono font-semibold text-[24px] md:text-[22px] tracking-tight leading-none whitespace-nowrap">
+              {formatWeekLabel(currentWeekStart)}
+            </h1>
+            <div className="flex flex-shrink-0 items-center">
+              <button
+                onClick={() => setCurrentWeekStart(prevWeek(currentWeekStart))}
+                aria-label="Previous week"
+                className={WEEK_STEP_BUTTON_CLASS}
+              >
+                <Chevron direction="left" />
+              </button>
+              <button
+                onClick={() => setCurrentWeekStart(nextWeek(currentWeekStart))}
+                aria-label="Next week"
+                className={WEEK_STEP_BUTTON_CLASS}
+              >
+                <Chevron direction="right" />
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={() => setCurrentWeekStart(prevWeek(currentWeekStart))}
-            aria-label="Previous week"
-            className={NAV_BUTTON_CLASS}
-          >
-            <Chevron direction="left" />
-          </button>
-
-          <button
-            onClick={() => setCurrentWeekStart(nextWeek(currentWeekStart))}
-            aria-label="Next week"
-            className={NAV_BUTTON_CLASS}
-          >
-            <Chevron direction="right" />
-          </button>
-
           {!visibleWeekIncludesToday && (
             <button
               onClick={() => setCurrentWeekStart(getWeekStart(new Date()))}

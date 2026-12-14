@@ -55,8 +55,18 @@ test('repeat presets autosave; target and Save only for custom', () => {
   assert.match(popover, /void save\(nextRule\)/)
   assert.match(popover, /const save = async \(nextRule: RecurrenceRule \| null = rule\)/)
   assert.match(popover, /\{preset === "custom" && \(\s*<>\s*<section className=\{SETTINGS_SECTION_CLASS\}>\s*<div className=\{SETTINGS_LABEL_CLASS\}>Target per period/)
+  // The open panel shows the summary once (in the popover); the row only
+  // repeats it in the collapsed Repeat header.
   const row = read('components/TaskRow.tsx')
-  assert.doesNotMatch(row, /formatRecurrenceSummary/)
+  assert.doesNotMatch(row, /\{template\s*\?\s*formatRecurrenceSummary/)
+  assert.match(row, /<CollapsibleSettingsSection label="Repeat" value=\{repeatSummary\}>/)
+})
+
+test('repeat and remind-me settings are collapsed by default', () => {
+  const row = read('components/TaskRow.tsx')
+  assert.match(row, /<details className="group">/)
+  assert.doesNotMatch(row, /<details[^>]*\bopen\b/)
+  assert.match(row, /<CollapsibleSettingsSection label="Remind me" value=\{task\.due_time \?\? "Off"\}>/)
 })
 
 test('every close button uses the shared CloseIcon', () => {
