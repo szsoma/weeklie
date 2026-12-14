@@ -1,5 +1,7 @@
 import type { ThemeMode } from "../hooks/useTheme";
 import { isDemoMode } from "../lib/supabase";
+import { isAppleDevice } from "../lib/apple-reminders";
+import { useStore } from "../store";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "System" },
@@ -31,6 +33,8 @@ export default function AppMenu({
   onForgetDevice,
   onDone,
 }: Props) {
+  const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup);
+  const showAppleReminders = typeof navigator !== "undefined" && isAppleDevice(navigator.userAgent);
   const run = (action?: () => void) => () => {
     action?.();
     onDone();
@@ -71,6 +75,11 @@ export default function AppMenu({
       <button type="button" onClick={run(onShowShortcuts)} className={ITEM_CLASS}>
         Keyboard shortcuts
       </button>
+      {showAppleReminders && (
+        <button type="button" onClick={run(openAppleRemindersSetup)} className={ITEM_CLASS}>
+          Apple Reminders
+        </button>
+      )}
       <div className="h-px bg-rule my-1" />
       <button type="button" onClick={run(onForgetDevice)} className={ITEM_CLASS}>
         {isDemoMode ? <>Reset demo data</> : <>Forget this device</>}
