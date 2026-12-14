@@ -9,6 +9,7 @@ import { TASK_COLOR_TOKENS, TASK_COLOR_HEX, getTaskColorHex } from "../lib/task-
 import type { TaskColorToken } from "../lib/task-colors";
 import { getRolloverBadge } from "../lib/task-badges";
 import { isAppleDevice, sendTaskToAppleReminders } from "../lib/apple-reminders";
+import { formatRecurrenceSummary } from "../lib/habits";
 import { useStore } from "../store";
 import HabitRepeatPopover from "./HabitRepeatPopover";
 import type { Task } from "../types";
@@ -87,6 +88,43 @@ function SettingsSection({ label, action, children }: SettingsSectionProps) {
       )}
       {children}
     </section>
+  );
+}
+
+type CollapsibleSettingsSectionProps = {
+  label: string;
+  value: string;
+  children: ReactNode;
+};
+
+// Closed by default; the header shows the current value so nothing is hidden
+// that the user needs at a glance. Content stays mounted while closed.
+function CollapsibleSettingsSection({ label, value, children }: CollapsibleSettingsSectionProps) {
+  return (
+    <details className="group">
+      <summary
+        onPointerDown={(e) => e.stopPropagation()}
+        className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 [&::-webkit-details-marker]:hidden"
+      >
+        <span className={SETTINGS_LABEL_CLASS}>{label}</span>
+        <span className="flex items-center gap-2 font-mono text-[11px] text-muted">
+          {value}
+          <svg
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5 text-faint transition-transform group-open:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </span>
+      </summary>
+      <div className="mt-2 space-y-2">{children}</div>
+    </details>
   );
 }
 
@@ -210,6 +248,11 @@ export default function TaskRow({ task }: Props) {
     },
     [task.id, updateTask],
   );
+
+  const habitTemplate = useStore((s) =>
+    s.habitTemplates.find((t) => t.task_id === task.id && t.active),
+  );
+  const repeatSummary = habitTemplate ? formatRecurrenceSummary(habitTemplate.recurrence) : "Never";
 
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup);
   const showAppleReminders = typeof navigator !== "undefined" && isAppleDevice(navigator.userAgent);
@@ -338,7 +381,7 @@ export default function TaskRow({ task }: Props) {
           onPointerDown={(e) => e.stopPropagation()}
           className="peer sr-only"
         />
-        <span className="absolute inset-0 rounded-[5px] bg-ink/[0.04] transition-colors peer-checked:bg-ink" />
+        <span className="absolute inset-0 rounded-[5px] bg-ink/[0.04] ring-1 ring-inset ring-rule-strong transition-colors hover:ring-faint peer-checked:bg-ink peer-checked:ring-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink/40" />
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -552,7 +595,7 @@ export default function TaskRow({ task }: Props) {
               </label>
             </section>
 
-            <SettingsSection label="Repeat">
+            <CollapsibleSettingsSection label="Repeat" value={repeatSummary}>
               <div className="rounded-xl border border-rule bg-bg/40 p-3">
                 <HabitRepeatPopover
                   taskId={task.id}
@@ -560,9 +603,9 @@ export default function TaskRow({ task }: Props) {
                   periodStart={task.date ? getWeekStart(getHabitPopoverBaseDate(task)) : getWeekStart(new Date())}
                 />
               </div>
-            </SettingsSection>
+            </CollapsibleSettingsSection>
 
-            <SettingsSection label="Remind me">
+            <CollapsibleSettingsSection label="Remind me" value={task.due_time ?? "Off"}>
               <div className="grid grid-cols-3 gap-2">
                 {REMINDER_PRESET_TIMES.map((time) => (
                   <button
@@ -606,7 +649,7 @@ export default function TaskRow({ task }: Props) {
                   Notifications blocked. Enable them in browser settings to receive reminders.
                 </div>
               )}
-            </SettingsSection>
+            </CollapsibleSettingsSection>
 
             {showAppleReminders && (
               <section className="border-t border-rule pt-3">
