@@ -52,10 +52,10 @@ export default function DayColumn({ date, collapsible = false }: Props) {
         className="weeklie-focus-ring w-full px-2 min-h-[44px] flex items-center justify-between gap-2 bg-bg text-left"
       >
         <span className="flex items-baseline gap-1.5 opacity-60">
-          <span className="font-mono font-semibold text-[18px] leading-none tabular-nums text-ink">
+          <span className="font-mono font-semibold text-[22px] md:max-xl:text-[18px] leading-none tabular-nums text-ink">
             {String(dayNum).padStart(2, "0")}
           </span>
-          <span className="font-mono font-semibold text-[18px] uppercase text-ink leading-none">
+          <span className="font-mono font-semibold text-[22px] md:max-xl:text-[18px] uppercase text-ink leading-none">
             {monthName}
           </span>
         </span>
@@ -100,10 +100,10 @@ export default function DayColumn({ date, collapsible = false }: Props) {
         style={{ backgroundColor: today ? "var(--today)" : "var(--bg)" }}
       >
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="font-mono font-semibold text-[18px] leading-none tabular-nums text-ink">
+          <span className="font-mono font-semibold text-[22px] md:max-xl:text-[18px] leading-none tabular-nums text-ink">
             {String(dayNum).padStart(2, "0")}
           </span>
-          <span className="font-mono font-semibold text-[18px] uppercase text-ink leading-none">
+          <span className="font-mono font-semibold text-[22px] md:max-xl:text-[18px] uppercase text-ink leading-none">
             {monthName}
           </span>
         </div>
@@ -113,7 +113,7 @@ export default function DayColumn({ date, collapsible = false }: Props) {
               Today
             </span>
           )}
-          <span className="font-mono text-[18px] leading-none text-muted">
+          <span className="font-mono text-[22px] md:max-xl:text-[18px] leading-none text-muted">
             {dayName}
           </span>
         </div>

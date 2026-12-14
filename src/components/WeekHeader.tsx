@@ -219,7 +219,7 @@ export default function WeekHeader({
   return (
     <header className="flex items-center justify-between gap-3 px-4 sm:px-6 md:px-8 py-4 border-b-2 border-rule">
         <div className="flex flex-col min-w-0 items-start text-left lg:w-[280px]">
-          <span className="font-mono text-[11px] uppercase text-muted tracking-[0.08em] leading-none mb-1">
+          <span className="font-mono text-[14px] uppercase text-muted tracking-[0.08em] leading-none mb-1.5">
             {formatWeekMeta(currentWeekStart)}
           </span>
           <h1 className="max-w-full truncate font-mono font-semibold text-[24px] md:text-[22px] tracking-tight leading-none whitespace-nowrap">
@@ -264,7 +264,7 @@ export default function WeekHeader({
               disabled={!visibleWeekIncludesToday}
               aria-pressed={todayFocusActive}
               aria-label="Focus on today"
-              className={`relative h-8 font-mono text-[14px] uppercase rounded-md border transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`relative h-8 font-mono text-[12px] uppercase rounded-md border transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
                 todayFocusActive
                   ? "bg-ink text-bg border-ink"
                   : "border-rule-strong text-muted hover:text-ink hover:bg-ink/[0.06]"
@@ -330,7 +330,7 @@ export default function WeekHeader({
                   }}
                   disabled={!visibleWeekIncludesToday}
                   aria-pressed={todayFocusActive}
-                  className="flex items-center gap-3 w-full px-4 py-3 font-mono text-[14px] text-ink hover:bg-ink/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  className="flex items-center gap-3 w-full px-4 py-3 font-mono text-[12px] text-ink hover:bg-ink/[0.06] disabled:opacity-40 disabled:cursor-not-allowed transition"
                 >
                   <CalendarIcon />
                   <span>Focus on today</span>
