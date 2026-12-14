@@ -8,6 +8,7 @@ import { createEditGate, resolveTitleCommit } from "../lib/inline-edit";
 import { TASK_COLOR_TOKENS, TASK_COLOR_HEX, getTaskColorHex } from "../lib/task-colors";
 import type { TaskColorToken } from "../lib/task-colors";
 import { getRolloverBadge } from "../lib/task-badges";
+import { isAppleDevice, sendTaskToAppleReminders } from "../lib/apple-reminders";
 import { useStore } from "../store";
 import HabitRepeatPopover from "./HabitRepeatPopover";
 import type { Task } from "../types";
@@ -209,6 +210,16 @@ export default function TaskRow({ task }: Props) {
     },
     [task.id, updateTask],
   );
+
+  const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup);
+  const showAppleReminders = typeof navigator !== "undefined" && isAppleDevice(navigator.userAgent);
+
+  const handleSendToAppleReminders = useCallback(async () => {
+    // Called straight from the click so the share sheet keeps its user gesture.
+    const result = await sendTaskToAppleReminders(task);
+    closeSettingsPopover();
+    if (result === "needs-setup") openAppleRemindersSetup();
+  }, [closeSettingsPopover, openAppleRemindersSetup, task]);
 
   const handleDelete = useCallback(() => {
     deleteTask(task.id);
@@ -596,6 +607,21 @@ export default function TaskRow({ task }: Props) {
                 </div>
               )}
             </SettingsSection>
+
+            {showAppleReminders && (
+              <section className="border-t border-rule pt-3">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleSendToAppleReminders();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-rule bg-bg/40 px-3 py-2.5 text-xs text-ink transition-colors hover:bg-ink/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15"
+                >
+                  Add to Apple Reminders
+                </button>
+              </section>
+            )}
 
             <section className="border-t border-rule pt-3">
               <button

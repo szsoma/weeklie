@@ -91,6 +91,7 @@ type State = {
   focusedColumnId: FocusColumnId
   focusedTaskId: string | null
   keyboardHelpOpen: boolean
+  appleRemindersSetupOpen: boolean
   habitTemplates: HabitTemplate[]
   habitInstances: HabitInstance[]
 }
@@ -124,6 +125,8 @@ type Actions = {
   moveFocusedTask: (direction: -1 | 1) => Promise<void>
   openKeyboardHelp: () => void
   closeKeyboardHelp: () => void
+  openAppleRemindersSetup: () => void
+  closeAppleRemindersSetup: () => void
   toggleTodayFocus: () => void
   createTaskFromQuickCapture: (input: {
     title: string;
@@ -229,6 +232,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   focusedColumnId: null,
   focusedTaskId: null,
   keyboardHelpOpen: false,
+  appleRemindersSetupOpen: false,
   habitTemplates: [],
   habitInstances: [],
 
@@ -287,6 +291,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     focusedColumnId: null,
     focusedTaskId: null,
     keyboardHelpOpen: false,
+    appleRemindersSetupOpen: false,
     habitTemplates: [],
     habitInstances: [],
     isLoading: false,
@@ -533,6 +538,10 @@ export const useStore = create<State & Actions>((set, get) => ({
   openKeyboardHelp: () => set({ keyboardHelpOpen: true }),
 
   closeKeyboardHelp: () => set({ keyboardHelpOpen: false }),
+
+  openAppleRemindersSetup: () => set({ appleRemindersSetupOpen: true }),
+
+  closeAppleRemindersSetup: () => set({ appleRemindersSetupOpen: false }),
 
   toggleTodayFocus: () => {
     const currentWeekDays = getWeekDays(get().currentWeekStart).map(formatDate)

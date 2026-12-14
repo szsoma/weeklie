@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js'
 import AboutScreen from './components/AboutScreen'
 import AuthScreen from './components/AuthScreen'
 import FeaturesScreen from './components/FeaturesScreen'
+import AppleRemindersSetup from './components/AppleRemindersSetup'
 import FloatingNav from './components/FloatingNav'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
 import QuickCaptureDialog from './components/QuickCaptureDialog'
@@ -251,6 +252,7 @@ export default function App() {
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}
+      <AppleRemindersSetup />
       {toast && (
         <Toast
           // A new toast remounts, restarting its timer.

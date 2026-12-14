@@ -62,6 +62,10 @@ const groups: FeatureGroup[] = [
         desc: "Set a reminder time on a task to get a notification with a Mark done action.",
       },
       {
+        name: "Apple Reminders",
+        desc: "On an iPhone, iPad or Mac, send a task to Reminders from its ⋮ menu. A one-time Shortcut adds the due date and notes; see Apple Reminders in the menu.",
+      },
+      {
         name: "Notes and colors",
         desc: "Add a short note under any task and color it to group related work.",
       },
