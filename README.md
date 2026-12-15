@@ -1,32 +1,34 @@
 # Weekly
 
-A minimalist weekly task planner. Plan your week across Monday–Sunday columns plus a backlog, drag to reorder, roll over unfinished tasks, and reflect with a weekly review — wrapped in a warm, paper-quiet interface.
+A calm planner for one week at a time. Type a task in plain words, drag it to the day that suits, decide what happens to anything unfinished, and wrap up the week when it ends.
 
 ## Features
 
-Weekly 2.0 adds a cohesive set of tools across the three moments of a week — setting it up, working through it, and reviewing it.
+**Layout**
+- **Week board** (1024 px and wider): all seven days on one screen, with Saturday above Sunday and a Backlog button beside the input bar.
+- **Week list** (phone and tablet): one scrolling list that starts with today.
 
-**Planning the week**
-- **Copy last week** — pull undone tasks from the previous week onto the matching weekdays (title, color, and note copied; repeating tasks and backlog items skipped).
-- **Repeating tasks** — repeat a task daily, on weekdays or weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule; each week gets its own copies.
+**Adding tasks**
+- **Input bar**: one bar at the bottom of every screen. Days and times at the start or end of the text are read as you type, as in `gym fri 7am`, `tomorrow pay rent` or `renew passport later`. Times like `@12:30` work anywhere. The bar shows where the task will go; **×** keeps the words in the title.
 
-**Day-to-day execution**
-- **Today focus** — the **Focus** button (or `T`) collapses the grid to just today; it is available only on the current week. **This week** jumps back to the current week from any other.
-- **Visible rollover** — unfinished tasks from past days move to today; the notice offers **Send to backlog**, and a `↻N` badge shows how often a task has slipped.
-- **Due-time reminders** — set a reminder time on a task and get a browser notification with a **Mark done** action when it fires.
-- **Task notes** — a short second line under any task title for context (saves on blur / Enter, discards on Escape).
-- **Backlog search** — filter the backlog by title as you type.
+**Day to day**
+- **Still open from earlier**: unfinished tasks wait at the top of today until you choose **Today**, **Backlog** or **×**. Nothing moves by itself. Missed repeating tasks stay on their own day.
+- **Task details**: note, day, time, repeat, important and delete, beside the task on the board and in place on the phone.
+- **Important**: one mark instead of colors. It is stored as `color = 'red'`; other colors from older versions are kept in the database but not shown.
+- **Repeating tasks**: daily, weekdays, weekends, weekly, every two weeks, monthly, yearly or custom; each week gets its own copies.
+- **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
 
-**Weekly review**
-- **Slipped-task emphasis** — tasks rolled over three or more times get a warning badge and a gentle "Still relevant?" nudge.
-- **Plan next week** — **Save & plan next week** saves the review and opens the coming week.
+**Ending the week**
+- **Wrap up**: what got done, where the rest goes, a short note, then the next week.
 
-The light-mode background was also lightened toward near-white paper so task highlight colors read more clearly; dark mode is unchanged.
+**Keyboard**: `N` or `Cmd/Ctrl + K` adds a task, `B` opens the backlog, `/` searches it, `T` goes to today, `?` lists the rest.
+
+Try it without an account at `/demo`. Demo data stays in your browser.
 
 ## Stack
 
 - **React 19** + **Vite** + **TypeScript**
-- **Tailwind CSS v4** (semantic tokens, light/dark via `prefers-color-scheme`)
+- **Tailwind CSS v4** (color tokens in `src/index.css`, light and dark)
 - **Zustand** for state
 - **@dnd-kit** for drag-and-drop reordering
 - **Supabase** for the existing owner account and planner data
@@ -52,21 +54,19 @@ Set the Supabase URL, publishable key, and `VITE_OWNER_EMAIL` in `.env` before s
 | `npm run preview` | Preview the production build locally |
 | `npm run lint`    | Run ESLint                           |
 
-Component tests live under `tests/` and run on Node's built-in test runner — e.g. `npm run test:taskrow-note-menu`, `npm run test:taskrow-popover-menu`, `npm run test:input-focus-style`.
+Component tests live under `tests/` and run on Node's built-in test runner: `npm test` for all of them, `npm run test:all` to include lint and type checks.
 
 ## Project structure
 
 ```
 src/
-├── components/      # UI: WeekGrid, DayColumn, TaskRow, BacklogPanel,
-│                    #     WeekHeader, ReviewScreen, HabitRepeatPopover,
-│                    #     FloatingNav, dialogs
-├── hooks/           # React hooks (useRollover, useTheme, useHideOnScroll,
-│                    #              useFocusTrap, useGlobalShortcuts)
-├── lib/             # Pure helpers (supabase client, sound, fractional-index,
-│                    #     reorder, reminders, notifications, habits,
-│                    #     task-colors, quick-capture, scheduler, streak,
-│                    #     keyboard, week-review, week-tasks)
+├── components/      # UI: WeekBoard (desktop) and WeekFlow (phone), TaskRow,
+│                    #     TaskDetails, OpenEarlier, CaptureBar, BacklogPopover,
+│                    #     WrapUp, WeekHeader, dialogs
+├── hooks/           # React hooks (useWeekSections, useTaskDrag, useToday,
+│                    #              useIsBoard, useGlobalShortcuts, …)
+├── lib/             # Pure helpers (capture-parse, open-earlier, week-sections,
+│                    #     wrap-up, drop-target, reorder, reminders, habits, …)
 ├── store.ts         # Zustand store: tasks, events, reviews, actions
 ├── dates.ts         # Date/week helpers
 ├── sw.ts            # Service worker — precaching + notification-click bridge
@@ -87,7 +87,6 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 ## Notes
 
 - Planner data loads only for the configured existing Supabase account. Public read-only week links remain available without unlocking.
-- Unfinished past tasks roll over to today automatically.
 - Recurring instances are generated on app load and when navigating into a week whose next occurrence is missing.
 - Reminders fire reliably while the app (or installed PWA) is open; background delivery depends on the platform keeping the service worker active.
-- Designed mobile-first; the bottom nav hides while scrolling on mobile.
+- The input bar understands English day and time words only.

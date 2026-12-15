@@ -3,10 +3,6 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-const floatingNavSource = readFileSync(
-  new URL("../src/components/FloatingNav.tsx", import.meta.url),
-  "utf8",
-);
 const appMenuSource = readFileSync(
   new URL("../src/components/AppMenu.tsx", import.meta.url),
   "utf8",
@@ -23,9 +19,8 @@ test("App lets this device forget its Supabase session", () => {
   assert.doesNotMatch(appSource, /onLogout|isAuthenticated=/);
 });
 
-test("FloatingNav offers a local device forget action without account links", () => {
-  assert.match(floatingNavSource, /onForgetDevice\?: \(\) => void/);
-  assert.match(floatingNavSource, /onForgetDevice\?\.\(\)/);
+test("The menu offers a local device forget action without account links", () => {
+  assert.match(appMenuSource, /run\(onForgetDevice\)/);
   assert.match(appMenuSource, />\s*Forget this device\s*</);
   assert.doesNotMatch(appMenuSource, /href="#login"|href="#signup"|>\s*Logout\s*</);
 });
@@ -39,12 +34,12 @@ test("AuthScreen uses the supplied full-screen image and blurred white panel", (
 });
 
 test("AuthScreen pins light theme tokens on the white unlock panel", () => {
-  assert.match(authScreenSource, /"--bg": "#fffdfc"/);
-  assert.match(authScreenSource, /"--surface": "#fff"/);
-  assert.match(authScreenSource, /"--ink": "#1a1a1a"/);
-  assert.match(authScreenSource, /"--muted": "#514b3f"/);
-  assert.match(authScreenSource, /"--faint": "#6f6657"/);
-  assert.match(authScreenSource, /"--rule": "rgba\(26, 26, 26, 0\.12\)"/);
-  assert.match(authScreenSource, /"--rule-strong": "rgba\(26, 26, 26, 0\.22\)"/);
+  assert.match(authScreenSource, /"--bg": "#f5f5f3"/);
+  assert.match(authScreenSource, /"--surface": "#ffffff"/);
+  assert.match(authScreenSource, /"--ink": "#15171a"/);
+  assert.match(authScreenSource, /"--muted": "#5c626c"/);
+  assert.match(authScreenSource, /"--faint": "#676b71"/);
+  assert.match(authScreenSource, /"--rule": "#e3e4e7"/);
+  assert.match(authScreenSource, /"--rule-strong": "#c9ccd1"/);
   assert.match(authScreenSource, /as React\.CSSProperties/);
 });

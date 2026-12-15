@@ -25,13 +25,14 @@ export default function AuthScreen(props: Props) {
       <div
         className="w-full max-w-sm rounded-2xl border border-white/60 bg-white/80 p-6 text-ink shadow-[0_24px_80px_rgba(0,0,0,0.18)] backdrop-blur-xl sm:p-8"
         style={{
-          "--bg": "#fffdfc",
-          "--surface": "#fff",
-          "--ink": "#1a1a1a",
-          "--muted": "#514b3f",
-          "--faint": "#6f6657",
-          "--rule": "rgba(26, 26, 26, 0.12)",
-          "--rule-strong": "rgba(26, 26, 26, 0.22)",
+          "--bg": "#f5f5f3",
+          "--surface": "#ffffff",
+          "--ink": "#15171a",
+          "--muted": "#5c626c",
+          "--faint": "#676b71",
+          "--rule": "#e3e4e7",
+          "--rule-strong": "#c9ccd1",
+          "--accent": "#0b7a5d",
         } as React.CSSProperties}
       >
         <h1 className="mb-2">

@@ -1,10 +1,8 @@
 @import "tailwindcss";
 
 /*
-  Semantic design tokens.
-  Surfaces resolve to runtime CSS vars so light/dark switch automatically.
-  This generates utilities: bg-bg, text-ink, text-muted, text-faint,
-  border-rule, border-rule-strong, bg-today.
+  Colors are runtime CSS variables, so light and dark switch on their own.
+  Each one is a Tailwind color: bg-surface, text-muted, border-rule, bg-accent.
 */
 @theme inline {
   --color-bg: var(--bg);
@@ -14,202 +12,176 @@
   --color-faint: var(--faint);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
-  --color-today: var(--today);
-  --color-link: var(--link);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-toast-muted: var(--toast-muted);
+  --color-toast-accent: var(--toast-accent);
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 :root {
-  --bg: #fffdfc; /* near-white paper */
-  --surface: #fff; /* lifted paper */
-  --ink: #1a1a1a; /* primary text */
-  --muted: #514b3f; /* readable secondary text */
-  --faint: #6f6657; /* subtle labels / placeholders */
-  --rule: rgba(26, 26, 26, 0.12);
-  --rule-strong: rgba(26, 26, 26, 0.22);
-  --today: #f8f2d8;
-  --link: #1d6fe0; /* inline @time tokens */
+  color-scheme: light dark;
+  --bg: #f5f5f3;
+  --surface: #ffffff;
+  --ink: #15171a;
+  --muted: #5c626c;
+  --faint: #676b71;
+  --rule: #e3e4e7;
+  --rule-strong: #c9ccd1;
+  --accent: #0b7a5d; /* now, done or selected */
+  --accent-soft: #e1f3ec;
+  --warn: #ad551a; /* important, or still open from earlier */
+  --warn-soft: #fbf1e8;
+  --toast-muted: #a2a8b1; /* toasts are inverted: ink behind, bg on top */
+  --toast-accent: #38d3a3;
+  --shadow: 0 14px 34px -14px rgba(20, 24, 30, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1a1a1a;
-    --surface: #21211f;
-    --ink: #e9e3d6; /* warm off-white */
-    --muted: #bcb4a4;
-    --faint: #a39a8a;
-    --rule: rgba(233, 227, 214, 0.16);
-    --rule-strong: rgba(233, 227, 214, 0.26);
-    --today: #27241e;
-    --link: #6aa7ff;
+    --bg: #0e1012;
+    --surface: #171a1d;
+    --ink: #eceef0;
+    --muted: #a2a8b1;
+    --faint: #8d96a3;
+    --rule: #262a2f;
+    --rule-strong: #3b4149;
+    --accent: #38d3a3;
+    --accent-soft: #11322a;
+    --warn: #f0a262;
+    --warn-soft: #2a1f16;
+    --toast-muted: #5c626c;
+    --toast-accent: #0b7a5d;
+    --shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.7);
   }
 }
 
 :root[data-theme="light"] {
-  --bg: #fffdfc;
-  --surface: #fff;
-  --ink: #1a1a1a;
-  --muted: #514b3f;
-  --faint: #6f6657;
-  --rule: rgba(26, 26, 26, 0.12);
-  --rule-strong: rgba(26, 26, 26, 0.22);
-  --today: #f8f2d8; /* must match :root, or forcing Light hides today */
-  --link: #1d6fe0;
+  color-scheme: light;
+  --bg: #f5f5f3;
+  --surface: #ffffff;
+  --ink: #15171a;
+  --muted: #5c626c;
+  --faint: #676b71;
+  --rule: #e3e4e7;
+  --rule-strong: #c9ccd1;
+  --accent: #0b7a5d; /* now, done or selected */
+  --accent-soft: #e1f3ec;
+  --warn: #ad551a; /* important, or still open from earlier */
+  --warn-soft: #fbf1e8;
+  --toast-muted: #a2a8b1; /* toasts are inverted: ink behind, bg on top */
+  --toast-accent: #38d3a3;
+  --shadow: 0 14px 34px -14px rgba(20, 24, 30, 0.28);
 }
 
 :root[data-theme="dark"] {
-  --bg: #1a1a1a;
-  --surface: #21211f;
-  --ink: #e9e3d6;
-  --muted: #bcb4a4;
-  --faint: #a39a8a;
-  --rule: rgba(233, 227, 214, 0.16);
-  --rule-strong: rgba(233, 227, 214, 0.26);
-  --today: #27241e;
-  --link: #6aa7ff;
+  color-scheme: dark;
+  --bg: #0e1012;
+  --surface: #171a1d;
+  --ink: #eceef0;
+  --muted: #a2a8b1;
+  --faint: #8d96a3;
+  --rule: #262a2f;
+  --rule-strong: #3b4149;
+  --accent: #38d3a3;
+  --accent-soft: #11322a;
+  --warn: #f0a262;
+  --warn-soft: #2a1f16;
+  --toast-muted: #5c626c;
+  --toast-accent: #0b7a5d;
+  --shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.7);
 }
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-    letter-spacing: 0;
   }
 
   body {
     background-color: var(--bg);
     color: var(--ink);
-    font-family:
-      "Google Sans",
-      system-ui,
-      -apple-system,
-      sans-serif;
-    font-weight: 500;
+    font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
 
   ::selection {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--accent-soft);
+    color: var(--ink);
   }
 
-  /* Buttons, links, and role=button controls use the pointer cursor */
   button:not(:disabled),
-  a,
-  [role="button"] {
+  summary,
+  a {
     cursor: pointer;
   }
 
-  /* Very subtle paper grain across the whole viewport. It sits above all
-     content (pointer-events: none) so it textures the warm paper without
-     affecting interaction. Tiles seamlessly via stitchTiles. */
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    pointer-events: none;
-    opacity: 0.17;
-    mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
-    background-size: 160px 160px;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .weeklie-focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg;
+  .icon-btn {
+    @apply grid size-11 flex-none place-items-center rounded-xl text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink lg:size-9;
   }
 
-  .task-settings-popover {
-    position: fixed;
-    inset: 50% auto auto 50%;
-    width: min(22rem, calc(100vw - 2rem));
-    max-height: min(42rem, calc(100vh - 2rem));
-    margin: 0;
-    padding: 0;
-    overflow: auto;
-    color: var(--ink);
-    border: 1px solid var(--rule-strong);
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    box-shadow:
-      0 24px 60px rgba(0, 0, 0, 0.16),
-      0 2px 8px rgba(0, 0, 0, 0.08);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.98);
-    transition:
-      opacity 140ms ease,
-      transform 140ms ease;
+  .chip {
+    @apply inline-flex h-11 items-center justify-center rounded-full px-4 text-[14px] font-medium whitespace-nowrap text-muted ring-1 ring-rule ring-inset transition-colors hover:bg-ink/[0.06] hover:text-ink disabled:opacity-60 lg:h-8 lg:px-3 lg:text-[13px];
   }
 
-  .task-settings-popover:popover-open {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+  .chip[aria-pressed="true"],
+  .chip-solid {
+    @apply bg-ink text-bg ring-0 hover:bg-ink hover:text-bg;
   }
 
-  .task-settings-popover::backdrop {
-    background: color-mix(in srgb, var(--ink) 9%, transparent);
-    backdrop-filter: blur(1px);
-    -webkit-backdrop-filter: blur(1px);
+  .field {
+    @apply w-full rounded-xl bg-bg px-3 py-2.5 text-[16px] text-ink outline-none placeholder:text-faint focus-visible:ring-2 focus-visible:ring-accent lg:text-[14px];
   }
 
-  @media (max-width: 640px) {
-    .task-settings-popover {
-      inset: auto 1rem max(1rem, env(safe-area-inset-bottom)) 1rem;
-      width: auto;
-      max-height: min(36rem, calc(100vh - 2rem));
-      border-radius: 1rem;
-      transform: translateY(0.5rem) scale(1);
-    }
+  .section-label {
+    @apply text-[12px] font-semibold text-muted;
+  }
 
-    .task-settings-popover:popover-open {
-      transform: translateY(0) scale(1);
-    }
+  .primary-btn {
+    @apply inline-flex h-12 items-center justify-center rounded-xl bg-ink px-5 text-[15px] font-semibold text-bg transition-opacity hover:opacity-85 disabled:opacity-50;
+  }
+
+  .secondary-btn {
+    @apply inline-flex h-12 items-center justify-center rounded-xl px-5 text-[15px] font-semibold text-ink ring-1 ring-rule-strong transition-colors ring-inset hover:bg-ink/[0.06] disabled:opacity-50;
+  }
+
+  .floating {
+    @apply bg-surface ring-1 ring-rule;
+    box-shadow: 0 0 0 1px var(--rule), var(--shadow);
   }
 }
 
 code,
 pre,
 .font-mono {
-  font-family:
-    "Google Sans",
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-/* Refined, low-contrast scrollbars that sit inside the paper aesthetic */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--rule-strong) transparent;
 }
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-*::-webkit-scrollbar-thumb {
-  background: var(--rule-strong);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-*::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
-  background-clip: content-box;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* Nav logo: the pill is ink-coloured, so it turns light in dark mode and
-   needs the deep logo variant there. */
+/* The logo is drawn in two versions, one for each theme. */
 .logo-on-dark-theme {
   display: none;
 }

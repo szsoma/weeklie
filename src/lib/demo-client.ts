@@ -8,8 +8,8 @@ type Row = Record<string, unknown>
 type Db = Record<string, Row[]>
 type Result = { data: unknown; error: { message: string } | null }
 
-// v2: v1 seeds rolled over on first visit and used colors that don't exist.
-const STORAGE_KEY = 'weeklie.demo.v2'
+// v3: the redesign shows unfinished tasks from earlier and one importance mark.
+const STORAGE_KEY = 'weeklie.demo.v3'
 export const DEMO_EMAIL = 'demo@weekly.local'
 const DEMO_USER_ID = 'demo-user'
 const TABLES = ['tasks', 'task_events', 'week_reviews', 'habit_templates', 'habit_instances']
@@ -18,24 +18,26 @@ const randomId = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toStri
 const nowIso = () => new Date().toISOString()
 
 function seed(): Db {
-  // Seed from today onward (capped at Sunday): anything dated before today
-  // would be rolled over the moment the demo loads.
+  // Days are capped at Sunday so every sample is in the visible week, except
+  // yesterday's, which shows how unfinished tasks wait for a decision.
   const today = startOfDay(new Date())
   const sunday = addDays(startOfWeek(today, { weekStartsOn: 1 }), 6)
   const daysLeft = differenceInCalendarDays(sunday, today)
   const day = (n: number) => format(addDays(today, Math.min(n, daysLeft)), 'yyyy-MM-dd')
-  // Colors must be TASK_COLOR_TOKENS (red, orange, yellow, green).
-  const samples: Array<[string, string | null, boolean, string | null]> = [
-    ['Welcome to Weekly — this is a demo', day(0), true, 'yellow'],
-    ['Drag a task to another day', day(0), false, null],
-    ['Click a title to edit it; ⋮ for notes and colours', day(1), false, 'orange'],
-    ['Press Cmd/Ctrl + K for quick capture', day(2), false, null],
-    ['Plan the weekend', day(4), false, 'green'],
-    ['Ideas live in the backlog', null, false, 'red'],
+  const samples: Row[] = [
+    { title: 'Unfinished yesterday: move it, park it or drop it', date: day(-1) },
+    { title: 'Welcome to Weekly, this is a demo', date: day(0), done: true },
+    { title: 'Click a task to change its day, time or note', date: day(0), color: 'red' },
+    { title: 'Drag a task to another day', date: day(0) },
+    { title: 'Type “gym fri 7am” in the bar below', date: day(1), note: 'Plain words set the day and time.' },
+    { title: 'Team lunch', date: day(2), due_time: '12:30' },
+    { title: 'Plan the weekend', date: day(4) },
+    { title: 'Ideas wait here until you give them a day', date: null },
+    { title: 'Renew passport', date: null },
   ]
-  const tasks = samples.map(([title, date, done], i) => tableDefaults('tasks', {
-    id: randomId(), title, date, done, color: samples[i][3], order: i + 1,
-    done_at: done ? nowIso() : null, planned_date: date,
+  const tasks = samples.map((sample, i) => tableDefaults('tasks', {
+    id: randomId(), order: i + 1, planned_date: sample.date,
+    done_at: sample.done ? nowIso() : null, ...sample,
   }))
   return { tasks, task_events: [], week_reviews: [], habit_templates: [], habit_instances: [] }
 }
@@ -43,6 +45,7 @@ function seed(): Db {
 function load(): Db {
   try {
     localStorage.removeItem('weeklie.demo.v1')
+    localStorage.removeItem('weeklie.demo.v2')
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const db = JSON.parse(raw) as Db

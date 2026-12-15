@@ -33,10 +33,12 @@ export default function Toast({ message, action, onDismiss, duration = 5000 }: P
   return (
     <div
       role="status"
-      // Sits above the floating nav pill (16px inset + 64px tall) with a gap.
-      className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] left-1/2 -translate-x-1/2 max-w-[calc(100vw-2rem)] bg-ink text-bg pl-4 pr-1.5 py-1.5 rounded-full shadow-lg z-[65] flex items-center gap-2 transition-opacity ${visible ? 'opacity-100' : 'opacity-0'}`}
+      data-toast
+      // Above the input bar, within reach of a thumb. The board has free space
+      // at the top, where it covers neither task details nor the day list.
+      className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-1/2 z-[65] lg:top-5 lg:bottom-auto flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-2xl bg-ink py-1 pr-1 pl-4 text-bg shadow-[var(--shadow)] transition-opacity ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      <span className="text-[14px] truncate">{message}</span>
+      <span className="truncate text-[14px]">{message}</span>
       {action && (
         <button
           type="button"
@@ -44,7 +46,7 @@ export default function Toast({ message, action, onDismiss, duration = 5000 }: P
             action.run()
             onDismissRef.current()
           }}
-          className="rounded-full px-2 py-1 font-mono text-[12px] uppercase underline underline-offset-2 whitespace-nowrap hover:bg-bg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg/20"
+          className="h-11 rounded-xl px-3 text-[14px] font-semibold whitespace-nowrap text-toast-accent hover:bg-bg/10 lg:h-9"
         >
           {action.label}
         </button>
@@ -53,7 +55,7 @@ export default function Toast({ message, action, onDismiss, duration = 5000 }: P
         type="button"
         onClick={() => onDismissRef.current()}
         aria-label="Dismiss"
-        className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full text-bg/70 hover:bg-bg/10 hover:text-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bg/20"
+        className="grid size-11 flex-none place-items-center rounded-xl text-toast-muted hover:bg-bg/10 hover:text-bg lg:size-9"
       >
         <CloseIcon />
       </button>

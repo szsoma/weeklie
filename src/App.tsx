@@ -1,25 +1,25 @@
-import { useEffect, useState } from 'react'
-import { closestCenter, DndContext, DragOverlay, PointerSensor, TouchSensor, useDndContext, useSensor, useSensors } from '@dnd-kit/core'
-import type { DragEndEvent } from '@dnd-kit/core'
+import { useEffect, useRef, useState } from 'react'
+import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
 import type { Session } from '@supabase/supabase-js'
 import AboutScreen from './components/AboutScreen'
 import AuthScreen from './components/AuthScreen'
 import FeaturesScreen from './components/FeaturesScreen'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
-import FloatingNav from './components/FloatingNav'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
-import QuickCaptureDialog from './components/QuickCaptureDialog'
-import ReviewScreen from './components/ReviewScreen'
 import Toast from './components/Toast'
-import WeekGrid from './components/WeekGrid'
+import WeekBoard from './components/WeekBoard'
+import WeekFlow from './components/WeekFlow'
 import WeekHeader from './components/WeekHeader'
+import WrapUp from './components/WrapUp'
+import { formatDate, getWeekStart, parseDateKey } from './dates'
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts'
-import { useRollover } from './hooks/useRollover'
+import { useIsBoard } from './hooks/useIsBoard'
+import { useTaskDrag } from './hooks/useTaskDrag'
 import { useTheme } from './hooks/useTheme'
+import { useToday } from './hooks/useToday'
 import { getTaskIdToComplete } from './lib/notifications'
 import { loadHabitBase, loadHabitWeek } from './lib/habit-startup'
 import { startReminderScheduler } from './lib/reminders'
-import { computeDropOrder } from './lib/reorder'
 import { startWeeklyHabitScheduler } from './lib/scheduler'
 import { isOwnerSession } from './lib/owner-access'
 import { initialAuthRedirect, ownerEmail, supabase } from './lib/supabase'
@@ -35,24 +35,24 @@ function TaskDragOverlay() {
 
   return (
     <DragOverlay dropAnimation={null}>
-      <div className="opacity-95 bg-ink text-bg rounded-full px-5 h-12 inline-flex items-center gap-2 shadow-[0_24px_50px_-14px_rgba(0,0,0,0.5)] text-[15px] font-medium cursor-grabbing max-w-[80vw]">
-        <span className="truncate">{activeTask.title}</span>
+      <div className="floating cursor-grabbing rounded-xl px-3.5 py-2.5 text-[15px] leading-snug font-semibold">
+        <span className="line-clamp-2">{activeTask.title}</span>
       </div>
     </DragOverlay>
   )
 }
 
 export default function App() {
-  useRollover()
-  // Applies the saved theme on load. Lives here, not in a menu, because the
-  // menus are not always mounted (the pill is phone-only).
+  const isBoard = useIsBoard()
+  const todayKey = useToday()
+  // Applies the saved theme on load, so it lives here and not in the menu.
   const { theme, setTheme } = useTheme()
   const toast = useStore(s => s.toast)
   const dismissToast = useStore(s => s.dismissToast)
-  const moveTask = useStore(s => s.moveTask)
   const loadTasks = useStore(s => s.loadTasks)
   const loadEvents = useStore(s => s.loadEvents)
   const loadReviews = useStore(s => s.loadReviews)
+  const loadHabitTaskIds = useStore(s => s.loadHabitTaskIds)
   const loadHabitTemplates = useStore(s => s.loadHabitTemplates)
   const loadHabitInstancesForWeek = useStore(s => s.loadHabitInstancesForWeek)
   const generateHabitInstancesForWeek = useStore(s => s.generateHabitInstancesForWeek)
@@ -60,20 +60,31 @@ export default function App() {
   const isLoading = useStore(s => s.isLoading)
   const tasks = useStore(s => s.tasks)
   const toggleDone = useStore(s => s.toggleDone)
-  const openQuickCapture = useStore(s => s.openQuickCapture)
+  const setCurrentWeekStart = useStore(s => s.setCurrentWeekStart)
   const clearSessionData = useStore(s => s.clearSessionData)
 
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [settingNewPin, setSettingNewPin] = useState(initialAuthRedirect?.kind === 'recovery')
-  const [showReview, setShowReview] = useState(false)
   const [showAbout, setShowAbout] = useState(false)
   const [showFeatures, setShowFeatures] = useState(false)
   const ownerSession = isOwnerSession(session, ownerEmail) ? session : null
   const ownerId = ownerSession?.user.id ?? null
   const [habitBaseReadyFor, setHabitBaseReadyFor] = useState<string | null>(null)
 
-  useGlobalShortcuts()
+  useGlobalShortcuts(isBoard)
+  const drag = useTaskDrag()
+
+  // Left open overnight from Sunday, the app follows today into the new week.
+  const previousToday = useRef(todayKey)
+  useEffect(() => {
+    const weekOf = (key: string) => getWeekStart(parseDateKey(key))
+    const shown = formatDate(useStore.getState().currentWeekStart)
+    if (shown === formatDate(weekOf(previousToday.current)) && shown !== formatDate(weekOf(todayKey))) {
+      void setCurrentWeekStart(weekOf(todayKey))
+    }
+    previousToday.current = todayKey
+  }, [todayKey, setCurrentWeekStart])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -109,10 +120,11 @@ export default function App() {
     void loadHabitBase({ loadTasks, loadTemplates: loadHabitTemplates }).then((ready) => {
       if (!cancelled && ready) setHabitBaseReadyFor(ownerId)
     })
+    void loadHabitTaskIds()
     void loadEvents()
     void loadReviews()
     return () => { cancelled = true }
-  }, [ownerId, loadTasks, loadEvents, loadReviews, loadHabitTemplates])
+  }, [ownerId, loadTasks, loadEvents, loadReviews, loadHabitTaskIds, loadHabitTemplates])
 
   useEffect(() => {
     if (!ownerSession || isLoading) return
@@ -152,41 +164,6 @@ export default function App() {
     return () => navigator.serviceWorker.removeEventListener('message', handleMessage)
   }, [toggleDone])
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
-  )
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event
-    if (!over) return
-
-    const taskId = active.id as string
-    const tasks = useStore.getState().tasks
-    const activeTask = tasks.find((t) => t.id === taskId)
-    if (!activeTask) return
-
-    const overData = over.data.current
-    const overIsTask = overData?.type === 'task'
-
-    // Both a sortable row and a column droppable carry `date` in their data,
-    // so this resolves the destination column either way.
-    const targetDate = overData?.date as string | null | undefined
-    if (targetDate === undefined) return
-
-    const overTaskId = overIsTask ? (over.id as string) : null
-    if (overTaskId === taskId && activeTask.date === targetDate) return
-
-    const targetColumnTasks = tasks
-      .filter((t) => t.date === targetDate)
-      .sort((a, b) => a.order - b.order)
-
-    const newOrder = computeDropOrder(targetColumnTasks, taskId, overTaskId)
-    if (activeTask.date === targetDate && activeTask.order === newOrder) return
-
-    moveTask(taskId, targetDate, newOrder)
-  }
-
   const handleForgetDevice = async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) {
@@ -197,7 +174,7 @@ export default function App() {
   if (!authReady) {
     return (
       <div className="h-[100dvh] grid place-items-center">
-        <span className="font-mono text-sm text-muted">Loading...</span>
+        <span className="text-sm text-muted">Loading…</span>
       </div>
     )
   }
@@ -215,40 +192,25 @@ export default function App() {
   }
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragEnd={handleDragEnd}
-    >
-      <div className="h-[100dvh] flex flex-col overflow-hidden">
+    <DndContext {...drag}>
+      <div className="relative flex h-dvh flex-col overflow-hidden">
         {isLoading ? (
-          <div className="h-[100dvh] grid place-items-center">
-            <span className="font-mono text-sm text-muted">Loading your week...</span>
-          </div>
+          <div className="grid flex-1 place-items-center text-sm text-muted">Loading your week…</div>
         ) : (
           <>
             <WeekHeader
-              onShowReview={() => setShowReview(true)}
+              board={isBoard}
               onShowAbout={() => setShowAbout(true)}
               onShowFeatures={() => setShowFeatures(true)}
               onForgetDevice={handleForgetDevice}
               theme={theme}
               onThemeChange={setTheme}
             />
-            <WeekGrid />
-            <FloatingNav
-              theme={theme}
-              onThemeChange={setTheme}
-              onForgetDevice={handleForgetDevice}
-              onShowAbout={() => setShowAbout(true)}
-              onShowFeatures={() => setShowFeatures(true)}
-              onOpenQuickCapture={openQuickCapture}
-            />
+            {isBoard ? <WeekBoard /> : <WeekFlow />}
           </>
         )}
       </div>
-      {showReview && <ReviewScreen onClose={() => setShowReview(false)} />}
-      <QuickCaptureDialog />
+      <WrapUp />
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}

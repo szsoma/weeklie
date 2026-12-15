@@ -2,18 +2,15 @@ import { create } from 'zustand'
 import { supabase } from './lib/supabase'
 import { createId } from './nanoid'
 import { formatDate, getWeekDays, getWeekStart } from './dates'
-import { describeQuickCaptureTarget, getTopOrderForDate, resolveQuickCaptureDate } from './lib/quick-capture'
+import { getEndOrderForDate, getTopOrderForDate } from './lib/reorder'
 import { fetchAllPages } from './lib/pagination'
-import { findOverdueTasks } from './rollover'
 import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
-import { planCopyLastWeek } from './lib/week-tasks'
 import type {
   FocusColumnId,
   HabitInstance,
   HabitTemplate,
-  QuickCaptureDestination,
   RecurrenceRule,
   Task,
   TaskEvent,
@@ -36,17 +33,16 @@ async function logEvent(
     created_at: new Date().toISOString(),
   }
   const { error } = await supabase.from('task_events').insert(event)
-  if (error) console.error('Failed to log event', error)
+  if (error) {
+    console.error('Failed to log event', error)
+    return
+  }
+  // Wrap-up counts this week's moves, including those made since loading.
+  useStore.setState(state => ({ events: [...state.events, event] }))
 }
 
-const HIDE_DONE_KEY = 'weeklie.hideDone'
-function readHideDone(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(HIDE_DONE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
+/** How long a checked-off task stays in place before it joins "N done". */
+const FOLD_DELAY_MS = 1000
 
 type AddTaskOptions = Partial<Pick<
   Task,
@@ -83,11 +79,21 @@ type State = {
   reviews: WeekReview[]
   currentWeekStart: Date
   isLoading: boolean
-  hideDone: boolean
-  quickCaptureOpen: boolean
   toast: ToastState | null
-  backlogSearchFocused: boolean
-  todayFocusActive: boolean
+  /** Tasks checked off a moment ago, still shown in place. */
+  foldingIds: ReadonlySet<string>
+  /** Tasks that belong to a repeating series. Null until known. */
+  habitTaskIds: ReadonlySet<string> | null
+  /** Task whose details are open. */
+  openTaskId: string | null
+  backlogOpen: boolean
+  /** True once a drag has left the backlog, so the days behind it can be reached. */
+  backlogFaded: boolean
+  /** Day chosen with a "+" for the next task only. Undefined when none is. */
+  captureDay: string | null | undefined
+  /** Where the task being typed would go. Undefined when nothing is being added. */
+  captureTarget: string | null | undefined
+  wrapUpOpen: boolean
   focusedColumnId: FocusColumnId
   focusedTaskId: string | null
   keyboardHelpOpen: boolean
@@ -104,22 +110,23 @@ type Actions = {
   addTask: (title: string, date: string | null, options?: AddTaskOptions) => Promise<Task | null>
   updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>
   toggleDone: (id: string) => Promise<void>
-  deleteTask: (id: string) => Promise<void>
+  deleteTask: (id: string, options?: { silent?: boolean }) => Promise<void>
   moveTask: (id: string, newDate: string | null, newOrder: number) => Promise<void>
-  copyLastWeekTasks: () => Promise<number>
   setCurrentWeekStart: (date: Date) => Promise<void>
-  rolloverTasks: () => Promise<string[]>
+  carryTasks: (ids: string[], targetDate: string) => Promise<void>
+  loadHabitTaskIds: () => Promise<void>
   saveReview: (review: WeekReview) => Promise<boolean>
   normalizeOrders: (date: string | null) => void
-  setHideDone: (value: boolean) => void
-  openQuickCapture: () => void
-  closeQuickCapture: () => void
+  setOpenTask: (taskId: string | null) => void
+  setBacklogOpen: (open: boolean) => void
+  setBacklogFaded: (faded: boolean) => void
+  setCaptureDay: (day: string | null | undefined) => void
+  setCaptureTarget: (day: string | null | undefined) => void
+  setWrapUpOpen: (open: boolean) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
   restoreTask: (task: Task) => Promise<void>
   moveTasksToBacklog: (ids: string[]) => Promise<void>
-  setBacklogSearchFocused: (focused: boolean) => void
-  setTodayFocusActive: (active: boolean) => void
   setFocusedColumn: (columnId: FocusColumnId) => void
   setFocusedTask: (taskId: string | null) => void
   moveFocusedTask: (direction: -1 | 1) => Promise<void>
@@ -127,26 +134,23 @@ type Actions = {
   closeKeyboardHelp: () => void
   openAppleRemindersSetup: () => void
   closeAppleRemindersSetup: () => void
-  toggleTodayFocus: () => void
-  createTaskFromQuickCapture: (input: {
-    title: string;
-    destination: QuickCaptureDestination;
-    note: string;
-    due_time: string | null;
-    color: string | null;
-  }) => Promise<Task | null>
   loadHabitTemplates: () => Promise<boolean>
   loadHabitInstancesForWeek: (weekStart: Date) => Promise<boolean>
   generateHabitInstancesForWeek: (weekStart: Date) => Promise<void>
-  upsertHabitTemplate: (taskId: string, rule: RecurrenceRule | null, targetPerPeriod?: number) => Promise<void>
+  upsertHabitTemplate: (
+    taskId: string,
+    rule: RecurrenceRule | null,
+    targetPerPeriod?: number,
+    stopFrom?: string,
+  ) => Promise<void>
   archiveHabitTemplate: (templateId: string) => Promise<void>
-  deleteHabitTemplateForTask: (taskId: string) => Promise<void>
+  deleteHabitTemplateForTask: (taskId: string, fromDate?: string) => Promise<void>
 }
 
 // Habit tasks are looked up in the database rather than in state: habit
 // templates may still be loading, and instances are only loaded for the
 // visible week. Throws on failure.
-async function loadHabitTaskIds(): Promise<Set<string>> {
+async function fetchHabitTaskIds(): Promise<Set<string>> {
   const [instanceRows, templateRows] = await Promise.all([
     fetchAllPages<{ task_id: string }>((from, to) => supabase
       .from('habit_instances')
@@ -160,18 +164,6 @@ async function loadHabitTaskIds(): Promise<Set<string>> {
       .range(from, to)),
   ])
   return new Set([...instanceRows, ...templateRows].map(row => row.task_id))
-}
-
-function getTaskCarryoverOptions(
-  task: Task,
-  overrides: AddTaskOptions = {},
-): AddTaskOptions {
-  return {
-    color: task.color,
-    note: task.note,
-    due_time: task.due_time,
-    ...overrides,
-  }
 }
 
 async function persistReviewChange({
@@ -224,11 +216,15 @@ export const useStore = create<State & Actions>((set, get) => ({
   reviews: [],
   currentWeekStart: getWeekStart(new Date()),
   isLoading: true,
-  hideDone: readHideDone(),
-  quickCaptureOpen: false,
   toast: null,
-  backlogSearchFocused: false,
-  todayFocusActive: false,
+  foldingIds: new Set(),
+  habitTaskIds: null,
+  openTaskId: null,
+  backlogOpen: false,
+  backlogFaded: false,
+  captureDay: undefined,
+  captureTarget: undefined,
+  wrapUpOpen: false,
   focusedColumnId: null,
   focusedTaskId: null,
   keyboardHelpOpen: false,
@@ -284,10 +280,15 @@ export const useStore = create<State & Actions>((set, get) => ({
     tasks: [],
     events: [],
     reviews: [],
-    quickCaptureOpen: false,
     toast: null,
-    backlogSearchFocused: false,
-    todayFocusActive: false,
+    foldingIds: new Set(),
+    habitTaskIds: null,
+    openTaskId: null,
+    backlogOpen: false,
+    backlogFaded: false,
+    captureDay: undefined,
+    captureTarget: undefined,
+    wrapUpOpen: false,
     focusedColumnId: null,
     focusedTaskId: null,
     keyboardHelpOpen: false,
@@ -299,8 +300,6 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   addTask: async (title, date, options = {}) => {
     const tasks = get().tasks
-    const dayTasks = tasks.filter(t => t.date === date)
-    const maxOrder = dayTasks.length > 0 ? Math.max(...dayTasks.map(t => t.order)) : 0
     const now = new Date().toISOString()
     const task: Task = {
       id: createId(),
@@ -311,7 +310,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       color: options.color ?? null,
       note: options.note ?? null,
       due_time: options.due_time ?? null,
-      order: options.order ?? maxOrder + 1,
+      order: options.order ?? getEndOrderForDate(tasks, date),
       created_at: now,
       updated_at: now,
       deleted_at: null,
@@ -351,13 +350,24 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!task) return
     const done = !task.done
     const now = new Date().toISOString()
+    if (done) {
+      set(state => ({
+        foldingIds: new Set(state.foldingIds).add(id),
+        openTaskId: state.openTaskId === id ? null : state.openTaskId,
+      }))
+      setTimeout(() => set(state => {
+        const foldingIds = new Set(state.foldingIds)
+        foldingIds.delete(id)
+        return { foldingIds }
+      }), FOLD_DELAY_MS)
+    }
     const saved = await get().updateTask(id, { done, done_at: done ? now : null })
     if (!saved) return
     if (done) playChime('complete')
     await logEvent(id, done ? 'completed' : 'reopened', task.date, task.date)
   },
 
-  deleteTask: async (id) => {
+  deleteTask: async (id, { silent = false } = {}) => {
     const task = get().tasks.find(t => t.id === id)
     if (!task) return
     const now = new Date().toISOString()
@@ -373,7 +383,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       get().showToast("Couldn't delete the task. Try again.")
       return
     }
-    get().showToast('Task deleted', { label: 'Undo', run: () => { void get().restoreTask(task) } })
+    if (!silent) get().showToast('Task deleted', { label: 'Undo', run: () => { void get().restoreTask(task) } })
     await logEvent(id, 'deleted', task.date, null)
   },
 
@@ -411,66 +421,39 @@ export const useStore = create<State & Actions>((set, get) => ({
     }
   },
 
-  copyLastWeekTasks: async () => {
-    let habitTaskIds: Set<string>
-    try {
-      habitTaskIds = await loadHabitTaskIds()
-    } catch (error) {
-      console.error('copyLastWeekTasks could not load habit tasks', error)
-      return 0
-    }
-    const plan = planCopyLastWeek(get().tasks, get().currentWeekStart, habitTaskIds)
-    let created = 0
-    for (const { source, targetDate } of plan) {
-      const task = await get().addTask(source.title, targetDate, getTaskCarryoverOptions(source, {
-        due_time: null,
-        silent: true,
-      }))
-      if (task) created += 1
-    }
-    return created
-  },
-
   setCurrentWeekStart: async (date) => {
-    const weekDays = getWeekDays(date).map(formatDate)
-    set({
-      currentWeekStart: date,
-      todayFocusActive: weekDays.includes(formatDate(new Date()))
-        ? get().todayFocusActive
-        : false,
-    })
+    set({ currentWeekStart: date, openTaskId: null, captureDay: undefined })
   },
 
-  rolloverTasks: async () => {
+  // The task keeps its first planned day, and the move is counted, so a task
+  // that keeps slipping can be spotted.
+  carryTasks: async (ids, targetDate) => {
     const today = formatDate(new Date())
-    if (findOverdueTasks(get().tasks, { today }).length === 0) return []
-
-    // Look habit tasks up in the database rather than in state: habit
-    // templates may still be loading, and instances are only loaded for the
-    // visible week.
-    let habitTaskIds: Set<string>
-    try {
-      habitTaskIds = await loadHabitTaskIds()
-    } catch (error) {
-      console.error('rolloverTasks could not load habit tasks', error)
-      return []
-    }
-
-    const overdue = findOverdueTasks(get().tasks, { today, skipTaskIds: habitTaskIds })
-    const movedIds: string[] = []
-    for (const task of overdue) {
-      const saved = await get().updateTask(task.id, {
-        date: today,
+    for (const id of ids) {
+      const task = get().tasks.find(t => t.id === id)
+      if (!task) continue
+      const saved = await get().updateTask(id, {
+        date: targetDate,
+        order: getEndOrderForDate(get().tasks, targetDate),
         rolled_over_count: task.rolled_over_count + 1,
         last_rolled_over_at: today,
         planned_date: task.planned_date ?? task.date,
       })
-      if (!saved) continue
-      movedIds.push(task.id)
-      await logEvent(task.id, 'rolled-over', task.date, today)
+      if (!saved) {
+        get().showToast("Couldn't move the task. Try again.")
+        return
+      }
+      await logEvent(id, 'rolled-over', task.date, targetDate)
     }
+  },
 
-    return movedIds
+  loadHabitTaskIds: async () => {
+    try {
+      set({ habitTaskIds: await fetchHabitTaskIds() })
+    } catch (error) {
+      // Left as it was: unfinished tasks stay hidden until the next load.
+      console.error('loadHabitTaskIds failed', error)
+    }
   },
 
   moveTasksToBacklog: async (ids) => {
@@ -510,26 +493,21 @@ export const useStore = create<State & Actions>((set, get) => ({
     })
   },
 
-  setHideDone: (value) => {
-    try {
-      globalThis.localStorage?.setItem(HIDE_DONE_KEY, value ? '1' : '0')
-    } catch {
-      // ignore storage failures (private mode, etc.)
-    }
-    set({ hideDone: value })
-  },
-
-  openQuickCapture: () => set({ quickCaptureOpen: true }),
-
-  closeQuickCapture: () => set({ quickCaptureOpen: false }),
-
   showToast: (message, action) => set({ toast: { id: nextToastId++, message, action } }),
 
   dismissToast: () => set({ toast: null }),
 
-  setBacklogSearchFocused: (focused) => set({ backlogSearchFocused: focused }),
+  setOpenTask: (taskId) => set({ openTaskId: taskId }),
 
-  setTodayFocusActive: (active) => set({ todayFocusActive: active }),
+  setBacklogOpen: (open) => set({ backlogOpen: open }),
+
+  setBacklogFaded: (faded) => set({ backlogFaded: faded }),
+
+  setCaptureDay: (day) => set({ captureDay: day }),
+
+  setCaptureTarget: (day) => set({ captureTarget: day }),
+
+  setWrapUpOpen: (open) => set({ wrapUpOpen: open }),
 
   setFocusedColumn: (columnId) => set({ focusedColumnId: columnId }),
 
@@ -543,13 +521,6 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   closeAppleRemindersSetup: () => set({ appleRemindersSetupOpen: false }),
 
-  toggleTodayFocus: () => {
-    const currentWeekDays = getWeekDays(get().currentWeekStart).map(formatDate)
-    const today = formatDate(new Date())
-    if (!currentWeekDays.includes(today)) return
-    set({ todayFocusActive: !get().todayFocusActive })
-  },
-
   moveFocusedTask: async (direction) => {
     const { focusedTaskId, tasks, currentWeekStart } = get()
     if (!focusedTaskId) return
@@ -560,28 +531,11 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (currentIndex === -1) return
     const targetDate = weekDays[currentIndex + direction]
     if (!targetDate) return
-    await get().moveTask(task.id, targetDate, getTopOrderForDate(tasks, targetDate))
+    // A past day would send the task straight to "unfinished from earlier".
+    const today = formatDate(new Date())
+    if (targetDate < today && weekDays.includes(today)) return
     set({ focusedColumnId: targetDate })
-  },
-
-  createTaskFromQuickCapture: async (input) => {
-    const title = input.title.trim()
-    if (!title) return null
-
-    const targetDate = resolveQuickCaptureDate(input.destination, get().currentWeekStart)
-    const task = await get().addTask(title, targetDate, {
-      note: input.note.trim() || null,
-      due_time: input.due_time,
-      color: input.color,
-      order: getTopOrderForDate(get().tasks, targetDate),
-    })
-
-    if (task) {
-      set({ quickCaptureOpen: false })
-      get().showToast(`Added to ${describeQuickCaptureTarget(targetDate)}`)
-    }
-
-    return task
+    await get().moveTask(task.id, targetDate, getTopOrderForDate(tasks, targetDate))
   },
 
   loadHabitTemplates: async () => {
@@ -630,6 +584,9 @@ export const useStore = create<State & Actions>((set, get) => ({
       for (const dueDate of dueDates) {
         const dateKey = formatDate(dueDate)
         if (dateKey < todayKey) continue
+        // The task that repeats is itself the first occurrence, on its planned
+        // day or on the day it was moved to.
+        if (dateKey === (baseTask.planned_date ?? baseTask.date) || dateKey === baseTask.date) continue
 
         const alreadyExists = habitInstances.some(
           (inst) => inst.habit_template_id === template.id && inst.for_date === dateKey,
@@ -657,14 +614,15 @@ export const useStore = create<State & Actions>((set, get) => ({
             ? state.habitInstances : [...state.habitInstances, result.instance],
           events: state.events.some((event) => event.id === result.event.id)
             ? state.events : [...state.events, result.event],
+          habitTaskIds: state.habitTaskIds && new Set(state.habitTaskIds).add(result.task.id),
         }))
       }
     }
   },
 
-  upsertHabitTemplate: async (taskId, rule, targetPerPeriod = 1) => {
+  upsertHabitTemplate: async (taskId, rule, targetPerPeriod = 1, stopFrom) => {
     if (!rule) {
-      await get().deleteHabitTemplateForTask(taskId)
+      await get().deleteHabitTemplateForTask(taskId, stopFrom)
       return
     }
 
@@ -724,7 +682,10 @@ export const useStore = create<State & Actions>((set, get) => ({
       throw new Error(`Failed to save habit repeat: ${error.message}`)
     }
 
-    set((state) => ({ habitTemplates: [...state.habitTemplates, data as HabitTemplate] }))
+    set((state) => ({
+      habitTemplates: [...state.habitTemplates, data as HabitTemplate],
+      habitTaskIds: state.habitTaskIds && new Set(state.habitTaskIds).add(taskId),
+    }))
 
     await get().generateHabitInstancesForWeek(get().currentWeekStart)
   },
@@ -748,13 +709,13 @@ export const useStore = create<State & Actions>((set, get) => ({
     }
   },
 
-  deleteHabitTemplateForTask: async (taskId) => {
+  deleteHabitTemplateForTask: async (taskId, fromDate = formatDate(new Date())) => {
     const template = get().habitTemplates.find((t) => t.task_id === taskId)
     if (!template) return
 
     const { data, error } = await supabase.rpc('remove_habit_template_for_task', {
       p_task_id: taskId,
-      p_from_date: formatDate(new Date()),
+      p_from_date: fromDate,
     })
 
     if (error) {
@@ -767,5 +728,6 @@ export const useStore = create<State & Actions>((set, get) => ({
       habitInstances: state.habitInstances.filter((item) => item.habit_template_id !== template.id),
       tasks: state.tasks.filter((task) => !removedTaskIds.has(task.id)),
     }))
+    await get().loadHabitTaskIds()
   },
 }))

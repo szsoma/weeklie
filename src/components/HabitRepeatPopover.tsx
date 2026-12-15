@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { addDaysToDateKey, formatDate } from "../dates";
 import { formatRecurrenceSummary, getHabitProgress, getWeekdayLabel, presetToRule } from "../lib/habits";
 import { useStore } from "../store";
 import type { RecurrencePreset, RecurrenceRule } from "../types";
@@ -7,13 +8,18 @@ const PRESETS: { value: RecurrencePreset; label: string }[] = [
   { value: "never", label: "Never" },
   { value: "daily", label: "Daily" },
   { value: "weekdays", label: "Weekdays" },
-  { value: "weekends", label: "Weekends" },
   { value: "weekly", label: "Weekly" },
-  { value: "biweekly", label: "Biweekly" },
   { value: "monthly", label: "Monthly" },
-  { value: "yearly", label: "Yearly" },
-  { value: "custom", label: "Custom..." },
 ];
+
+const MORE_PRESETS: { value: RecurrencePreset; label: string }[] = [
+  { value: "weekends", label: "Weekends" },
+  { value: "biweekly", label: "Biweekly" },
+  { value: "yearly", label: "Yearly" },
+  { value: "custom", label: "Custom…" },
+];
+
+const ALL_PRESETS = [...PRESETS, ...MORE_PRESETS];
 
 const FREQ_LABELS: Record<RecurrenceRule["freq"], string> = {
   daily: "days",
@@ -23,20 +29,6 @@ const FREQ_LABELS: Record<RecurrenceRule["freq"], string> = {
 };
 
 const WEEKDAY_INDEXES = [0, 1, 2, 3, 4, 5, 6] as const;
-
-const SETTINGS_SECTION_CLASS = "space-y-2";
-const SETTINGS_LABEL_CLASS =
-  "font-mono text-[10px] uppercase tracking-normal text-faint";
-const SETTINGS_CHOICE_ACTIVE_CLASS = "border-ink/30 bg-ink text-bg";
-const SETTINGS_CHOICE_IDLE_CLASS =
-  "border-rule bg-bg/40 text-muted hover:border-rule-strong hover:bg-ink/[0.035] hover:text-ink";
-
-function getSettingsChoiceClassName(isSelected: boolean, sizeClass: string): string {
-  const stateClass = isSelected
-    ? SETTINGS_CHOICE_ACTIVE_CLASS
-    : SETTINGS_CHOICE_IDLE_CLASS;
-  return `rounded-xl border ${sizeClass} transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 ${stateClass}`;
-}
 
 function isPresetRule(
   rule: RecurrenceRule | null,
@@ -62,9 +54,19 @@ type Props = {
   taskId: string;
   baseDate: Date;
   periodStart?: Date;
+  /**
+   * Set when the settings are opened from a later occurrence. "Never" then
+   * keeps that occurrence and removes only the ones after it.
+   */
+  lastOccurrence?: string | null;
 };
 
-export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Props) {
+export default function HabitRepeatPopover({
+  taskId,
+  baseDate,
+  periodStart,
+  lastOccurrence = null,
+}: Props) {
   const templates = useStore((s) => s.habitTemplates);
   const tasks = useStore((s) => s.tasks);
   const instances = useStore((s) => s.habitInstances);
@@ -76,9 +78,11 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
 
   const [preset, setPreset] = useState<RecurrencePreset>(() => {
     if (!template) return "never";
-    const found = PRESETS.find((p) => isPresetRule(template.recurrence, p.value, baseDate));
+    const found = ALL_PRESETS.find((p) => isPresetRule(template.recurrence, p.value, baseDate));
     return found?.value ?? "custom";
   });
+
+  const [showMore, setShowMore] = useState(() => MORE_PRESETS.some((p) => p.value === preset));
 
   const [rule, setRule] = useState<RecurrenceRule | null>(() =>
     template ? template.recurrence : null,
@@ -94,9 +98,18 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
 
   const save = async (nextRule: RecurrenceRule | null = rule) => {
     window.clearTimeout(resetTimer.current);
+    // Never earlier than today: past occurrences are history, not plans.
+    const today = formatDate(new Date());
+    const dayAfter = lastOccurrence ? addDaysToDateKey(lastOccurrence, 1) : today;
+    const stopFrom = dayAfter > today ? dayAfter : today;
     setSaveState("saving");
     try {
-      await upsertHabitTemplate(taskId, nextRule, Math.max(1, target));
+      await upsertHabitTemplate(
+        taskId,
+        nextRule,
+        Math.max(1, target),
+        stopFrom,
+      );
       setSaveState("saved");
       resetTimer.current = window.setTimeout(() => setSaveState("idle"), 1500);
     } catch {
@@ -132,130 +145,102 @@ export default function HabitRepeatPopover({ taskId, baseDate, periodStart }: Pr
     setRule({ ...rule, interval: Math.max(1, interval) });
   };
 
-  const summary = rule ? formatRecurrenceSummary(rule) : "Never";
   const progress =
     template && periodStart
       ? getHabitProgress(template, periodStart, tasks, instances)
       : null;
 
+  const statusParts = [
+    rule && formatRecurrenceSummary(rule),
+    progress && progress.total > 0 && `${progress.completed} of ${progress.total} done this week`,
+    saveState === "saving" && "Saving…",
+    saveState === "saved" && "Saved",
+    saveState === "error" && "Couldn't save. Try again.",
+  ].filter(Boolean);
+
   return (
-    <div className="flex flex-col gap-4">
-      <section className={SETTINGS_SECTION_CLASS}>
-        <div className="grid grid-cols-3 gap-2">
-          {PRESETS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              disabled={isSaving}
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePreset(option.value);
-              }}
-              className={getSettingsChoiceClassName(
-                preset === option.value,
-                "px-2 py-2 text-xs",
-              ) + " disabled:cursor-not-allowed disabled:opacity-60"}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {rule && preset === "custom" && (
-        <>
-          <section className={SETTINGS_SECTION_CLASS}>
-            <div className={SETTINGS_LABEL_CLASS}>Frequency</div>
-            <select
-              value={rule.freq}
-              onChange={(e) =>
-                setRule({ ...rule, freq: e.target.value as RecurrenceRule["freq"] })
-              }
-              className="w-full rounded-xl border border-rule bg-bg/40 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ink/15"
-            >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-            </select>
-          </section>
-
-          <section className={SETTINGS_SECTION_CLASS}>
-            <div className={SETTINGS_LABEL_CLASS}>Interval</div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted">Every</span>
-              <input
-                type="number"
-                min={1}
-                value={rule.interval}
-                onChange={(e) => updateInterval(parseInt(e.target.value, 10) || 1)}
-                className="w-16 rounded-xl border border-rule bg-bg/40 px-3 py-2 text-center text-sm outline-none focus:ring-2 focus:ring-ink/15"
-              />
-              <span className="text-sm text-muted">{FREQ_LABELS[rule.freq]}</span>
-            </div>
-          </section>
-
-          {rule.freq === "weekly" && (
-            <section className={SETTINGS_SECTION_CLASS}>
-              <div className={SETTINGS_LABEL_CLASS}>On days</div>
-              <div className="grid grid-cols-7 gap-1">
-                {WEEKDAY_INDEXES.map((day) => {
-                  const active = rule.byWeekdays.includes(day);
-                  return (
-                    <button
-                      key={day}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleWeekday(day);
-                      }}
-                      className={getSettingsChoiceClassName(active, "h-9 p-0 text-[11px]")}
-                      title={getWeekdayLabel(day)}
-                    >
-                      {getWeekdayLabel(day).slice(0, 1)}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </>
-      )}
-
-      <div className="rounded-xl bg-ink/[0.035] px-3 py-2 text-xs text-muted" role="status">
-        {summary}
-        {progress ? ` — ${progress.completed}/${progress.total} done this week` : null}
-        {saveState === "saving" ? " · Saving…" : null}
-        {saveState === "saved" ? " · Saved" : null}
-        {saveState === "error" ? " · Couldn't save" : null}
+    <div className="grid gap-3">
+      <div className="flex flex-wrap gap-1.5">
+        {(showMore ? ALL_PRESETS : PRESETS).map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            disabled={isSaving}
+            aria-pressed={preset === option.value}
+            onClick={() => handlePreset(option.value)}
+            className="chip"
+          >
+            {option.label}
+          </button>
+        ))}
+        {!showMore && (
+          <button type="button" onClick={() => setShowMore(true)} className="chip">
+            More…
+          </button>
+        )}
       </div>
 
-      {preset === "custom" && (
-        <>
-          <section className={SETTINGS_SECTION_CLASS}>
-            <div className={SETTINGS_LABEL_CLASS}>Target per period</div>
+      {rule && preset === "custom" && (
+        <div className="grid gap-3 rounded-xl bg-ink/[0.04] p-3">
+          <div className="flex items-center gap-2 text-[14px] text-muted">
+            Every
+            <input
+              type="number"
+              min={1}
+              aria-label="Repeat interval"
+              value={rule.interval}
+              onChange={(e) => updateInterval(parseInt(e.target.value, 10) || 1)}
+              className="field w-16! bg-surface! text-center"
+            />
+            <select
+              aria-label="Repeat unit"
+              value={rule.freq}
+              onChange={(e) => setRule({ ...rule, freq: e.target.value as RecurrenceRule["freq"] })}
+              className="field bg-surface!"
+            >
+              {Object.entries(FREQ_LABELS).map(([freq, label]) => (
+                <option key={freq} value={freq}>{label}</option>
+              ))}
+            </select>
+          </div>
+
+          {rule.freq === "weekly" && (
+            <div className="grid grid-cols-7 gap-1">
+              {WEEKDAY_INDEXES.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  aria-pressed={rule.byWeekdays.includes(day)}
+                  aria-label={getWeekdayLabel(day)}
+                  onClick={() => toggleWeekday(day)}
+                  className="chip px-0!"
+                >
+                  {getWeekdayLabel(day).slice(0, 1)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <label className="flex items-center gap-2 text-[14px] text-muted">
+            Target per period
             <input
               type="number"
               min={1}
               value={target}
               onChange={(e) => setTarget(Math.max(1, parseInt(e.target.value, 10) || 1))}
-              className="w-full rounded-xl border border-rule bg-bg/40 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ink/15"
+              className="field w-16! bg-surface! text-center"
             />
-          </section>
+          </label>
 
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={(e) => {
-              e.stopPropagation();
-              void save();
-            }}
-            className="w-full rounded-md bg-ink px-4 py-2 font-mono text-[13px] uppercase text-bg disabled:opacity-60"
-          >
-            {saveState === "saving" ? "Saving…" : "Save custom repeat"}
+          <button type="button" disabled={isSaving} onClick={() => void save()} className="chip chip-solid">
+            Save repeat
           </button>
-        </>
+        </div>
       )}
+
+      <p className="text-[13px] text-muted empty:hidden" role="status">
+        {statusParts.join(" · ")}
+      </p>
     </div>
   );
 }
