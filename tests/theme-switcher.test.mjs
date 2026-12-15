@@ -29,8 +29,8 @@ test("AppMenu exposes System, Light, and Dark theme options", () => {
 test("theme CSS supports explicit light and dark overrides", () => {
   assert.match(cssSource, /:root\[data-theme="light"\]/);
   assert.match(cssSource, /:root\[data-theme="dark"\]/);
-  assert.match(cssSource, /--bg: #fffdfc/);
-  assert.match(cssSource, /--bg: #1a1a1a/);
+  assert.match(cssSource, /--bg: #f5f5f3/);
+  assert.match(cssSource, /--bg: #0e1012/);
 });
 
 test("useTheme persists the local theme preference and applies document override", () => {

@@ -166,3 +166,14 @@ export function getNextMondayMidnight(from: Date): Date {
 export function getWeekdayLabel(index: number): string {
   return FULL_WEEKDAY_LABELS[index] ?? ''
 }
+
+/** A one-word repeat label where the rule has one: "Weekdays", "Weekly". */
+export function formatRecurrenceShort(rule: RecurrenceRule): string {
+  if (rule.freq === 'weekly' && rule.interval === 1) {
+    const days = rule.byWeekdays.slice().sort((a, b) => a - b).join()
+    if (days === '1,2,3,4,5') return 'Weekdays'
+    if (days === '0,6') return 'Weekends'
+    if (rule.byWeekdays.length === 1) return 'Weekly'
+  }
+  return formatRecurrenceSummary(rule)
+}

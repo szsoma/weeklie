@@ -43,9 +43,9 @@ test('Apple devices are detected, including iPad in desktop mode', () => {
 })
 
 test('the task menu offers Apple Reminders and the app menu links the setup', async () => {
-  const taskRow = await readFile(new URL('../src/components/TaskRow.tsx', import.meta.url), 'utf8')
+  const taskDetails = await readFile(new URL('../src/components/TaskDetails.tsx', import.meta.url), 'utf8')
   const appMenu = await readFile(new URL('../src/components/AppMenu.tsx', import.meta.url), 'utf8')
-  assert.match(taskRow, /sendTaskToAppleReminders\(task\)/)
-  assert.match(taskRow, /Add to Apple Reminders/)
+  assert.match(taskDetails, /sendTaskToAppleReminders\(task\)/)
+  assert.match(taskDetails, /Add to Apple Reminders/)
   assert.match(appMenu, /Apple Reminders/)
 })

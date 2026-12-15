@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { SHORTCUTS } from "../lib/shortcuts";
 import { CloseIcon } from "./icons";
 
 type Props = {
@@ -10,93 +11,68 @@ type FeatureGroup = {
   items: { name: string; desc: string }[];
 };
 
-const shortcuts: [string, string][] = [
-  ["Quick capture", "Cmd/Ctrl + K"],
-  ["Focus backlog", "/"],
-  ["Focus on today", "T"],
-  ["Add task", "N"],
-  ["Mark done", "Space"],
-  ["Move task", "Shift + Arrow"],
-  ["Close", "Esc"],
-];
-
 const groups: FeatureGroup[] = [
+  {
+    title: "Adding tasks",
+    items: [
+      {
+        name: "Type it as you would say it",
+        desc: "The bar at the bottom reads days and times at the start or end of a task: “gym fri 7am”, “tomorrow pay rent”, “renew passport later”. Times like @12:30 work anywhere in the text.",
+      },
+      {
+        name: "Always your choice",
+        desc: "The bar shows where a task will go before you save it. Press the day to change it, or × to keep the words in the title.",
+      },
+    ],
+  },
   {
     title: "Planning the week",
     items: [
       {
-        name: "Week grid and backlog",
-        desc: "Monday to Sunday columns plus a backlog. Drag tasks to reorder them within a day or move them across days.",
+        name: "The whole week at once",
+        desc: "On a computer, every day is on one screen. On a phone, the week is one list that starts with today.",
       },
       {
-        name: "Copy last week",
-        desc: "Pull last week's undone tasks onto the matching weekdays, with their color and note. Repeating tasks and backlog items are skipped.",
+        name: "Drag and drop",
+        desc: "Move tasks between days, reorder them, or drop them on Backlog. On a phone, press and hold first.",
+      },
+      {
+        name: "Backlog",
+        desc: "A place for tasks without a day, with a Find box.",
       },
       {
         name: "Repeating tasks",
-        desc: "Set a task to repeat daily, on weekdays, on weekends, weekly, every two weeks, monthly, yearly, or on a custom schedule. Presets save as soon as you pick them; custom schedules have their own Save. Each week gets its own copies.",
-      },
-      {
-        name: "Quick capture",
-        desc: "Add a task from anywhere with the + button or Cmd/Ctrl + K, and pick its day and color as you type.",
+        desc: "Repeat a task daily, on weekdays or weekends, weekly, every two weeks, monthly, yearly, or on your own schedule.",
       },
     ],
   },
   {
-    title: "Day-to-day",
+    title: "Day to day",
     items: [
       {
-        name: "Today focus",
-        desc: "Collapse the grid to just today with the Focus button or T. Only available while you're looking at the current week.",
+        name: "Still open from earlier",
+        desc: "Unfinished tasks wait at the top of today until you decide: today, backlog or delete. Nothing moves by itself. Missed repeating tasks stay on their day.",
       },
       {
-        name: "Automatic rollover",
-        desc: "Unfinished tasks from past days move to today, and the notice lets you send them to the backlog instead. A ↻ count on a task shows how many times it has moved. Repeating tasks stay where they were.",
-      },
-      {
-        name: "Hide done",
-        desc: "Hide finished tasks to see only what's left.",
+        name: "Task details",
+        desc: "Open a task to change its note, day, time or repeat, or to mark it important.",
       },
       {
         name: "Reminders",
-        desc: "Set a reminder time on a task to get a notification with a Mark done action.",
+        desc: "A task with a time sends a notification on its day, with a Mark done action.",
       },
       {
         name: "Apple Reminders",
-        desc: "On an iPhone, iPad or Mac, send a task to Reminders from its ⋮ menu. A one-time Shortcut adds the due date and notes; see Apple Reminders in the menu.",
-      },
-      {
-        name: "Notes and colors",
-        desc: "Add a short note under any task and color it to group related work.",
-      },
-      {
-        name: "Backlog search",
-        desc: "Filter the backlog by title as you type.",
-      },
-      {
-        name: "Chimes",
-        desc: "A soft sound when you add or complete a task.",
+        desc: "On an iPhone, iPad or Mac, send a task to Reminders from its details. A one-time Shortcut adds the due date and notes; see Apple Reminders in the menu.",
       },
     ],
   },
   {
-    title: "Weekly review",
+    title: "Ending the week",
     items: [
       {
-        name: "Completion and streak",
-        desc: "See how much of the week you finished and how many weeks in a row you've done a review.",
-      },
-      {
-        name: "Slipped tasks",
-        desc: "Tasks that rolled over three or more times are flagged with a \"Still relevant?\" nudge. Any rolled-over task can be moved to next week, sent to the backlog, or deleted from the review.",
-      },
-      {
-        name: "Reflection",
-        desc: "Write a short note on how the week went.",
-      },
-      {
-        name: "Plan next week",
-        desc: "Finish a review with \"Save & plan next week\" to jump straight into the coming week.",
+        name: "Wrap up",
+        desc: "See how much you finished, send what is left to next week or the backlog, and write a short note. Then plan the next week.",
       },
     ],
   },
@@ -113,7 +89,7 @@ export default function FeaturesScreen({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -140,7 +116,7 @@ export default function FeaturesScreen({ onClose }: Props) {
         <div className="space-y-6">
           {groups.map((group) => (
             <section key={group.title}>
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-faint mb-3">
+              <h3 className="mb-3 text-[13px] font-semibold text-muted">
                 {group.title}
               </h3>
               <dl className="space-y-3">
@@ -160,17 +136,17 @@ export default function FeaturesScreen({ onClose }: Props) {
         </div>
 
         <section className="mt-6 pt-5 border-t border-rule">
-          <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-faint mb-3">
+          <h3 className="mb-3 text-[13px] font-semibold text-muted">
             Keyboard shortcuts
           </h3>
           <dl className="space-y-1">
-            {shortcuts.map(([label, value]) => (
+            {SHORTCUTS.map(([label, value]) => (
               <div
                 key={label}
                 className="flex items-center justify-between gap-4 border-b border-rule py-1.5"
               >
                 <dt className="text-[13px] text-muted">{label}</dt>
-                <dd className="font-mono text-[12px] text-ink">{value}</dd>
+                <dd className="text-right text-[13px] font-medium text-ink">{value}</dd>
               </div>
             ))}
           </dl>

@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weeklie chosen direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+/* Studio chrome: borrows the host theme when embedded, falls back standalone. */
+:root{
+  --st-ink:var(--foreground,#1b1c1f);
+  --st-muted:var(--muted-foreground,#62656b);
+  --st-card:var(--card,#ffffff);
+  --st-rule:var(--border,#d9d9d5);
+  color-scheme:light dark;
+}
+body{font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--st-ink);-webkit-font-smoothing:antialiased;font-size:14px}
+body.standalone{background:#E8E8E5}
+body.standalone[data-theme=dark]{background:#060708;--st-ink:#e7e8ea;--st-muted:#9aa0a8;--st-card:#141619;--st-rule:#26292e}
+.studio-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 0}
+.standalone .studio-bar,.standalone .stage{padding-left:24px;padding-right:24px}
+.studio-name{font-weight:650;font-size:15px;margin-right:auto;letter-spacing:-.01em}
+.seg{display:inline-flex;background:var(--st-card);border-radius:10px;padding:3px;box-shadow:0 0 0 1px var(--st-rule)}
+.seg button{font:inherit;font-size:13px;font-weight:500;height:30px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--st-muted);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--st-ink);color:var(--st-card)}
+.stage{display:flex;gap:28px;align-items:flex-start;padding-bottom:40px}
+.stage.phone{justify-content:center}
+.frame-wrap{min-width:0}
+.frame-wrap.desktop{flex:1}
+.frame-wrap.phone{flex:none;width:410px;max-width:100%}
+.frame-label{font-size:12px;color:var(--st-muted);margin-bottom:10px;font-weight:500}
+.scaler{position:relative}
+.device{position:absolute;top:0;left:0;transform-origin:top left;overflow:hidden}
+.device.phone{width:390px;height:812px;border-radius:44px;box-shadow:0 0 0 9px #101113,0 0 0 10px #2a2c30,0 40px 70px -30px rgba(0,0,0,.5)}
+.device.desktop{width:1280px;height:800px;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 40px 80px -30px rgba(0,0,0,.45)}
+@media (max-width:1000px){.stage.both{flex-direction:column;align-items:stretch}.stage.both .desktop{order:-1}.stage.both .frame-wrap.phone{align-self:center}}
+
+/* ───────────── App design system (clean slate) ───────────── */
+.app{
+  --bg:#F5F5F3;--surface:#FFFFFF;--ink:#15171A;--muted:#5C626C;--faint:#676B71;
+  --rule:#E3E4E7;--hover:rgba(21,23,26,.06);--accent:#0B7A5D;--accent-soft:#E1F3EC;
+  --warn:#AD551A;--warn-soft:#FBF1E8;--shadow:0 14px 34px -14px rgba(20,24,30,.28);
+  --r:16px;
+  position:relative;height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);
+  font-family:'Geist',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;overflow:hidden;
+}
+body[data-theme=dark] .app{
+  --bg:#0E1012;--surface:#171A1D;--ink:#ECEEF0;--muted:#A2A8B1;--faint:#8D96A3;
+  --rule:#262A2F;--hover:rgba(236,238,240,.06);--accent:#38D3A3;--accent-soft:#11322A;
+  --warn:#F0A262;--warn-soft:#2A1F16;--shadow:0 16px 40px -14px rgba(0,0,0,.7);
+}
+:where(.app) button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+:where(.app) input,:where(.app) textarea{font:inherit;color:inherit}
+.app :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.eyebrow{font-size:13px;color:var(--muted);font-weight:500}
+.big{font-size:32px;line-height:1.05;font-weight:650;letter-spacing:-.03em}
+.mid{font-size:24px;line-height:1.1;font-weight:650;letter-spacing:-.02em}
+.app-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:58px 20px 14px}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--hover);color:var(--ink)}
+.arrows{display:flex}
+.scroll{overflow:auto;flex:1;min-height:0;scrollbar-width:thin;position:relative}
+.list{padding:2px 16px 130px}
+
+/* Task rows */
+.rows{background:var(--surface);border-radius:var(--r);box-shadow:0 0 0 1px var(--rule)}
+.rows:empty{display:none}
+.task{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;min-height:54px;position:relative}
+.task + .task::before,.detail + .task::before{content:'';position:absolute;left:48px;right:0;top:0;border-top:1px solid var(--rule)}
+.check{width:48px;height:100%;min-height:54px;display:grid;place-items:center}
+.ring{width:22px;height:22px;border-radius:50%;border:1.75px solid var(--faint);display:grid;place-items:center;color:transparent;transition:background .15s,border-color .15s}
+.check:hover .ring{border-color:var(--accent)}
+.is-done .ring{background:var(--accent);border-color:var(--accent);color:#fff}
+.task-body{padding:10px 14px 10px 0;display:flex;flex-direction:column;gap:3px;min-width:0;width:100%}
+.title{font-size:16px;line-height:1.35;font-weight:500;overflow-wrap:anywhere}
+.is-done .title{color:var(--faint);text-decoration:line-through;text-decoration-thickness:1px}
+.meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;line-height:1.3}
+.task .meta{column-gap:10px}
+.meta .time{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.meta .note{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta svg{vertical-align:-2px}
+.slip{color:var(--warn);font-weight:500}
+.imp{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:8px;vertical-align:2px}
+.d-title{border:0;background:transparent;font-size:16px;font-weight:600;outline:none;width:100%;padding:4px 0}
+.detail{padding:0 16px 16px 48px;display:grid;gap:14px}
+.d-note{width:100%;border:1px solid var(--rule);background:var(--bg);border-radius:12px;padding:9px 12px;font-size:14px;resize:none;outline:none;line-height:1.4}
+.d-note:focus{border-color:var(--faint)}
+.d-row{display:grid;gap:7px}
+.d-label{font-size:12px;color:var(--muted);font-weight:600}
+.d-label span{font-weight:400;color:var(--faint)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:32px;padding:0 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center}
+.chip:hover{color:var(--ink);background:var(--hover)}
+.chip.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.chip.icon{width:32px;padding:0;justify-content:center}
+.chip-time{height:32px;border-radius:999px;border:1px solid var(--rule);background:transparent;padding:0 10px;font-size:13px;color:var(--muted)}
+.d-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ghost{height:34px;padding:0 10px;border-radius:10px;font-size:13px;font-weight:500;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.ghost:hover{background:var(--hover);color:var(--ink)}
+.ghost.on{color:var(--warn)}
+.ghost.danger:hover{color:#D23B3B}
+.primary{height:36px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg)!important;font-weight:600;font-size:14px}
+.d-foot .primary{margin-left:auto}
+.primary.block{width:100%;height:48px;font-size:15px;margin-top:6px}
+
+/* Day sections */
+.sec{margin-top:18px}
+.sec:first-child{margin-top:0}
+.sec-head{display:flex;align-items:baseline;gap:8px;padding:10px 4px 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+.sec-title{font-size:18px;font-weight:650;letter-spacing:-.015em}
+.sec-date{font-size:13px;color:var(--muted)}
+.sec-count{margin-left:auto;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
+.sec.today .sec-title{color:var(--accent)}
+.empty{padding:16px;color:var(--faint);font-size:14px;background:var(--surface);border-radius:var(--r);box-shadow:0 0 0 1px var(--rule)}
+.empty-day{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 4px;color:var(--faint);font-size:14px;border-bottom:1px solid var(--rule)}
+.empty-day b{font-weight:650;color:var(--muted);margin-right:6px}
+.add-link{font-size:13px;font-weight:600;color:var(--accent)}
+.done-toggle{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 6px;margin-top:4px;font-size:13px;color:var(--muted);font-weight:500;border-radius:8px}
+.done-toggle:hover{color:var(--ink)}
+.done-list{margin-top:2px}
+.past-line{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 4px;font-size:14px;color:var(--muted)}
+.past-line .n{margin-left:auto;color:var(--faint);font-size:13px}
+
+/* Triage: unfinished work waits for a decision */
+.triage{background:var(--warn-soft);border-radius:var(--r);padding:14px 14px 4px;margin-bottom:14px}
+.triage-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:8px}
+.triage-title{font-weight:650;font-size:15px}
+.triage-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.link{font-size:13px;font-weight:600;color:var(--accent);white-space:nowrap;height:28px}
+.triage-row{display:flex;gap:8px 10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+.triage-row .title{font-size:15px}
+.triage-text{min-width:0;flex:1 1 140px}
+.triage-acts{display:flex;gap:6px}
+.triage .chip{background:var(--surface)}
+.triage .chip.on{background:var(--ink)}
+
+/* Capture bar */
+.capture-wrap{position:absolute;left:12px;right:12px;bottom:28px;z-index:6;display:flex;flex-direction:column;gap:8px}
+.capture-wrap.desk{position:relative;left:auto;right:auto;bottom:auto;flex:1;min-width:0}
+.capture-wrap.desk .picker{position:absolute;bottom:64px;right:0}
+.capture{display:flex;align-items:center;gap:8px;height:56px;padding:0 8px 0 16px;background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--rule),var(--shadow)}
+.cap-plus{color:var(--accent);display:grid;flex:none}
+.cap-input{flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:16px}
+.cap-input::placeholder{color:var(--faint)}
+.dest{height:38px;padding:0 12px;border-radius:12px;background:var(--hover);font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
+.dest.parsed{background:var(--accent-soft);color:var(--accent)}
+.picker{background:var(--surface);border-radius:16px;box-shadow:0 0 0 1px var(--rule),var(--shadow);padding:12px}
+.picker .d-label{margin-bottom:8px}
+
+/* Toast, menu, sheet */
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:100px;background:var(--ink);color:var(--bg);border-radius:12px;padding:0 6px 0 14px;height:44px;font-size:14px;display:flex;align-items:center;gap:8px;z-index:20;white-space:nowrap;box-shadow:var(--shadow)}
+.toast button{font-weight:650;height:34px;padding:0 10px;border-radius:8px;color:var(--accent)}
+.menu{position:absolute;top:100px;right:16px;background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--rule),var(--shadow);padding:6px;z-index:15;min-width:220px}
+.menu.desk{top:70px;right:24px}
+.menu button{display:flex;align-items:center;width:100%;height:42px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:500}
+.menu button:hover{background:var(--hover)}
+.menu .k{margin-left:auto;color:var(--faint);font-size:12px}
+.scrim{position:absolute;inset:0;z-index:14}
+.overlay{position:absolute;inset:0;background:rgba(8,10,12,.4);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.overlay.desk{align-items:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:22px 20px 28px;display:grid;gap:14px}
+.overlay.desk .sheet{border-radius:24px;padding:28px}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet h2{font-size:24px;font-weight:650;letter-spacing:-.02em;margin-top:2px}
+.sheet h3{font-size:15px;font-weight:650;margin-top:6px}
+.hint{font-size:13px;color:var(--muted);margin-top:-8px}
+.stat{background:var(--surface);border-radius:var(--r);box-shadow:0 0 0 1px var(--rule);padding:16px;display:grid;gap:10px}
+.stat-line{display:flex;align-items:baseline;gap:8px;color:var(--muted)}
+.stat-num{font-size:36px;font-weight:650;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:var(--rule);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.sheet .triage-row{border-top:1px solid var(--rule)}
+
+/* Desktop board */
+.board-wrap{display:flex;flex-direction:column;height:100%;position:relative}
+.board-head{display:flex;align-items:center;gap:10px;padding:22px 24px 16px}
+.board-head .spacer{flex:1}
+.pill-btn{height:36px;padding:0 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--rule);font-size:14px;font-weight:500;white-space:nowrap}
+.pill-btn:hover{background:var(--hover)}
+.pill-btn.on{background:var(--ink);color:var(--bg);box-shadow:none}
+.board{flex:1;min-height:0;display:grid;gap:8px;padding:0 16px 100px}
+.c-col{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--rule);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.c-col.is-today{box-shadow:0 0 0 2px var(--accent)}
+.c-col-head{display:flex;align-items:baseline;gap:6px;padding:14px 14px 8px;width:100%}
+.c-col-head .dow{font-weight:650;font-size:15px}
+.c-col-head .num{color:var(--muted);font-size:14px}
+.today-tag{margin-left:auto;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.c-col-body{padding:0 4px 12px}
+.c-col .rows{box-shadow:none;background:transparent}
+.c-col .task{grid-template-columns:36px minmax(0,1fr);min-height:44px}
+.c-col .task + .task::before{left:36px}
+.c-col .check{width:36px;min-height:44px}
+.c-col .ring{width:18px;height:18px}
+.c-col .title{font-size:14px}
+.c-col .task-body{padding:8px 10px 8px 0}
+.c-col .meta{font-size:12px}
+.c-col .triage{margin:0 0 10px;padding:10px 10px 2px}
+.c-col .triage-sub{display:none}
+.c-col .triage-head{flex-direction:column;gap:2px}
+.c-col .triage-title{font-size:14px}
+.c-col .empty{box-shadow:none;background:transparent;padding:8px 10px;font-size:13px}
+.c-col .done-toggle{margin-left:4px}
+.c-panel{position:absolute;top:80px;left:0;width:350px;background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--rule),var(--shadow);z-index:12;padding:16px 16px 4px}
+.c-panel .detail{padding:0 0 14px}
+.c-panel-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.c-panel-head .d-title{font-size:18px}
+.wrap-card{display:grid;gap:4px;width:100%;margin-top:14px;padding:14px 16px;border-radius:var(--r);border:1px dashed var(--faint);text-align:left}
+.wrap-card b{font-size:15px;font-weight:650}
+.wrap-card span{font-size:13px;color:var(--muted)}
+.wrap-card:hover{background:var(--hover)}
+.c-col .wrap-card{padding:10px 12px;margin-top:10px}
+
+.task[hidden]{display:none}
+.task[draggable=true]{cursor:grab}
+.c-col .task.is-open{background:var(--hover);border-radius:10px}
+.c-col{transition:box-shadow .12s}
+.c-col.is-past{background:transparent}
+.c-col.is-past .dow{color:var(--muted)}
+.c-col.is-target,.c-col.is-today.is-target{box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
+.c-col .triage-acts{flex-wrap:wrap}
+.c-col .triage .chip{height:30px;padding:0 10px}
+.c-col .triage .chip.icon{width:30px;padding:0}
+.col-add{margin-left:auto;align-self:center;width:28px;height:28px;margin:-4px -6px -4px auto;border-radius:8px;display:grid;place-items:center;color:var(--faint)}
+.today-tag + .col-add{margin-left:0}
+.col-add svg{width:16px;height:16px}
+.col-add:hover{background:var(--hover);color:var(--ink)}
+.board{padding-bottom:104px}
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;width:min(760px,calc(100% - 48px));display:flex;gap:8px;z-index:8}
+.backlog-btn{height:56px;padding:0 18px;border-radius:18px;background:var(--surface);box-shadow:0 0 0 1px var(--rule),var(--shadow);font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex:none}
+.backlog-btn span{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.backlog-btn.on{background:var(--ink);color:var(--bg)}
+.backlog-btn.on span{color:inherit;opacity:.7}
+.backlog-btn.is-target{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.backlog-pop{position:absolute;left:0;bottom:66px;width:370px;max-height:500px;display:flex;flex-direction:column;background:var(--surface);border-radius:20px;box-shadow:0 0 0 1px var(--rule),var(--shadow);overflow:hidden;transition:opacity .12s}
+.bp-head{display:flex;align-items:center;gap:12px;padding:14px 14px 8px 18px;font-size:16px}
+.bp-head b{font-weight:650}
+.bp-head input{margin-left:auto;width:150px;height:34px;border:0;border-radius:10px;background:var(--hover);padding:0 12px;font-size:14px}
+.bp-list{flex:0 1 auto;padding:0 4px}
+.bp-list .empty{box-shadow:none}
+.bp-hint{padding:10px 18px 14px;font-size:13px;color:var(--muted)}
+.is-dragging .backlog-pop{opacity:.12;pointer-events:none}
+.weekend{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px;min-height:0;min-width:0}
+.bp-head input::placeholder{color:var(--muted)}
+.app .cap-input:focus-visible,.app .d-title:focus-visible{outline:none}
+.capture:focus-within{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+
+</style>
+</head>
+<body>
+<div class="studio-bar">
+  <div class="studio-name">Weeklie · chosen direction</div>
+  <div class="seg" id="deviceTabs" aria-label="Device">
+    <button data-device="phone">Phone</button>
+    <button data-device="desktop">Desktop</button>
+    <button data-device="both">Both</button>
+  </div>
+  <div class="seg" id="themeTabs" aria-label="Theme">
+    <button data-theme-set="light">Light</button>
+    <button data-theme-set="dark">Dark</button>
+  </div>
+</div>
+<main class="stage" id="stage"></main>
+
+<script>
+/* ───────────── Demo calendar: week 51, today = Tue 15 Dec 2026 ───────────── */
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (k, n) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return keyOf(d); };
+const WEEK = Array.from({ length: 7 }, (_, i) => addDays('2026-12-14', i));
+const TODAY = WEEK[1];
+const TOMORROW = addDays(TODAY, 1);
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DOW_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const dowIdx = k => (new Date(k + 'T12:00:00').getDay() + 6) % 7;
+const dnum = k => +k.slice(8);
+const isPast = k => k !== 'later' && k < TODAY;
+function label(k) {
+  if (k === null || k === 'later') return 'Backlog';
+  if (k === TODAY) return 'Today';
+  if (k === TOMORROW) return 'Tomorrow';
+  if (k > WEEK[6]) return 'Next ' + DOW[dowIdx(k)];
+  return DOW[dowIdx(k)] + ' ' + dnum(k);
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const ICON = {
+  check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  more: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  left: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  right: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  chev: open => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${open ? 90 : 0}deg);transition:transform .15s"><path d="M9 6l6 6-6 6"/></svg>`,
+  repeat: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg>',
+  bell: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>',
+  close: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+};
+const REPEAT = { never: 'Never', daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly' };
+
+/* ───────────── Seed tasks ───────────── */
+let uid = 0;
+const mk = (title, date, extra = {}) => ({ id: 't' + (++uid), title, date, done: false, time: null, note: '', repeat: 'never', important: false, slipped: 0, order: uid, ...extra });
+let T = [
+  mk('Send invoice to the studio', WEEK[0], { slipped: 1 }),
+  mk('Book dentist appointment', addDays(WEEK[0], -3), { slipped: 3 }),
+  mk('Weekly planning', WEEK[0], { done: true }),
+  mk('Gym', WEEK[0], { done: true, repeat: 'weekdays', time: '07:00' }),
+  mk('Write the project brief', TODAY, { time: '10:00', important: true, note: 'One page. Goals, scope, the open questions.' }),
+  mk('Call Anna about the flat', TODAY),
+  mk('Gym', TODAY, { repeat: 'weekdays', time: '07:00', done: true }),
+  mk('Review pull request #8', TODAY, { done: true }),
+  mk('Water the plants', TODAY, { repeat: 'weekly' }),
+  mk('Design review', WEEK[2], { time: '14:00' }),
+  mk('Buy a birthday gift for Dóra', WEEK[2]),
+  mk('Gym', WEEK[3], { repeat: 'weekdays', time: '07:00' }),
+  mk('Draft Q1 goals', WEEK[3]),
+  mk('Team retro', WEEK[4], { time: '16:00' }),
+  mk('Pay rent', WEEK[4], { important: true }),
+  mk('Farmers market', WEEK[5]),
+  mk('Read “The Making of a Manager”', null),
+  mk('Fix the bike brake', null),
+  mk('Plan the spring trip', null, { note: 'Lisbon or Porto?' }),
+  mk('Renew passport', null),
+];
+
+/* ───────────── UI state ───────────── */
+const S = {
+  device: 'both',
+  theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  open: null,         // task whose details are open
+  doneOpen: {},       // day key -> done group expanded
+  pastOpen: false,    // B/C: earlier days expanded
+  laterOpen: true,    // B: Later section expanded
+  backlog: false,     // desktop: backlog popover open
+  filter: '',
+  drag: null,         // task being dragged
+  review: false,
+  menu: null,         // device whose ⋯ menu is open
+  picker: {}, capText: {}, capDest: {},
+  pending: new Set(), // just-checked tasks that stay in place for a moment
+  toast: null,
+  reflection: '',
+};
+let CTX = { dev: 'phone' };
+
+/* ───────────── Derived data ───────────── */
+const byOrder = (a, b) => (a.time || '99') .localeCompare(b.time || '99') || a.order - b.order;
+const ofDay = k => T.filter(t => (k === 'later' ? t.date === null : t.date === k));
+const openOf = k => ofDay(k).filter(t => !t.done || S.pending.has(t.id)).sort(byOrder);
+const doneOf = k => ofDay(k).filter(t => t.done && !S.pending.has(t.id));
+const earlier = () => T.filter(t => t.date && t.date < TODAY && !t.done);
+function count(k) { return isPast(k) ? 0 : ofDay(k).filter(t => !t.done).length; }
+const nextWeekTasks = () => T.filter(t => t.date && t.date > WEEK[6]).sort(byOrder);
+
+/* ───────────── Natural-language capture ───────────── */
+function parse(raw, fallback) {
+  let s = ' ' + raw + ' ', date = fallback, time = null, explicit = false;
+  const m = s.match(/\s(?:@|at\s+)(\d{1,2})(?::(\d{2}))?\s*(am|pm)?(?=\s)/i)
+        || s.match(/\s(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?=\s)/i)
+        || s.match(/\s(\d{1,2}):(\d{2})(?=\s)/);
+  if (m) {
+    let h = +m[1]; const mi = +(m[2] || 0); const ap = (m[3] || '').toLowerCase();
+    if (ap === 'pm' && h < 12) h += 12;
+    if (ap === 'am' && h === 12) h = 0;
+    if (h < 24 && mi < 60) { time = pad(h) + ':' + pad(mi); s = s.replace(m[0], ' '); explicit = true; }
+  }
+  const rules = [
+    [/\s(?:on\s+)?today(?=\s)/i, () => TODAY],
+    [/\s(?:tomorrow|tmrw|tmr)(?=\s)/i, () => TOMORROW],
+    [/\s(?:later|someday|backlog)(?=\s)/i, () => 'later'],
+    [/\snext week(?=\s)/i, () => addDays(WEEK[0], 7)],
+  ];
+  [['mon', 'monday'], ['tue', 'tues', 'tuesday'], ['wed', 'wednesday'], ['thu', 'thur', 'thurs', 'thursday'], ['fri', 'friday'], ['sat', 'saturday'], ['sun', 'sunday']]
+    .forEach((names, i) => rules.push([new RegExp('\\s(?:on\\s+)?(?:' + names.join('|') + ')(?=\\s)', 'i'), () => (WEEK[i] < TODAY ? addDays(WEEK[i], 7) : WEEK[i])]));
+  for (const [re, fn] of rules) {
+    const mm = s.match(re);
+    if (mm) { date = fn(); s = s.replace(mm[0], ' '); explicit = true; break; }
+  }
+  return { title: s.trim().replace(/\s+/g, ' '), date, time, explicit };
+}
+function defaultDest(dev) {
+  if (S.capDest[dev] !== undefined) return S.capDest[dev];
+  return dev === 'desktop' && S.backlog ? 'later' : TODAY;
+}
+const destText = p => label(p.date) + (p.time ? ' · ' + p.time : '');
+
+/* ───────────── Pieces shared by all concepts ───────────── */
+// Desktop shows board-task details in a popover; backlog and phone open in place.
+const inlineDetail = t => CTX.dev === 'phone' || t.date === null;
+
+function taskRow(t) {
+  const open = S.open === t.id && inlineDetail(t);
+  const meta = [];
+  if (t.time) meta.push(`<span class="time">${ICON.bell} ${t.time}</span>`);
+  if (t.repeat !== 'never') meta.push(`<span>${ICON.repeat} ${REPEAT[t.repeat]}</span>`);
+  if (t.slipped >= 2 && !t.done) meta.push(`<span class="slip">Moved ${t.slipped}×</span>`);
+  const note = t.note && !open ? `<span class="meta"><span class="note">${esc(t.note)}</span></span>` : '';
+  const titleHtml = `${t.important ? '<span class="imp" title="Important"></span>' : ''}${esc(t.title)}`;
+  const body = open
+    ? `<div class="task-body"><input class="d-title" data-field="title" data-id="${t.id}" value="${esc(t.title)}" aria-label="Task title"></div>`
+    : `<button class="task-body" data-act="open" data-id="${t.id}" aria-expanded="false"><span class="title">${titleHtml}</span>${meta.length ? `<span class="meta">${meta.join('')}</span>` : ''}${note}</button>`;
+  return `<div class="task ${t.done ? 'is-done' : ''} ${S.open === t.id ? 'is-open' : ''}" data-task="${t.id}" ${CTX.dev === 'desktop' && !t.done && !open ? 'draggable="true"' : ''}>
+    <button class="check" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}: ${esc(t.title)}"><span class="ring">${ICON.check}</span></button>
+    ${body}
+  </div>${open ? detail(t) : ''}`;
+}
+
+function chip(text, on, act, val, id) {
+  return `<button class="chip ${on ? 'on' : ''}" data-act="${act}" data-val="${val}" ${id ? `data-id="${id}"` : ''} aria-pressed="${on}">${text}</button>`;
+}
+function whenChips(current, act, id) {
+  const opts = [[TODAY, 'Today'], [TOMORROW, 'Tomorrow'], ...WEEK.filter(k => k > TOMORROW).map(k => [k, DOW[dowIdx(k)]]), ['later', 'Backlog']];
+  return opts.map(([k, l]) => chip(l, (current ?? 'later') === k, act, k, id)).join('');
+}
+function detail(t) {
+  return `<div class="detail">
+    <textarea class="d-note" data-field="note" data-id="${t.id}" rows="2" placeholder="Add a note">${esc(t.note)}</textarea>
+    <div class="d-row"><div class="d-label">When</div><div class="chips">${whenChips(t.date, 'set-date', t.id)}</div></div>
+    <div class="d-row"><div class="d-label">Time <span>· you get a reminder</span></div><div class="chips">
+      ${[['', 'None'], ['09:00', '9:00'], ['12:00', '12:00'], ['17:00', '17:00']].map(([v, l]) => chip(l, (t.time || '') === v, 'set-time', v, t.id)).join('')}
+      <input type="time" class="chip-time" data-field="time" data-id="${t.id}" value="${t.time || ''}" aria-label="Other time">
+    </div></div>
+    <div class="d-row"><div class="d-label">Repeat</div><div class="chips">${Object.entries(REPEAT).map(([v, l]) => chip(l, t.repeat === v, 'set-repeat', v, t.id)).join('')}</div></div>
+    <div class="d-foot">
+      <button class="ghost ${t.important ? 'on' : ''}" data-act="imp" data-id="${t.id}" aria-pressed="${t.important}"><span class="imp" style="margin:0"></span>${t.important ? 'Important' : 'Mark important'}</button>
+      <button class="ghost danger" data-act="delete" data-id="${t.id}">Delete</button>
+      <button class="primary" data-act="close">Done</button>
+    </div>
+  </div>`;
+}
+
+function doneGroup(k) {
+  const d = doneOf(k);
+  if (!d.length) return '';
+  const open = S.doneOpen[k];
+  return `<button class="done-toggle" data-act="done-toggle" data-key="${k}" aria-expanded="${!!open}">${ICON.chev(open)} ${d.length} done</button>
+    ${open ? `<div class="done-list rows">${d.map(taskRow).join('')}</div>` : ''}`;
+}
+
+function triage() {
+  const e = earlier().sort((a, b) => b.slipped - a.slipped);
+  if (!e.length) return '';
+  return `<section class="triage" aria-label="Unfinished from earlier">
+    <div class="triage-head">
+      <div><div class="triage-title">Still open from earlier · ${e.length}</div><div class="triage-sub">Decide once, then it's out of your way.</div></div>
+      <button class="link" data-act="tri-all">All to today</button>
+    </div>
+    ${e.map(t => `<div class="triage-row">
+      <div class="triage-text"><div class="title">${esc(t.title)}</div>
+        <div class="meta">${t.date < WEEK[0] ? 'Last week' : DOW[dowIdx(t.date)]}${t.slipped ? ` · moved ${t.slipped}×` : ''}${t.slipped >= 3 ? ' · <span class="slip">still needed?</span>' : ''}</div></div>
+      <div class="triage-acts">
+        <button class="chip on" data-act="tri-today" data-id="${t.id}">Today</button>
+        <button class="chip" data-act="tri-later" data-id="${t.id}">Backlog</button>
+        <button class="chip icon" data-act="tri-drop" data-id="${t.id}" aria-label="Drop ${esc(t.title)}">${ICON.close}</button>
+      </div></div>`).join('')}
+  </section>`;
+}
+
+function wrapCard() {
+  return `<button class="wrap-card" data-act="review"><b>Wrap up the week →</b><span>Two minutes: see what got done, decide where the rest goes.</span></button>`;
+}
+
+function dayItems(k, opts = {}) {
+  if (k === 'later') {
+    const open = openOf('later');
+    return `<div class="rows">${open.map(taskRow).join('')}</div>${!open.length ? '<div class="empty">Nothing waiting.</div>' : ''}${doneGroup('later')}`;
+  }
+  const past = isPast(k);
+  const open = past ? [] : openOf(k);
+  let html = '';
+  if (k === TODAY && !opts.noTriage) html += triage();
+  html += `<div class="rows">${open.map(taskRow).join('')}</div>`;
+  if (!open.length && !past) html += `<div class="empty">${k === TODAY ? 'Nothing left for today.' : 'Nothing planned yet.'}</div>`;
+  if (past && !doneOf(k).length) html += '<div class="empty">Nothing happened here.</div>';
+  html += past ? doneListOpen(k) : doneGroup(k);
+  if (k === WEEK[6] && !opts.noWrap) html += wrapCard();
+  return html;
+}
+// A past day only holds finished work, so show it directly.
+function doneListOpen(k) { const d = doneOf(k); return d.length ? `<div class="rows">${d.map(taskRow).join('')}</div>` : ''; }
+
+function capture(dev, desk) {
+  const txt = S.capText[dev] || '';
+  const p = parse(txt, defaultDest(dev));
+  const ph = dev === 'phone' ? 'Try “gym fri 7am”' : 'Add a task, like “call Anna fri 3pm”';
+  const picker = S.picker[dev]
+    ? `<div class="picker"><div class="d-label">Add to</div><div class="chips">${whenChips(p.date, 'pick-dest', '')}</div></div>` : '';
+  return `<div class="capture-wrap ${desk ? 'desk' : ''}">${picker}
+    <form class="capture" data-form="capture" data-dev="${dev}">
+      <span class="cap-plus">${ICON.plus}</span>
+      <input class="cap-input" data-cap="${dev}" value="${esc(txt)}" placeholder="${ph}" autocomplete="off" aria-label="Add a task">
+      <button type="button" class="dest ${p.explicit ? 'parsed' : ''}" data-act="picker" data-chip aria-label="Change where this task goes">${ICON.cal}<span data-chip-text>${destText(p)}</span></button>
+    </form></div>`;
+}
+
+function moreBtn() { return `<button class="icon-btn" data-act="menu" aria-label="More">${ICON.more}</button>`; }
+function weekArrows() { return `<div class="arrows"><button class="icon-btn" data-act="week-nav" aria-label="Previous week">${ICON.left}</button><button class="icon-btn" data-act="week-nav" aria-label="Next week">${ICON.right}</button></div>`; }
+function menu(dev) {
+  if (S.menu !== dev) return '';
+  return `<div class="scrim" data-act="menu-close"></div><div class="menu ${dev === 'desktop' ? 'desk' : ''}" role="menu">
+    <button data-act="review">Wrap up the week</button>
+    <button data-act="theme">${S.theme === 'dark' ? 'Light' : 'Dark'} appearance</button>
+    <button data-act="proto">Keyboard shortcuts<span class="k">?</span></button>
+    <button data-act="proto">Apple Reminders…</button>
+    <button data-act="proto">Lock this device</button>
+  </div>`;
+}
+
+/* ───────────── Phone: one list for the week ───────────── */
+function flowSections() {
+  const past = WEEK.filter(isPast);
+  const pastDone = past.reduce((s, k) => s + doneOf(k).length, 0);
+  let h = `<button class="past-line" data-act="past-toggle" aria-expanded="${S.pastOpen}">${ICON.chev(S.pastOpen)} Earlier this week<span class="n">${pastDone} done</span></button>`;
+  if (S.pastOpen) h += past.map(k => `<section class="sec" data-sec="${k}"><div class="sec-head"><span class="sec-title">${DOW_LONG[dowIdx(k)]}</span><span class="sec-date">${dnum(k)} Dec</span></div>${dayItems(k)}</section>`).join('');
+  WEEK.filter(k => !isPast(k)).forEach(k => {
+    const items = openOf(k);
+    if (!items.length && k !== TODAY && !doneOf(k).length && k !== WEEK[6]) {
+      h += `<button class="empty-day" data-sec="${k}" data-act="add-to" data-key="${k}"><span><b>${label(k)}</b>Nothing planned</span><span class="add-link">+ Add</span></button>`;
+      return;
+    }
+    h += `<section class="sec ${k === TODAY ? 'today' : ''}" data-sec="${k}">
+      <div class="sec-head"><span class="sec-title">${k === TODAY ? 'Today' : k === TOMORROW ? 'Tomorrow' : DOW_LONG[dowIdx(k)]}</span><span class="sec-date">${k === TODAY || k === TOMORROW ? DOW[dowIdx(k)] + ' ' : ''}${dnum(k)} Dec</span><span class="sec-count">${count(k) || ''}</span></div>
+      ${dayItems(k)}</section>`;
+  });
+  const nw = nextWeekTasks();
+  if (nw.length) h += `<section class="sec" data-sec="next"><div class="sec-head"><span class="sec-title">Next week</span><span class="sec-count">${nw.length}</span></div><div class="rows">${nw.map(taskRow).join('')}</div></section>`;
+  h += `<section class="sec" data-sec="later"><div class="sec-head"><button class="sec-title" data-act="later-toggle" aria-expanded="${S.laterOpen}" style="display:flex;align-items:center;gap:6px">${ICON.chev(S.laterOpen)} Backlog</button><span class="sec-date">not scheduled</span><span class="sec-count">${count('later')}</span></div>${S.laterOpen ? dayItems('later') : ''}</section>`;
+  return h;
+}
+function phoneView(dev) {
+  return `<div class="app-head"><div><div class="eyebrow">Week 51 · 14–20 December</div><h1 class="big">This week</h1></div><div style="display:flex">${weekArrows()}${moreBtn()}</div></div>
+    <div class="scroll" data-scroll="b-list"><div class="list">${flowSections()}</div></div>
+    ${capture(dev)}`;
+}
+
+/* ───────────── Desktop: the whole week on one screen ───────────── */
+function boardCol(k) {
+  const past = isPast(k);
+  return `<section class="c-col ${k === TODAY ? 'is-today' : ''} ${past ? 'is-past' : ''}" data-col="${k}" aria-label="${DOW_LONG[dowIdx(k)]} ${dnum(k)}">
+    <div class="c-col-head"><span class="dow">${DOW[dowIdx(k)]}</span><span class="num">${dnum(k)}</span>${k === TODAY ? '<span class="today-tag">Today</span>' : ''}
+      ${past ? '' : `<button class="col-add" data-act="add-to" data-key="${k}" aria-label="Add a task to ${label(k)}">${ICON.plus}</button>`}</div>
+    <div class="scroll c-col-body" data-scroll="c-${k}">${dayItems(k, { noWrap: true })}</div></section>`;
+}
+function desktopView(dev) {
+  const weekend = WEEK.slice(5);
+  const wide = on => (on ? 'minmax(0,1.45fr)' : 'minmax(0,1fr)');
+  const cols = [...WEEK.slice(0, 5).map(k => wide(k === TODAY)), wide(weekend.includes(TODAY))].join(' ');
+  const t = S.open && T.find(x => x.id === S.open && x.date !== null);
+  return `<div class="board-wrap">
+    <div class="board-head"><div><div class="eyebrow">14–20 December</div><h1 class="mid">Week 51</h1></div>${weekArrows()}<div class="spacer"></div>
+      <button class="pill-btn" data-act="review">Wrap up</button>${moreBtn()}</div>
+    <div class="board" style="grid-template-columns:${cols}">${WEEK.slice(0, 5).map(boardCol).join('')}<div class="weekend">${weekend.map(boardCol).join('')}</div></div>
+    <div class="dock">
+      ${S.backlog ? backlogPop() : ''}
+      <button class="backlog-btn ${S.backlog ? 'on' : ''}" data-act="backlog" data-drop="later" aria-expanded="${S.backlog}">Backlog <span>${count('later')}</span></button>
+      ${capture(dev, true)}
+    </div>
+    ${t ? `<aside class="c-panel" data-panel aria-label="Task details"><div class="c-panel-head"><input class="d-title" data-field="title" data-id="${t.id}" value="${esc(t.title)}" aria-label="Task title"><button class="icon-btn" data-act="close" aria-label="Close">${ICON.close}</button></div>${detail(t)}</aside>` : ''}
+  </div>`;
+}
+function backlogPop() {
+  const open = openOf('later');
+  return `<section class="backlog-pop" data-backlog aria-label="Backlog">
+    <div class="bp-head"><b>Backlog</b><input data-filter placeholder="Find…" aria-label="Find in backlog" value="${esc(S.filter)}"></div>
+    <div class="scroll bp-list" data-scroll="backlog">${open.map(taskRow).join('')}${open.length ? '' : '<div class="empty">Nothing waiting.</div>'}${doneGroup('later')}</div>
+    <div class="bp-hint">Drag a task onto a day, or click it to pick one.</div>
+  </section>`;
+}
+// Put the details next to the task they belong to, inside the window.
+function placePanel(root) {
+  const p = root.querySelector('[data-panel]');
+  if (!p) return;
+  const row = root.querySelector(`[data-task="${S.open}"]`), col = row && row.closest('[data-col],[data-drop]');
+  if (!col) return;
+  const b = root.getBoundingClientRect(), f = b.width / root.offsetWidth;
+  const c = col.getBoundingClientRect(), r = row.getBoundingClientRect();
+  const left = (c.left - b.left) / f, right = (c.right - b.left) / f;
+  p.style.left = (right + 8 + p.offsetWidth > root.offsetWidth - 12 ? left - 8 - p.offsetWidth : right + 8) + 'px';
+  p.style.top = Math.max(16, Math.min((r.top - b.top) / f - 12, root.offsetHeight - p.offsetHeight - 16)) + 'px';
+}
+
+/* ───────────── Week wrap-up (shared) ───────────── */
+function reviewSheet(dev) {
+  const wk = T.filter(t => t.date && t.date >= WEEK[0] && t.date <= WEEK[6]);
+  const done = wk.filter(t => t.done).length;
+  const left = T.filter(t => t.date && t.date <= TODAY && !t.done); // days still ahead are not asked about
+  const pct = wk.length ? Math.round(done / wk.length * 100) : 0;
+  return `<div class="overlay ${dev === 'desktop' ? 'desk' : ''}" data-act="review-bg"><div class="sheet" role="dialog" aria-label="Wrap up week 51">
+    <div class="sheet-head"><div><div class="eyebrow">Week 51 · 14–20 December</div><h2>Wrap up the week</h2></div><button class="icon-btn" data-act="review-close" aria-label="Close">${ICON.close}</button></div>
+    <div class="stat"><div class="stat-line"><span class="stat-num">${done}</span><span>of ${wk.length} tasks done</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <h3>Still open · ${left.length}</h3>
+    <p class="hint">${left.length ? 'Where should each one go?' : 'Nothing left over.'}</p>
+    ${left.map(t => `<div class="triage-row"><div class="triage-text"><div class="title">${esc(t.title)}</div><div class="meta">${label(t.date)}${t.slipped ? ` · moved ${t.slipped}×` : ''}</div></div>
+      <div class="triage-acts"><button class="chip on" data-act="rev-next" data-id="${t.id}">Next week</button><button class="chip" data-act="tri-later" data-id="${t.id}">Backlog</button><button class="chip icon" data-act="tri-drop" data-id="${t.id}" aria-label="Drop">${ICON.close}</button></div></div>`).join('')}
+    <h3>One line to remember</h3>
+    <textarea class="d-note" data-field="reflection" rows="2" placeholder="What worked? What would you change?">${esc(S.reflection)}</textarea>
+    <button class="primary block" data-act="start-next">Save and plan next week</button>
+  </div></div>`;
+}
+
+/* ───────────── Studio frames ───────────── */
+function frame(dev) {
+  CTX = { dev };
+  const body = dev === 'phone' ? phoneView(dev) : desktopView(dev);
+  const toast = S.toast ? `<div class="toast" role="status">${esc(S.toast.msg)}${S.toast.undo ? '<button data-act="undo">Undo</button>' : ''}</div>` : '';
+  return `<div class="frame-wrap ${dev}"><div class="frame-label">${dev === 'phone' ? 'Phone · 390 px' : 'Desktop · 1280 px'}</div>
+    <div class="scaler" data-scaler="${dev}"><div class="device ${dev}" data-dev="${dev}"><div class="app">${body}${menu(dev)}${toast}${S.review ? reviewSheet(dev) : ''}</div></div></div></div>`;
+}
+
+const stage = document.getElementById('stage');
+function render(focusDev) {
+  document.body.dataset.theme = S.theme;
+  const saved = {};
+  stage.querySelectorAll('[data-dev]').forEach(d => d.querySelectorAll('[data-scroll]').forEach(el => {
+    saved[d.dataset.dev + ':' + el.dataset.scroll] = [el.scrollTop, el.scrollLeft];
+  }));
+  const devs = S.device === 'both' ? ['phone', 'desktop'] : [S.device];
+  stage.className = 'stage ' + S.device;
+  stage.innerHTML = devs.map(frame).join('');
+  stage.querySelectorAll('[data-dev]').forEach(d => d.querySelectorAll('[data-scroll]').forEach(el => {
+    const v = saved[d.dataset.dev + ':' + el.dataset.scroll];
+    if (v) { el.scrollTop = v[0]; el.scrollLeft = v[1]; }
+  }));
+  document.querySelectorAll('[data-device]').forEach(b => b.classList.toggle('on', b.dataset.device === S.device));
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.classList.toggle('on', b.dataset.themeSet === S.theme));
+  fit();
+  applyFilter();
+  stage.querySelectorAll('[data-dev=desktop]').forEach(placePanel);
+  if (focusDev) {
+    const inp = stage.querySelector(`[data-cap="${focusDev}"]`);
+    if (inp) { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+}
+function applyFilter() {
+  const q = S.filter.trim().toLowerCase();
+  stage.querySelectorAll('[data-backlog] .task').forEach(r => { r.hidden = !!q && !find(r.dataset.task).title.toLowerCase().includes(q); });
+}
+function fit() {
+  stage.querySelectorAll('[data-scaler]').forEach(sc => {
+    const dev = sc.querySelector('.device');
+    const W = dev.offsetWidth, H = dev.offsetHeight, ring = sc.dataset.scaler === 'phone' ? 10 : 0;
+    const avail = sc.parentElement.clientWidth - ring * 2;
+    const s = Math.min(1, avail / W);
+    dev.style.transform = `translate(${ring}px,${ring}px) scale(${s})`;
+    sc.style.width = (W * s + ring * 2) + 'px';
+    sc.style.height = (H * s + ring * 2) + 'px';
+  });
+}
+addEventListener('resize', fit);
+
+/* ───────────── Behaviour ───────────── */
+let toastTimer;
+function toast(msg, undo) {
+  S.toast = { msg, undo };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { S.toast = null; render(); }, 3800);
+}
+const find = id => T.find(t => t.id === id);
+
+function addFromCapture(dev) {
+  const p = parse(S.capText[dev] || '', defaultDest(dev));
+  if (!p.title) return;
+  const t = mk(p.title, p.date === 'later' ? null : p.date, { time: p.time });
+  T.push(t);
+  S.capText[dev] = ''; delete S.capDest[dev]; S.picker[dev] = false;
+  toast(`Added to ${destText(p)}`, () => { T = T.filter(x => x.id !== t.id); });
+  render(dev);
+}
+
+const ACTIONS = {
+  toggle(el) {
+    const t = find(el.dataset.id);
+    t.done = !t.done;
+    if (t.done) {
+      S.pending.add(t.id);
+      setTimeout(() => { S.pending.delete(t.id); render(); }, 1100);
+    } else S.pending.delete(t.id);
+  },
+  open(el) { S.open = S.open === el.dataset.id ? null : el.dataset.id; },
+  close() { S.open = null; },
+  'set-date'(el) { const t = find(el.dataset.id); t.date = el.dataset.val === 'later' ? null : el.dataset.val; if (S.backlog) S.open = null; toast(`Moved to ${label(t.date)}`); },
+  'set-time'(el) { find(el.dataset.id).time = el.dataset.val || null; },
+  'set-repeat'(el) { find(el.dataset.id).repeat = el.dataset.val; },
+  imp(el) { const t = find(el.dataset.id); t.important = !t.important; },
+  delete(el) {
+    const t = find(el.dataset.id), i = T.indexOf(t);
+    T.splice(i, 1); S.open = null;
+    toast('Task deleted', () => T.splice(i, 0, t));
+  },
+  'done-toggle'(el) { S.doneOpen[el.dataset.key] = !S.doneOpen[el.dataset.key]; },
+  'tri-today'(el) { const t = find(el.dataset.id); t.date = TODAY; t.slipped++; },
+  'tri-later'(el) { find(el.dataset.id).date = null; },
+  'tri-drop'(el) {
+    const t = find(el.dataset.id), i = T.indexOf(t);
+    T.splice(i, 1);
+    toast('Dropped', () => T.splice(i, 0, t));
+  },
+  'tri-all'() { earlier().forEach(t => { t.date = TODAY; t.slipped++; }); },
+  'rev-next'(el) { const t = find(el.dataset.id); t.date = addDays(WEEK[dowIdx(t.date)], 7); t.slipped++; },
+  'add-to'(el, dev) { S.capDest[dev] = el.dataset.key; render(dev); return 'skip'; },
+  'past-toggle'() { S.pastOpen = !S.pastOpen; },
+  'later-toggle'() { S.laterOpen = !S.laterOpen; },
+  backlog() { S.backlog = !S.backlog; S.open = null; S.filter = ''; delete S.capDest.desktop; },
+  picker(el, dev) { S.picker[dev] = !S.picker[dev]; render(dev); return 'skip'; },
+  'pick-dest'(el, dev) { S.capDest[dev] = el.dataset.val; S.picker[dev] = false; render(dev); return 'skip'; },
+  menu(el, dev) { S.menu = S.menu === dev ? null : dev; },
+  'menu-close'() { S.menu = null; },
+  review() { S.review = true; S.menu = null; },
+  'review-close'() { S.review = false; },
+  'review-bg'(el, dev, root, e) { if (e.target === el) S.review = false; else return 'skip'; },
+  'start-next'() { S.review = false; toast('Saved. Week 52 would open now (prototype)'); },
+  theme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; S.menu = null; },
+  'week-nav'() { toast('This prototype holds one week'); },
+  proto() { S.menu = null; toast('Unchanged from today’s app'); },
+  undo() { const u = S.toast && S.toast.undo; S.toast = null; if (u) u(); },
+};
+
+stage.addEventListener('click', e => {
+  // Clicking anywhere off the backlog or the dock puts the backlog away.
+  const away = S.backlog && !e.target.closest('.dock') && e.target.closest('[data-dev=desktop]');
+  if (away) S.backlog = false;
+  const el = e.target.closest('[data-act]');
+  if (!el) { if (away) render(); return; }
+  const root = el.closest('[data-dev]');
+  const dev = root.dataset.dev;
+  const r = ACTIONS[el.dataset.act]?.(el, dev, root, e);
+  if (r !== 'skip') render();
+});
+stage.addEventListener('submit', e => {
+  e.preventDefault();
+  addFromCapture(e.target.dataset.dev);
+});
+stage.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.cap) {
+    const dev = el.dataset.cap;
+    S.capText[dev] = el.value;
+    const p = parse(el.value, defaultDest(dev));
+    const chipEl = el.closest('form').querySelector('[data-chip]');
+    chipEl.querySelector('[data-chip-text]').textContent = destText(p);
+    chipEl.classList.toggle('parsed', p.explicit);
+    markTarget();
+    return;
+  }
+  if (el.dataset.filter !== undefined) { S.filter = el.value; applyFilter(); return; }
+  const f = el.dataset.field;
+  if (f === 'reflection') { S.reflection = el.value; return; }
+  if (f && el.dataset.id) {
+    const t = find(el.dataset.id);
+    if (f === 'time') t.time = el.value || null; else t[f] = el.value;
+  }
+});
+stage.addEventListener('change', e => { if (e.target.dataset.field && e.target.dataset.field !== 'reflection') render(); });
+stage.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { S.open = null; S.menu = null; S.review = false; S.backlog = false; S.capDest = {}; Object.keys(S.picker).forEach(k => (S.picker[k] = false)); render(); }
+  if (e.key === 'Enter' && e.target.classList.contains('d-title')) { S.open = null; render(); }
+});
+// Desktop drag and drop: any task onto a day, or onto the Backlog button.
+const dropKey = el => { const z = el.closest?.('[data-col],[data-drop]'); if (!z) return null; const k = z.dataset.col || z.dataset.drop; return isPast(k) ? null : [z, k]; };
+const clearDrop = () => stage.querySelectorAll('.is-target').forEach(z => z.classList.remove('is-target'));
+stage.addEventListener('dragstart', e => {
+  const row = e.target.closest?.('[data-task]');
+  if (!row) return;
+  S.drag = row.dataset.task;
+  e.dataTransfer.setData('text/plain', S.drag);
+  e.dataTransfer.effectAllowed = 'move';
+});
+stage.addEventListener('dragover', e => {
+  if (!S.drag) return;
+  // The backlog steps aside once the drag leaves it, so it never covers a day.
+  if (!e.target.closest?.('.backlog-pop')) e.target.closest?.('.app')?.classList.add('is-dragging');
+  const z = dropKey(e.target); clearDrop();
+  if (z) { e.preventDefault(); z[0].classList.add('is-target'); }
+});
+stage.addEventListener('drop', e => {
+  const z = S.drag && dropKey(e.target);
+  if (!z) return;
+  e.preventDefault();
+  const t = find(S.drag), from = t.date, to = z[1] === 'later' ? null : z[1];
+  S.drag = null; S.open = null;
+  if (from !== to) { t.date = to; toast(`Moved to ${label(to)}`, () => { t.date = from; }); }
+  render();
+});
+stage.addEventListener('dragend', () => { S.drag = null; stage.querySelectorAll('.is-dragging').forEach(a => a.classList.remove('is-dragging')); clearDrop(); });
+
+// While you add a task, the day it will land on lights up.
+function markTarget() {
+  clearDrop();
+  const inp = stage.querySelector('[data-cap="desktop"]');
+  if (!inp || (document.activeElement !== inp && !S.picker.desktop)) return;
+  const k = parse(S.capText.desktop || '', defaultDest('desktop')).date;
+  stage.querySelector(`[data-col="${k}"],[data-drop="${k}"]`)?.classList.add('is-target');
+}
+stage.addEventListener('focusin', markTarget);
+stage.addEventListener('focusout', () => setTimeout(markTarget, 0));
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'b') { ACTIONS.backlog(); render(); }
+  if (e.key === 'n') { e.preventDefault(); stage.querySelector('[data-cap="desktop"],[data-cap]').focus(); }
+});
+
+document.getElementById('deviceTabs').addEventListener('click', e => { const b = e.target.closest('[data-device]'); if (b) { S.device = b.dataset.device; render(); } });
+document.getElementById('themeTabs').addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (b) { S.theme = b.dataset.themeSet; render(); } });
+
+// Standalone (opened directly) gets its own backdrop; embedded inherits the host.
+if (window.top === window.self) document.body.classList.add('standalone');
+if (innerWidth < 600) S.device = 'phone';
+render();
+document.fonts && document.fonts.ready.then(fit);
+</script>
+</body>
+</html>

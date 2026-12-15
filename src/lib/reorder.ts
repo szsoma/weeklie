@@ -46,3 +46,20 @@ export function computeDropOrder(
 
   return computeOrderAtIndex(orders, draggingDown ? overIndex + 1 : overIndex)
 }
+
+/** Order value that places a task last in a day (or in the backlog). */
+export function getEndOrderForDate(
+  tasks: { date: string | null; order: number }[],
+  date: string | null,
+): number {
+  return tasks.reduce((max, task) => (task.date === date ? Math.max(max, task.order) : max), 0) + 1
+}
+
+/** Order value that places a task first in a day (or in the backlog). */
+export function getTopOrderForDate(
+  tasks: { date: string | null; order: number }[],
+  date: string | null,
+): number {
+  const orders = tasks.filter((task) => task.date === date).map((task) => task.order)
+  return orders.length === 0 ? 1 : Math.min(...orders) - 1
+}

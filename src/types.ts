@@ -4,7 +4,7 @@ export type Task = {
   date: string | null; // "2026-06-12", null = Backlog
   done: boolean;
   done_at: string | null;
-  color: string | null; // "red" | "orange" | "yellow" | "green" | "blue" | "purple"
+  color: string | null; // "red" means important; older colors are kept but not shown
   note: string | null;
   due_time: string | null;
   order: number;

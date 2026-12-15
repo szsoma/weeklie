@@ -1,0 +1,250 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { getWeekStart, isDateInWeek, parseDateKey } from '../dates'
+import { useTaskSeries } from '../hooks/useTaskSeries'
+import { useToday } from '../hooks/useToday'
+import { isAppleDevice, sendTaskToAppleReminders } from '../lib/apple-reminders'
+import { dayLabel } from '../lib/day-label'
+import { IMPORTANT_COLOR, isImportant } from '../lib/important'
+import { createEditGate, resolveTitleCommit } from '../lib/inline-edit'
+import { getEndOrderForDate } from '../lib/reorder'
+import { requestReminderPermission } from '../lib/reminders'
+import { useStore } from '../store'
+import type { Task } from '../types'
+import DayPicker from './DayPicker'
+import HabitRepeatPopover from './HabitRepeatPopover'
+
+const TIME_CHOICES = [
+  { time: null, label: 'None' },
+  { time: '09:00', label: '9:00' },
+  { time: '12:00', label: '12:00' },
+  { time: '17:00', label: '17:00' },
+]
+const NOTE_MAX_LENGTH = 300
+
+/** The task's title as an editable field. Enter saves, Escape restores. */
+export function TitleField({ task, className = '' }: { task: Task; className?: string }) {
+  const updateTask = useStore((s) => s.updateTask)
+  const deleteTask = useStore((s) => s.deleteTask)
+  const [draft, setDraft] = useState(task.title)
+  const [gate] = useState(createEditGate)
+  const ref = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    // On touch screens, focusing would cover the details with the keyboard.
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    ref.current?.focus()
+    ref.current?.setSelectionRange(task.title.length, task.title.length)
+    // Only when the details open, not when the title changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const save = () => {
+    if (!gate.close()) return
+    const commit = resolveTitleCommit(task.title, draft)
+    if (commit.kind === 'update') void updateTask(task.id, { title: commit.title })
+    if (commit.kind === 'delete') {
+      if (window.confirm('Delete this task?')) void deleteTask(task.id)
+      else setDraft(task.title)
+    }
+  }
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={draft}
+      aria-label="Task title"
+      name="task-title"
+      autoComplete="off"
+      onFocus={() => gate.open()}
+      onChange={(event) => {
+        gate.open()
+        setDraft(event.target.value.replace(/\n/g, ' '))
+      }}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+          event.preventDefault()
+          save()
+        }
+        if (event.key === 'Escape') {
+          gate.close()
+          setDraft(task.title)
+        }
+      }}
+      className={`field-sizing-content w-full min-w-0 resize-none bg-transparent outline-none ${className}`}
+    />
+  )
+}
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="grid gap-1.5">
+      <div className="section-label">{label}</div>
+      {children}
+    </div>
+  )
+}
+
+type Props = {
+  task: Task
+  /** Open inside a list, where changing the day moves the task out of view. */
+  inline: boolean
+}
+
+/** Everything about a task except its title. Changes save immediately. */
+export default function TaskDetails({ task, inline }: Props) {
+  const updateTask = useStore((s) => s.updateTask)
+  const deleteTask = useStore((s) => s.deleteTask)
+  const moveTask = useStore((s) => s.moveTask)
+  const setOpenTask = useStore((s) => s.setOpenTask)
+  const showToast = useStore((s) => s.showToast)
+  const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
+  const weekStart = useStore((s) => s.currentWeekStart)
+  const series = useTaskSeries(task.id)
+  const todayKey = useToday()
+  const [note, setNote] = useState(task.note ?? '')
+  const [noteGate] = useState(createEditGate)
+  const [remindersBlocked, setRemindersBlocked] = useState(
+    () => !('Notification' in window) || Notification.permission === 'denied',
+  )
+
+  const important = isImportant(task)
+  const isLaterOccurrence = series !== undefined && series.task_id !== task.id
+  const baseDate = task.date ? parseDateKey(task.date) : getWeekStart(new Date())
+  const customTime = TIME_CHOICES.some((choice) => choice.time === task.due_time) ? '' : task.due_time ?? ''
+
+  const saveNote = () => {
+    if (!noteGate.close()) return
+    const trimmed = note.trim().slice(0, NOTE_MAX_LENGTH)
+    if (trimmed !== (task.note ?? '')) void updateTask(task.id, { note: trimmed || null })
+  }
+
+  const pickDay = async (date: string | null) => {
+    if (date === task.date) return
+    const { date: previousDate, order: previousOrder } = task
+    const staysBeside = !inline && date !== null && isDateInWeek(date, weekStart)
+    if (!staysBeside) setOpenTask(null)
+    await moveTask(task.id, date, getEndOrderForDate(useStore.getState().tasks, date))
+    const moved = useStore.getState().tasks.find((item) => item.id === task.id)?.date === date
+    if (!moved) showToast("Couldn't move the task. Try again.")
+    else if (!staysBeside) {
+      showToast(`Moved to ${dayLabel(date, todayKey)}`, {
+        label: 'Undo',
+        run: () => { void moveTask(task.id, previousDate, previousOrder) },
+      })
+    }
+  }
+
+  const pickTime = async (time: string | null) => {
+    if (time) setRemindersBlocked(await requestReminderPermission() === 'denied')
+    void updateTask(task.id, { due_time: time })
+  }
+
+  const sendToAppleReminders = async () => {
+    // Called straight from the click so the share sheet keeps its user gesture.
+    if (await sendTaskToAppleReminders(task) === 'needs-setup') openAppleRemindersSetup()
+  }
+
+  return (
+    <div className="grid gap-4">
+      <textarea
+        rows={2}
+        value={note}
+        maxLength={NOTE_MAX_LENGTH}
+        placeholder="Add a note"
+        aria-label="Task note"
+        name="task-note"
+        onFocus={() => noteGate.open()}
+        onChange={(event) => {
+          noteGate.open()
+          setNote(event.target.value)
+        }}
+        onBlur={saveNote}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          noteGate.close()
+          setNote(task.note ?? '')
+        }}
+        className="field field-sizing-content min-h-16 resize-none leading-snug"
+      />
+
+      <Section label="Day">
+        <DayPicker value={task.date} onPick={(date) => { void pickDay(date) }} />
+      </Section>
+
+      <Section label="Time and reminder">
+        <div className="flex flex-wrap gap-1.5">
+          {TIME_CHOICES.map(({ time, label }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={task.due_time === time}
+              onClick={() => { void pickTime(time) }}
+              className="chip tabular-nums"
+            >
+              {label}
+            </button>
+          ))}
+          <input
+            type="time"
+            value={customTime}
+            aria-label="Another time"
+            onChange={(event) => { void pickTime(event.target.value || null) }}
+            className="chip tabular-nums"
+          />
+        </div>
+        {task.due_time && remindersBlocked && (
+          <p className="text-[13px] text-muted">
+            Notifications are blocked. Turn them on in your browser settings to get reminders.
+          </p>
+        )}
+        {task.due_time && task.date === null && (
+          <p className="text-[13px] text-muted">The reminder starts once the task has a day.</p>
+        )}
+      </Section>
+
+      <Section label="Repeat">
+        <HabitRepeatPopover
+          taskId={series?.task_id ?? task.id}
+          baseDate={baseDate}
+          periodStart={getWeekStart(baseDate)}
+          lastOccurrence={isLaterOccurrence ? task.date : null}
+        />
+      </Section>
+
+      <div className="-mx-2 flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          aria-pressed={important}
+          onClick={() => { void updateTask(task.id, { color: important ? null : IMPORTANT_COLOR }) }}
+          className={`inline-flex h-11 items-center gap-2 rounded-xl px-2.5 text-[14px] font-medium transition-colors hover:bg-ink/[0.06] lg:h-9 ${important ? 'text-warn' : 'text-muted'}`}
+        >
+          <span className={`size-2.5 rounded-full ${important ? 'bg-warn' : 'ring-2 ring-faint ring-inset'}`} />
+          Important
+        </button>
+        {isAppleDevice(navigator.userAgent) && (
+          <button
+            type="button"
+            aria-label="Add to Apple Reminders"
+            onClick={() => { void sendToAppleReminders() }}
+            className="h-11 rounded-xl px-2.5 text-[14px] font-medium text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink lg:h-9"
+          >
+            Apple Reminders
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setOpenTask(null)
+            void deleteTask(task.id)
+          }}
+          className="h-11 rounded-xl px-2.5 text-[14px] font-medium text-muted transition-colors hover:bg-ink/[0.06] hover:text-warn lg:h-9"
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+  )
+}

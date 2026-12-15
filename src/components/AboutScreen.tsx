@@ -16,7 +16,7 @@ export default function AboutScreen({ onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -28,11 +28,8 @@ export default function AboutScreen({ onClose }: Props) {
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="tracking-tight">
-            <img
-              src="/weekly-logo.svg"
-              alt="Weekly"
-              className="h-[24px] w-auto"
-            />
+            <img src="/weekly-logo-light.svg" alt="Weekly" className="logo-on-light-theme h-6 w-auto" />
+            <img src="/weekly-logo.svg" alt="Weekly" className="logo-on-dark-theme h-6 w-auto" />
           </h2>
           <button
             type="button"
@@ -44,10 +41,9 @@ export default function AboutScreen({ onClose }: Props) {
           </button>
         </div>
         <p className="text-sm leading-relaxed text-muted">
-          Weekly is a minimalist weekly task planner. Plan your week across
-          Monday–Sunday columns plus a backlog, drag to reorder, roll over
-          unfinished tasks, and reflect with a weekly review — wrapped in a
-          warm, paper-quiet interface.
+          Weekly is a calm planner for one week at a time. Type a task in plain
+          words, drag it to the day that suits, decide what happens to anything
+          unfinished, and wrap up the week when it ends.
         </p>
       </div>
     </div>

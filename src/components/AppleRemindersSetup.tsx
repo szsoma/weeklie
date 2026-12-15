@@ -11,7 +11,7 @@ import {
 } from "../lib/apple-reminders";
 
 const SECTION_TITLE_CLASS =
-  "font-mono text-[11px] uppercase tracking-[0.08em] text-faint mb-3";
+  "mb-3 text-[13px] font-semibold text-muted";
 const BODY_CLASS = "text-[13px] leading-relaxed text-muted";
 const KEY_CLASS = "font-mono text-[12px] text-ink";
 
@@ -79,7 +79,7 @@ function SetupDialog({ close }: { close: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40"
       onClick={close}
       role="dialog"
       aria-modal="true"
@@ -102,7 +102,7 @@ function SetupDialog({ close }: { close: () => void }) {
         </div>
 
         <p className={BODY_CLASS}>
-          Use <b className="font-medium text-ink">Add to Apple Reminders</b> in a task's ⋮ menu to turn it
+          Open a task and choose <b className="font-medium text-ink">Apple Reminders</b> to turn it
           into a reminder on your iPhone, iPad or Mac.
         </p>
 
@@ -140,7 +140,7 @@ function SetupDialog({ close }: { close: () => void }) {
           <button
             type="button"
             onClick={sendTest}
-            className="mt-3 h-9 w-full rounded-md border border-rule-strong font-mono text-[12px] uppercase text-ink hover:bg-ink/[0.06] transition"
+            className="mt-3 h-9 w-full rounded-md border border-rule-strong text-[14px] font-medium text-ink hover:bg-ink/[0.06] transition"
           >
             Send a test reminder
           </button>
