@@ -67,7 +67,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Print week",
-        desc: "Print the week you are viewing from the menu: an A4 landscape table with a checkbox for every task.",
+        desc: "Print the week you are viewing from the menu: an A4 landscape table with a checkbox for every task. Needs an account.",
       },
     ],
   },

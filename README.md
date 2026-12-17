@@ -24,7 +24,7 @@ A calm planner for one week at a time. Type a task in plain words, drag it to th
 
 **Keyboard**: `N` or `Cmd/Ctrl + K` adds a task, `B` opens the backlog, `/` searches it, `T` goes to today, `?` lists the rest.
 
-Try it without an account at `/demo`. Demo data stays in your browser.
+Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, and data that stays in their browser.
 
 ## Stack
 
@@ -32,7 +32,7 @@ Try it without an account at `/demo`. Demo data stays in your browser.
 - **Tailwind CSS v4** (color tokens in `src/index.css`, light and dark)
 - **Zustand** for state
 - **@dnd-kit** for drag-and-drop reordering
-- **Supabase** for the existing owner account and planner data
+- **Supabase** for accounts (email and password) and planner data
 - **vite-plugin-pwa** (`injectManifest`) for installable PWA support and a custom service worker that bridges notification taps
 - Web Audio API for subtle interaction chimes; Notifications API for due-time reminders
 
@@ -44,7 +44,7 @@ npm install
 npm run dev
 ```
 
-Set the Supabase URL, publishable key, and `VITE_OWNER_EMAIL` in `.env` before starting the app. Use the email of the existing Supabase account that owns the planner data. Open the printed local URL and enter that account's PIN code to unlock the device — the PIN is the account's password, a memorable 6+ digit numeric code. The email is included in the frontend build; keep the PIN out of `.env` and enter it only in the unlock screen. Each device remembers its own Supabase session. Use **Forget this device** to clear only that device's session.
+Set the Supabase URL and publishable key in `.env`. Without them the demo still works, but sign-in does not.
 
 ## Scripts
 
@@ -85,9 +85,27 @@ src/
 
 Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediately afterward to remove Supabase's default anonymous execute grants on those functions.
 
+**Also required before deploying accounts:** apply `supabase/migrations/20261217000000_delete_my_account.sql`. It adds the function behind **Delete account**; without it, deleting an account fails.
+
+## Launching accounts
+
+1. Compare the live database's policies with `supabase/schema.sql`.
+2. Connect an SMTP provider in Supabase. The built-in sender allows 2 emails an
+   hour and only delivers to the project's team.
+3. In Supabase, add `/login` to the allowed redirect URLs, require email
+   confirmation and set the minimum password length to 8.
+4. Apply the migration, then deploy the frontend with public sign-up still off.
+5. The owner replaces the old unlock code with a strong password through Forgot
+   password.
+6. Enable public sign-up and run the manual checks.
+
+Sign-up must not open before step 5 is done. Moving to Supabase Pro is
+recommended before real users rely on Weekly, because Free has no automatic
+backups.
+
 ## Notes
 
-- Planner data loads only for the configured existing Supabase account. Public read-only week links remain available without unlocking.
+- Row-level security gives each account access to its own rows only.
 - Recurring instances are generated on app load and when navigating into a week whose next occurrence is missing.
 - Reminders fire reliably while the app (or installed PWA) is open; background delivery depends on the platform keeping the service worker active.
 - The input bar understands English day and time words only.
