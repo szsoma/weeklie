@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { pinToPassword, validateNewPin } from "../lib/pin";
-import { ownerEmail, supabase } from "../lib/supabase";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { loginUrl } from "../lib/app-mode";
+import { MIN_PASSWORD_LENGTH, validateNewPassword } from "../lib/password";
+import { supabase } from "../lib/supabase";
 
 const inputClass =
   "w-full bg-transparent border-b border-rule-strong outline-none py-2.5 text-[17px] placeholder:text-faint focus-visible:outline-none focus-visible:bg-ink/[0.03] transition-colors";
@@ -13,8 +15,8 @@ const linkClass =
 const RESEND_COOLDOWN_SECONDS = 60;
 
 type Props =
-  | { mode?: "unlock"; initialError?: string | null }
-  | { mode: "set-pin"; onPinSet: () => void };
+  | { mode?: "sign-in"; initialError?: string | null }
+  | { mode: "new-password"; onPasswordSet: () => void };
 
 export default function AuthScreen(props: Props) {
   return (
@@ -39,22 +41,15 @@ export default function AuthScreen(props: Props) {
           <img src="/weekly-logo-light.svg" alt="Weekly" className="h-8 w-auto" />
         </h1>
 
-        {!ownerEmail ? (
-          <p role="alert" className="text-sm text-red-700">
-            Set VITE_OWNER_EMAIL to the existing Supabase account email.
-          </p>
-        ) : props.mode === "set-pin" ? (
-          <SetPinForm onPinSet={props.onPinSet} />
+        {props.mode === "new-password" ? (
+          <NewPasswordForm onPasswordSet={props.onPasswordSet} />
         ) : (
-          <UnlockForm initialError={props.initialError ?? null} />
+          <AccountForm initialError={props.initialError ?? null} />
         )}
 
-        {props.mode !== "set-pin" && (
+        {props.mode !== "new-password" && (
           <div className="mt-6 border-t border-rule pt-5 text-center">
-            <p className="mb-3 text-sm text-muted">New here? Try Weekly without an account.</p>
-            <a href="/demo" className={`block ${buttonClass} border border-rule-strong !bg-transparent !text-ink`}>
-              Try the demo
-            </a>
+            <a href="/" className={linkClass}>Try the demo without an account</a>
           </div>
         )}
       </div>
@@ -62,7 +57,22 @@ export default function AuthScreen(props: Props) {
   );
 }
 
-function UnlockForm({ initialError }: { initialError: string | null }) {
+type View = "sign-in" | "sign-up" | "forgot";
+
+const COPY: Record<View, { intro: string; submit: string }> = {
+  "sign-in": { intro: "Sign in to your planner.", submit: "Sign in" },
+  "sign-up": { intro: "Create an account to keep your own planner.", submit: "Create account" },
+  forgot: { intro: "We will email you a link to set a new password.", submit: "Send link" },
+};
+
+const CONNECTION_ERROR = "Could not connect. Please try again.";
+
+const describeError = (error: { message: string }) =>
+  isAuthRetryableFetchError(error) ? CONNECTION_ERROR : error.message;
+
+function AccountForm({ initialError }: { initialError: string | null }) {
+  const [view, setView] = useState<View>("sign-in");
+  const [emailInput, setEmailInput] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,186 +85,176 @@ function UnlockForm({ initialError }: { initialError: string | null }) {
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  const unlock = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!password || busy) return;
-
+  const show = (next: View) => {
+    setView(next);
+    setPassword("");
     setError(null);
     setNotice(null);
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: ownerEmail,
-        password: pinToPassword(password),
+  };
+
+  const signIn = async (email: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) return;
+    setPassword("");
+    if (error.code === "invalid_credentials") {
+      setError("Wrong email or password.");
+    } else if (error.code === "email_not_confirmed") {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: loginUrl() },
       });
-      if (error) {
-        setError(
-          /invalid login credentials/i.test(error.message)
-            ? "Incorrect PIN code."
-            : error.message,
-        );
-      }
-    } catch {
-      setError("Could not connect. Please try again.");
-    } finally {
+      if (resendError) setError("Confirm your email first. Use the link we sent you.");
+      else setNotice("Confirm your email first. We sent you a new link.");
+    } else {
+      setError(describeError(error));
+    }
+  };
+
+  const signUp = async (email: string) => {
+    const invalid = validateNewPassword(password);
+    if (invalid) return setError(invalid);
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: loginUrl() } });
+    if (error) {
+      setError(error.code === "signup_disabled" ? "New accounts are not open yet." : describeError(error));
+    } else if (!data.session) {
       setPassword("");
-      setBusy(false);
+      setNotice("Check your email to confirm your account.");
     }
   };
 
-  const sendResetLink = async () => {
-    if (busy || cooldown > 0) return;
+  const sendReset = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: loginUrl() });
+    if (error && isAuthRetryableFetchError(error)) return setError(CONNECTION_ERROR);
+    // Other errors can differ for known emails, so they are only logged.
+    if (error) console.error("Password reset failed", error);
+    setNotice("If there is an account for this email, we sent it a link to set a new password.");
+    setCooldown(RESEND_COOLDOWN_SECONDS);
+  };
 
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const email = emailInput.trim();
     setError(null);
     setNotice(null);
     setBusy(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(ownerEmail, {
-        redirectTo: window.location.origin,
-      });
-      if (error) {
-        setError(error.message);
-      } else {
-        setNotice("Check your email for a link to set a new PIN.");
-        setCooldown(RESEND_COOLDOWN_SECONDS);
-      }
+      await { "sign-in": signIn, "sign-up": signUp, forgot: sendReset }[view](email);
     } catch {
-      setError("Could not connect. Please try again.");
+      setError(CONNECTION_ERROR);
     } finally {
       setBusy(false);
     }
   };
+
+  const waiting = view === "forgot" && cooldown > 0;
 
   return (
     <>
-      <p className="text-sm text-muted mb-6">
-        Enter your PIN code to unlock this device.
-      </p>
+      <p className="text-sm text-muted mb-6">{COPY[view].intro}</p>
 
-      <form onSubmit={unlock} className="space-y-4" aria-busy={busy}>
+      <form onSubmit={submit} className="space-y-4" aria-busy={busy}>
         <input
-          type="password"
+          type="email"
           required
           autoFocus
-          inputMode="numeric"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="PIN code"
-          name="password"
-          autoComplete="current-password"
-          aria-label="PIN code"
+          value={emailInput}
+          onChange={(event) => setEmailInput(event.target.value)}
+          placeholder="Email"
+          name="email"
+          autoComplete="email"
+          aria-label="Email"
           className={inputClass}
         />
-        <button type="submit" disabled={busy} className={buttonClass}>
-          Unlock
+        {view !== "forgot" && (
+          <input
+            type="password"
+            required
+            minLength={view === "sign-up" ? MIN_PASSWORD_LENGTH : undefined}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder={view === "sign-up" ? `Password, ${MIN_PASSWORD_LENGTH}+ characters` : "Password"}
+            name="password"
+            autoComplete={view === "sign-up" ? "new-password" : "current-password"}
+            aria-label="Password"
+            className={inputClass}
+          />
+        )}
+        <button type="submit" disabled={busy || waiting} className={buttonClass}>
+          {waiting ? `Resend in ${cooldown}s` : COPY[view].submit}
         </button>
       </form>
 
-      <div className="mt-4 text-center">
-        <button
-          type="button"
-          onClick={sendResetLink}
-          disabled={busy || cooldown > 0}
-          className={linkClass}
-        >
-          {cooldown > 0 ? `Forgot PIN? Resend in ${cooldown}s` : "Forgot PIN?"}
-        </button>
-      </div>
+      <Feedback notice={notice} error={error} />
 
-      {notice && (
-        <p role="status" className="mt-4 text-sm text-muted">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2">
+        {view !== "sign-in" && (
+          <button type="button" disabled={busy} onClick={() => show("sign-in")} className={linkClass}>Sign in</button>
+        )}
+        {view !== "sign-up" && (
+          <button type="button" disabled={busy} onClick={() => show("sign-up")} className={linkClass}>Create account</button>
+        )}
+        {view !== "forgot" && (
+          <button type="button" disabled={busy} onClick={() => show("forgot")} className={linkClass}>Forgot password?</button>
+        )}
+      </div>
     </>
   );
 }
 
-function SetPinForm({ onPinSet }: { onPinSet: () => void }) {
-  const [pin, setPin] = useState("");
-  const [confirmation, setConfirmation] = useState("");
+function NewPasswordForm({ onPasswordSet }: { onPasswordSet: () => void }) {
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
-
-    const invalid = validateNewPin(pin, confirmation);
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-
+    const invalid = validateNewPassword(password);
+    if (invalid) return setError(invalid);
     setError(null);
     setBusy(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: pinToPassword(pin),
-      });
-      if (error) {
-        setError(error.message);
-      } else {
-        onPinSet();
-      }
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) setError(describeError(error));
+      else onPasswordSet();
     } catch {
-      setError("Could not connect. Please try again.");
+      setError(CONNECTION_ERROR);
     } finally {
       setBusy(false);
     }
   };
 
-  const digitsOnly = (value: string) => value.replace(/\D/g, "").slice(0, 4);
-
   return (
     <>
-      <p className="text-sm text-muted mb-6">Choose a new 4-digit PIN.</p>
-
+      <p className="text-sm text-muted mb-6">Choose a new password.</p>
       <form onSubmit={save} className="space-y-4" aria-busy={busy}>
         <input
           type="password"
           required
           autoFocus
-          inputMode="numeric"
-          pattern="[0-9]{4}"
-          maxLength={4}
-          value={pin}
-          onChange={(event) => setPin(digitsOnly(event.target.value))}
-          placeholder="New PIN"
+          minLength={MIN_PASSWORD_LENGTH}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          placeholder={`New password, ${MIN_PASSWORD_LENGTH}+ characters`}
           name="new-password"
           autoComplete="new-password"
-          aria-label="New PIN"
+          aria-label="New password"
           className={inputClass}
         />
-        <input
-          type="password"
-          required
-          inputMode="numeric"
-          pattern="[0-9]{4}"
-          maxLength={4}
-          value={confirmation}
-          onChange={(event) => setConfirmation(digitsOnly(event.target.value))}
-          placeholder="Repeat new PIN"
-          name="confirm-password"
-          autoComplete="new-password"
-          aria-label="Repeat new PIN"
-          className={inputClass}
-        />
-        <button type="submit" disabled={busy} className={buttonClass}>
-          Save PIN
-        </button>
+        <button type="submit" disabled={busy} className={buttonClass}>Save password</button>
       </form>
+      <Feedback notice={null} error={error} />
+    </>
+  );
+}
 
-      {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+function Feedback({ notice, error }: { notice: string | null; error: string | null }) {
+  return (
+    <>
+      {notice && <p role="status" className="mt-4 text-sm text-muted">{notice}</p>}
+      {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     </>
   );
 }

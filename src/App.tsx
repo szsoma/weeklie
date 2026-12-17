@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
-import type { Session } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import AboutScreen from './components/AboutScreen'
 import AuthScreen from './components/AuthScreen'
 import FeaturesScreen from './components/FeaturesScreen'
@@ -22,8 +22,7 @@ import { getTaskIdToComplete } from './lib/notifications'
 import { loadHabitBase, loadHabitWeek } from './lib/habit-startup'
 import { startReminderScheduler } from './lib/reminders'
 import { startWeeklyHabitScheduler } from './lib/scheduler'
-import { isOwnerSession } from './lib/owner-access'
-import { initialAuthRedirect, isDemoMode, ownerEmail, supabase } from './lib/supabase'
+import { initialAuthRedirect, isDemoMode, supabase } from './lib/supabase'
 import { useStore } from './store'
 
 function TaskDragOverlay() {
@@ -49,6 +48,7 @@ export default function App() {
   // Applies the saved theme on load, so it lives here and not in the menu.
   const { theme, setTheme } = useTheme()
   const toast = useStore(s => s.toast)
+  const showToast = useStore(s => s.showToast)
   const dismissToast = useStore(s => s.dismissToast)
   const loadTasks = useStore(s => s.loadTasks)
   const loadEvents = useStore(s => s.loadEvents)
@@ -66,11 +66,12 @@ export default function App() {
 
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [settingNewPin, setSettingNewPin] = useState(initialAuthRedirect?.kind === 'recovery')
+  const [connectionFailed, setConnectionFailed] = useState(false)
+  const loadedUserId = useRef<string | null>(null)
+  const [settingNewPassword, setSettingNewPassword] = useState(initialAuthRedirect?.kind === 'recovery')
   const [showAbout, setShowAbout] = useState(false)
   const [showFeatures, setShowFeatures] = useState(false)
-  const ownerSession = isOwnerSession(session, ownerEmail) ? session : null
-  const ownerId = ownerSession?.user.id ?? null
+  const userId = session?.user.id ?? null
   const [habitBaseReadyFor, setHabitBaseReadyFor] = useState<string | null>(null)
 
   useGlobalShortcuts(isBoard)
@@ -88,52 +89,62 @@ export default function App() {
   }, [todayKey, setCurrentWeekStart])
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      if (!isOwnerSession(data.session, ownerEmail)) {
+    const applySession = (next: Session | null) => {
+      // Another tab signed in to a different account: start clean.
+      if (next && loadedUserId.current && next.user.id !== loadedUserId.current) {
+        window.location.reload()
+        return
+      }
+      loadedUserId.current = next?.user.id ?? null
+      setSession(next)
+      if (!next) {
         clearSessionData()
         setHabitBaseReadyFor(null)
       }
       setAuthReady(true)
-    })
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === 'PASSWORD_RECOVERY') setSettingNewPin(true)
-      setSession(s)
-      if (!isOwnerSession(s, ownerEmail)) {
-        clearSessionData()
-        setHabitBaseReadyFor(null)
-      }
-      setAuthReady(true)
+    }
+    supabase.auth.getSession().then(({ data, error }) => {
+      // Offline with an expired token. The session is still stored.
+      if (isAuthRetryableFetchError(error)) setConnectionFailed(true)
+      else applySession(data.session)
+    }).catch(() => setConnectionFailed(true))
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      // Also null when the network is down, so getSession above decides.
+      if (event === 'INITIAL_SESSION') return
+      if (event === 'PASSWORD_RECOVERY') setSettingNewPassword(true)
+      applySession(next)
     })
     return () => sub.subscription.unsubscribe()
   }, [clearSessionData])
 
+  // Keeps the address in step. Also drops a used email link from the URL.
   useEffect(() => {
-    if (!authReady || !session || isOwnerSession(session, ownerEmail)) return
-    void supabase.auth.signOut({ scope: 'local' }).then(({ error }) => {
-      if (error) console.error('Failed to clear another account from this device', error)
-    })
-  }, [authReady, session])
+    if (isDemoMode || !authReady) return
+    const path = session && !settingNewPassword ? '/' : '/login'
+    if (window.location.pathname !== path || window.location.hash) {
+      window.history.replaceState(null, '', path)
+    }
+  }, [authReady, session, settingNewPassword])
 
   useEffect(() => {
-    if (!ownerId) return
+    if (!userId) return
     let cancelled = false
     void loadHabitBase({ loadTasks, loadTemplates: loadHabitTemplates }).then((ready) => {
-      if (!cancelled && ready) setHabitBaseReadyFor(ownerId)
+      if (!cancelled && ready) setHabitBaseReadyFor(userId)
     })
     void loadHabitTaskIds()
     void loadEvents()
     void loadReviews()
     return () => { cancelled = true }
-  }, [ownerId, loadTasks, loadEvents, loadReviews, loadHabitTaskIds, loadHabitTemplates])
+  }, [userId, loadTasks, loadEvents, loadReviews, loadHabitTaskIds, loadHabitTemplates])
 
   useEffect(() => {
-    if (!ownerSession || isLoading) return
+    if (!session || isLoading) return
     return startReminderScheduler(() => useStore.getState().tasks)
-  }, [ownerSession, isLoading, tasks])
+  }, [session, isLoading, tasks])
 
   useEffect(() => {
-    if (!ownerId || habitBaseReadyFor !== ownerId) return
+    if (!userId || habitBaseReadyFor !== userId) return
     let cancelled = false
     void loadHabitWeek(currentWeekStart, {
       loadInstances: async (weekStart) => {
@@ -143,15 +154,15 @@ export default function App() {
       generate: generateHabitInstancesForWeek,
     }).catch((error) => console.error('Habit initialization failed', error))
     return () => { cancelled = true }
-  }, [ownerId, habitBaseReadyFor, currentWeekStart, loadHabitInstancesForWeek, generateHabitInstancesForWeek])
+  }, [userId, habitBaseReadyFor, currentWeekStart, loadHabitInstancesForWeek, generateHabitInstancesForWeek])
 
   useEffect(() => {
-    if (!ownerSession) return
+    if (!session) return
     return startWeeklyHabitScheduler((weekStart) => {
       void generateHabitInstancesForWeek(weekStart)
         .catch((error) => console.error('Weekly habit generation failed', error))
     })
-  }, [ownerSession, generateHabitInstancesForWeek])
+  }, [session, generateHabitInstancesForWeek])
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
@@ -165,11 +176,23 @@ export default function App() {
     return () => navigator.serviceWorker.removeEventListener('message', handleMessage)
   }, [toggleDone])
 
-  const handleForgetDevice = async () => {
+  const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) {
-      console.error('Failed to forget this device', error)
+      console.error('Sign out failed', error)
+      showToast("Couldn't sign out. Try again.")
+    } else if (!isDemoMode) {
+      window.location.assign('/')
     }
+  }
+
+  if (connectionFailed && !authReady) {
+    return (
+      <div role="alert" className="grid h-[100dvh] place-content-center justify-items-center gap-4 text-muted">
+        Could not connect.
+        <button type="button" onClick={() => window.location.reload()} className="secondary-btn">Retry</button>
+      </div>
+    )
   }
 
   if (!authReady) {
@@ -180,16 +203,12 @@ export default function App() {
     )
   }
 
-  if (!ownerEmail) {
-    return <div role="alert" className="min-h-[100dvh] grid place-items-center px-6 text-center text-muted">Set VITE_OWNER_EMAIL to the existing Supabase account email.</div>
-  }
-
-  if (!ownerSession) {
+  if (!session) {
     return <AuthScreen initialError={initialAuthRedirect?.kind === 'error' ? initialAuthRedirect.message : null} />
   }
 
-  if (settingNewPin) {
-    return <AuthScreen mode="set-pin" onPinSet={() => setSettingNewPin(false)} />
+  if (settingNewPassword) {
+    return <AuthScreen mode="new-password" onPasswordSet={() => setSettingNewPassword(false)} />
   }
 
   return (
@@ -203,7 +222,7 @@ export default function App() {
               board={isBoard}
               onShowAbout={() => setShowAbout(true)}
               onShowFeatures={() => setShowFeatures(true)}
-              onForgetDevice={handleForgetDevice}
+              onSignOut={handleSignOut}
               theme={theme}
               onThemeChange={setTheme}
             />

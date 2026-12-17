@@ -18,12 +18,12 @@ type Props = {
   onThemeChange: (mode: ThemeMode) => void
   onShowAbout: () => void
   onShowFeatures: () => void
-  onForgetDevice: () => void
+  onSignOut: () => void
   /** Called after any item that should close the surrounding menu. */
   onDone: () => void
 }
 
-export default function AppMenu({ theme, onThemeChange, onShowAbout, onShowFeatures, onForgetDevice, onDone }: Props) {
+export default function AppMenu({ theme, onThemeChange, onShowAbout, onShowFeatures, onSignOut, onDone }: Props) {
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
@@ -69,8 +69,8 @@ export default function AppMenu({ theme, onThemeChange, onShowAbout, onShowFeatu
         </div>
       </div>
       <div className="mx-3 my-1.5 h-px bg-rule" />
-      <button type="button" onClick={run(onForgetDevice)} className={ITEM_CLASS}>
-        {isDemoMode ? <>Reset demo data</> : <>Forget this device</>}
+      <button type="button" onClick={run(onSignOut)} className={ITEM_CLASS}>
+        {isDemoMode ? 'Reset demo data' : 'Sign out'}
       </button>
     </>
   )

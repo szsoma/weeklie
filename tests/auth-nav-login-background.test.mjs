@@ -12,17 +12,15 @@ const authScreenSource = readFileSync(
   "utf8",
 );
 
-test("App lets this device forget its Supabase session", () => {
-  assert.match(appSource, /const handleForgetDevice = async \(\) => \{/);
+test("Signing out ends this device's session and returns to the demo", () => {
   assert.match(appSource, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
-  assert.match(appSource, /onForgetDevice=\{handleForgetDevice\}/);
-  assert.doesNotMatch(appSource, /onLogout|isAuthenticated=/);
+  assert.match(appSource, /onSignOut=\{handleSignOut\}/);
+  assert.match(appSource, /window\.location\.assign\('\/'\)/);
 });
 
-test("The menu offers a local device forget action without account links", () => {
-  assert.match(appMenuSource, /run\(onForgetDevice\)/);
-  assert.match(appMenuSource, />\s*Forget this device\s*</);
-  assert.doesNotMatch(appMenuSource, /href="#login"|href="#signup"|>\s*Logout\s*</);
+test("The menu offers sign out, or a reset in the demo", () => {
+  assert.match(appMenuSource, /run\(onSignOut\)/);
+  assert.match(appMenuSource, /isDemoMode \? 'Reset demo data' : 'Sign out'/);
 });
 
 test("AuthScreen uses the supplied full-screen image and blurred white panel", () => {

@@ -15,7 +15,7 @@ type Props = {
   board: boolean
   onShowAbout: () => void
   onShowFeatures: () => void
-  onForgetDevice: () => void
+  onSignOut: () => void
   theme: ThemeMode
   onThemeChange: (mode: ThemeMode) => void
 }
