@@ -416,3 +416,23 @@ grant execute on function public.remove_habit_template_for_task(text, text) to a
 -- Supabase default privileges grant anon EXECUTE directly on new functions.
 revoke execute on function public.create_habit_occurrence(text, text, text, text, text, text) from anon;
 revoke execute on function public.remove_habit_template_for_task(text, text) from anon;
+
+-- Lets a signed-in user delete their own account. Every table's user_id
+-- references auth.users with on delete cascade, so their data goes with it.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not signed in' using errcode = '28000';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public;
+revoke execute on function public.delete_my_account() from anon;
+grant execute on function public.delete_my_account() to authenticated;
