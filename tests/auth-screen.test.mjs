@@ -7,26 +7,18 @@ const read = (path) => readFileSync(url(path), 'utf8')
 const screen = read('components/AuthScreen.tsx')
 const app = read('App.tsx')
 
-test('sign in, create account and forgot password use Supabase email auth', () => {
-  assert.match(screen, /signInWithPassword\(\{ email, password \}\)/)
-  assert.match(screen, /signUp\(\{ email, password, options: \{ emailRedirectTo: loginUrl\(\) \} \}\)/)
-  assert.match(screen, /resetPasswordForEmail\(email, \{ redirectTo: loginUrl\(\) \}\)/)
-  assert.match(screen, /validateNewPassword\(password\)/)
+test('Google is the only way in, and it returns to the login page', () => {
+  assert.match(screen, /signInWithOAuth\(\{\s*provider: "google"/)
+  assert.match(screen, /redirectTo: loginUrl\(\)/)
+  assert.doesNotMatch(screen, /type="password"|signInWithPassword|signUp\(/)
 })
 
-test('password managers can tell the fields apart', () => {
-  for (const value of ['email', 'current-password', 'new-password']) {
-    assert.ok(screen.includes(`"${value}"`), value)
-  }
+test('a shared device can pick another Google account', () => {
+  assert.match(screen, /prompt: "select_account"/)
 })
 
-test('forgot password does not reveal whether an account exists', () => {
-  assert.match(screen, /If there is an account for this email/)
-})
-
-test('a recovery link asks for a new password before opening the planner', () => {
-  assert.match(app, /event === 'PASSWORD_RECOVERY'/)
-  assert.match(app, /<AuthScreen mode="new-password"/)
+test('the button works again after going back from Google', () => {
+  assert.match(screen, /addEventListener\("pageshow"/)
 })
 
 test('a failed connection is not treated as signed out', () => {

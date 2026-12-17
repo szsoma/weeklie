@@ -32,7 +32,7 @@ Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, and data th
 - **Tailwind CSS v4** (color tokens in `src/index.css`, light and dark)
 - **Zustand** for state
 - **@dnd-kit** for drag-and-drop reordering
-- **Supabase** for accounts (email and password) and planner data
+- **Supabase** for accounts (Google sign-in) and planner data
 - **vite-plugin-pwa** (`injectManifest`) for installable PWA support and a custom service worker that bridges notification taps
 - Web Audio API for subtle interaction chimes; Notifications API for due-time reminders
 
@@ -90,18 +90,21 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 ## Launching accounts
 
 1. Compare the live database's policies with `supabase/schema.sql`.
-2. Connect an SMTP provider in Supabase. The built-in sender allows 2 emails an
-   hour and only delivers to the project's team.
-3. In Supabase, add `/login` to the allowed redirect URLs, require email
-   confirmation and set the minimum password length to 8.
-4. Apply the migration, then deploy the frontend with public sign-up still off.
-5. The owner replaces the old unlock code with a strong password through Forgot
-   password.
-6. Enable public sign-up and run the manual checks.
+2. In Google Cloud Console, create a web OAuth client with the redirect URI
+   `https://<project-ref>.supabase.co/auth/v1/callback`, and publish the consent
+   screen so it is not limited to test users.
+3. In Supabase, turn on Google with that client ID and secret, and allow
+   `/login` as a redirect URL. Keep new sign-ups off.
+4. Apply the migrations above.
+5. An existing email account keeps its planner if its email is changed to the
+   owner's Google address before their first Google sign-in: Supabase links the
+   two. Do this together with the deploy.
+6. Deploy, sign in with Google and check the planner is intact. Then turn off
+   email sign-in in Supabase.
+7. Turn on new sign-ups and test with a second Google account.
 
-Sign-up must not open before step 5 is done. Moving to Supabase Pro is
-recommended before real users rely on Weekly, because Free has no automatic
-backups.
+Moving to Supabase Pro is recommended before real users rely on Weekly, because
+Free has no automatic backups.
 
 ## Notes
 

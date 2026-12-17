@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import AboutScreen from './components/AboutScreen'
-import { ChangePasswordDialog, DeleteAccountDialog } from './components/AccountDialogs'
 import AuthScreen from './components/AuthScreen'
+import DeleteAccountDialog from './components/DeleteAccountDialog'
 import FeaturesScreen from './components/FeaturesScreen'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
@@ -71,11 +71,9 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false)
   const [connectionFailed, setConnectionFailed] = useState(false)
   const loadedUserId = useRef<string | null>(null)
-  const [settingNewPassword, setSettingNewPassword] = useState(initialAuthRedirect?.kind === 'recovery')
   const [showAbout, setShowAbout] = useState(false)
   const [showFeatures, setShowFeatures] = useState(false)
-  const [accountDialog, setAccountDialog] = useState<'password' | 'delete' | null>(null)
-  const closeAccountDialog = () => setAccountDialog(null)
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false)
   const userId = session?.user.id ?? null
   const [habitBaseReadyFor, setHabitBaseReadyFor] = useState<string | null>(null)
 
@@ -120,9 +118,6 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       // Also null when the network is down, so getSession above decides.
       if (event === 'INITIAL_SESSION') return
-      // Both reach every open tab, so one tab saving the password frees the rest.
-      if (event === 'PASSWORD_RECOVERY') setSettingNewPassword(true)
-      if (event === 'USER_UPDATED') setSettingNewPassword(false)
       applySession(next)
     })
     return () => {
@@ -131,14 +126,14 @@ export default function App() {
     }
   }, [clearSessionData])
 
-  // Keeps the address in step. Also drops a used email link from the URL.
+  // Keeps the address in step. Also drops what Google's redirect left in the URL.
   useEffect(() => {
     if (isDemoMode || !authReady) return
-    const path = session && !settingNewPassword ? '/' : '/login'
-    if (window.location.pathname !== path || window.location.hash) {
+    const path = session ? '/' : '/login'
+    if (window.location.pathname !== path || window.location.hash || window.location.search) {
       window.history.replaceState(null, '', path)
     }
-  }, [authReady, session, settingNewPassword])
+  }, [authReady, session])
 
   useEffect(() => {
     if (!userId) return
@@ -221,10 +216,6 @@ export default function App() {
     return <AuthScreen initialError={initialAuthRedirect?.kind === 'error' ? initialAuthRedirect.message : null} />
   }
 
-  if (settingNewPassword) {
-    return <AuthScreen mode="new-password" onPasswordSet={() => setSettingNewPassword(false)} />
-  }
-
   return (
     <DndContext {...drag}>
       <div className="relative flex h-dvh flex-col overflow-hidden">
@@ -236,8 +227,7 @@ export default function App() {
               board={isBoard}
               onShowAbout={() => setShowAbout(true)}
               onShowFeatures={() => setShowFeatures(true)}
-              onChangePassword={() => setAccountDialog('password')}
-              onDeleteAccount={() => setAccountDialog('delete')}
+              onDeleteAccount={() => setShowDeleteAccount(true)}
               onSignOut={handleSignOut}
               theme={theme}
               onThemeChange={setTheme}
@@ -251,8 +241,7 @@ export default function App() {
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}
-      {accountDialog === 'password' && <ChangePasswordDialog email={session.user.email ?? ''} onClose={closeAccountDialog} />}
-      {accountDialog === 'delete' && <DeleteAccountDialog email={session.user.email ?? ''} onClose={closeAccountDialog} />}
+      {showDeleteAccount && <DeleteAccountDialog email={session.user.email ?? ''} onClose={() => setShowDeleteAccount(false)} />}
       <AppleRemindersSetup />
       {toast && (
         <Toast

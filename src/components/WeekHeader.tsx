@@ -15,7 +15,6 @@ type Props = {
   board: boolean
   onShowAbout: () => void
   onShowFeatures: () => void
-  onChangePassword: () => void
   onDeleteAccount: () => void
   onSignOut: () => void
   theme: ThemeMode

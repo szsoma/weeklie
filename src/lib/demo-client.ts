@@ -201,8 +201,6 @@ export function resetDemo() {
   window.location.reload()
 }
 
-const unsupported = async () => ({ data: null, error: { message: 'Not available in the demo' } })
-
 export const demoClient = {
   from: (table: string) => ({
     select: () => new Query(table, 'select'),
@@ -214,8 +212,5 @@ export const demoClient = {
     getSession: async () => ({ data: { session }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     signOut: async () => { resetDemo(); return { error: null } },
-    signInWithPassword: unsupported,
-    resetPasswordForEmail: unsupported,
-    updateUser: unsupported,
   },
 } as unknown as SupabaseClient

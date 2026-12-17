@@ -18,10 +18,11 @@ export const isDemoMode = typeof window !== 'undefined' && resolveMode({
 /** False when the environment variables are missing. The demo works anyway. */
 export const isAuthConfigured = storageKey !== null && supabaseAnonKey !== ''
 
-// Captured before createClient, which consumes and clears the hash. The
-// PASSWORD_RECOVERY event alone can fire before React subscribes.
+// Captured before createClient, which consumes and clears the hash.
 export const initialAuthRedirect =
-  typeof window === 'undefined' || isDemoMode ? null : readAuthRedirect(window.location.hash)
+  typeof window === 'undefined' || isDemoMode
+    ? null
+    : readAuthRedirect(window.location.hash) ?? readAuthRedirect(window.location.search)
 
 // Without configuration main.tsx shows an error, so the fallback is never used.
 export const supabase: SupabaseClient = isDemoMode || !isAuthConfigured

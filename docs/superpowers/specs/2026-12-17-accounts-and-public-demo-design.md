@@ -2,6 +2,9 @@
 
 Date: 2026-12-17
 
+**Changed the same day:** accounts use Google sign-in only. The email and password
+parts of sections 3 to 5 no longer apply; the README has the current launch steps.
+
 ## Goal
 
 Anyone can create a Weekly account with a private planner. Signed-out visitors

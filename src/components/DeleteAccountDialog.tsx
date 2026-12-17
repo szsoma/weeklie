@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useFocusTrap } from '../hooks/useFocusTrap'
-import { CONNECTION_ERROR, describeAuthError } from '../lib/auth-error'
-import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../lib/password'
 import { clearStoredSession, supabase } from '../lib/supabase'
-import { useStore } from '../store'
-
-type DialogProps = { email: string; onClose: () => void }
 
 const INPUT_CLASS =
   'h-12 w-full rounded-xl bg-transparent px-3.5 text-[16px] ring-1 ring-rule-strong ring-inset placeholder:text-faint'
@@ -54,58 +49,7 @@ function Dialog({ title, busy, onClose, onSubmit, children }: {
   )
 }
 
-export function ChangePasswordDialog({ email, onClose }: DialogProps) {
-  const showToast = useStore((s) => s.showToast)
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const save = async () => {
-    const invalid = validateNewPassword(next)
-    if (invalid) return setError(invalid)
-    setError(null)
-    setBusy(true)
-    try {
-      const { error: checkError } = await supabase.auth.signInWithPassword({ email, password: current })
-      if (checkError) {
-        setError(checkError.code === 'invalid_credentials' ? 'Your current password is wrong.' : describeAuthError(checkError))
-        return
-      }
-      const { error: saveError } = await supabase.auth.updateUser({ password: next })
-      if (saveError) return setError(describeAuthError(saveError))
-      showToast('Password changed')
-      onClose()
-    } catch {
-      setError(CONNECTION_ERROR)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog title="Change password" busy={busy} onClose={onClose} onSubmit={save}>
-      <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
-      <input
-        type="password" required autoFocus name="current-password" autoComplete="current-password"
-        aria-label="Current password" placeholder="Current password"
-        value={current} onChange={(event) => setCurrent(event.target.value)} className={INPUT_CLASS}
-      />
-      <input
-        type="password" required name="new-password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH}
-        aria-label="New password" placeholder={`New password, ${MIN_PASSWORD_LENGTH}+ characters`}
-        value={next} onChange={(event) => setNext(event.target.value)} className={INPUT_CLASS}
-      />
-      {error && <p role="alert" className="text-[14px] text-red-600">{error}</p>}
-      <div className="flex justify-end gap-2">
-        <button type="button" disabled={busy} onClick={onClose} className="secondary-btn">Cancel</button>
-        <button type="submit" disabled={busy} className="secondary-btn bg-ink! text-bg!">Save</button>
-      </div>
-    </Dialog>
-  )
-}
-
-export function DeleteAccountDialog({ email, onClose }: DialogProps) {
+export default function DeleteAccountDialog({ email, onClose }: { email: string; onClose: () => void }) {
   const [typed, setTyped] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -124,7 +68,7 @@ export function DeleteAccountDialog({ email, onClose }: DialogProps) {
         return
       }
     } catch {
-      setError(CONNECTION_ERROR)
+      setError('Could not connect. Please try again.')
       setBusy(false)
       return
     }

@@ -1,25 +1,38 @@
 import { useEffect, useState } from "react";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { loginUrl } from "../lib/app-mode";
-import { CONNECTION_ERROR, describeAuthError } from "../lib/auth-error";
-import { MIN_PASSWORD_LENGTH, validateNewPassword } from "../lib/password";
 import { supabase } from "../lib/supabase";
 
-const inputClass =
-  "w-full bg-transparent border-b border-rule-strong outline-none py-2.5 text-[17px] placeholder:text-faint focus-visible:outline-none focus-visible:bg-ink/[0.03] transition-colors";
 const buttonClass =
-  "w-full py-3.5 bg-ink text-bg rounded-md font-mono text-[14px] uppercase hover:opacity-80 active:scale-[0.99] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
+  "flex w-full items-center justify-center gap-3 py-3.5 bg-ink text-bg rounded-md text-[15px] font-semibold hover:opacity-80 active:scale-[0.99] transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 const linkClass =
   "text-sm text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50 disabled:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 rounded-sm";
 
-// Supabase allows one recovery email per address per minute by default.
-const RESEND_COOLDOWN_SECONDS = 60;
+export default function AuthScreen({ initialError }: { initialError: string | null }) {
+  const [error, setError] = useState(initialError);
+  const [busy, setBusy] = useState(false);
 
-type Props =
-  | { mode?: "sign-in"; initialError?: string | null }
-  | { mode: "new-password"; onPasswordSet: () => void };
+  // Going back from Google can restore this page as it was left: still busy.
+  useEffect(() => {
+    const reset = () => setBusy(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
-export default function AuthScreen(props: Props) {
+  const signIn = async () => {
+    setError(null);
+    setBusy(true);
+    // On success the browser leaves for Google.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: loginUrl(), queryParams: { prompt: "select_account" } },
+    });
+    if (error) {
+      console.error("Google sign-in failed", error);
+      setError("Google sign-in did not start. Try again.");
+      setBusy(false);
+    }
+  };
+
   return (
     <div
       className="min-h-[100dvh] flex items-center justify-center bg-cover bg-center px-4 py-8 sm:px-6"
@@ -42,215 +55,34 @@ export default function AuthScreen(props: Props) {
           <img src="/weekly-logo-light.svg" alt="Weekly" className="h-8 w-auto" />
         </h1>
 
-        {props.mode === "new-password" ? (
-          <NewPasswordForm onPasswordSet={props.onPasswordSet} />
-        ) : (
-          <AccountForm initialError={props.initialError ?? null} />
-        )}
+        <p className="mb-6 text-sm text-muted">
+          Sign in to your planner. If you are new, this creates your account.
+        </p>
 
-        {props.mode !== "new-password" && (
-          <div className="mt-6 border-t border-rule pt-5 text-center">
-            <a href="/" className={linkClass}>Try the demo without an account</a>
-          </div>
-        )}
+        <button type="button" onClick={() => { void signIn(); }} disabled={busy} className={buttonClass}>
+          <GoogleIcon />
+          Continue with Google
+        </button>
+
+        {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
+
+        <div className="mt-6 border-t border-rule pt-5 text-center">
+          <a href="/" className={linkClass}>Try the demo without an account</a>
+        </div>
       </div>
     </div>
   );
 }
 
-type View = "sign-in" | "sign-up" | "forgot";
-
-const COPY: Record<View, { intro: string; submit: string }> = {
-  "sign-in": { intro: "Sign in to your planner.", submit: "Sign in" },
-  "sign-up": { intro: "Create an account to keep your own planner.", submit: "Create account" },
-  forgot: { intro: "We will email you a link to set a new password.", submit: "Send link" },
-};
-
-function AccountForm({ initialError }: { initialError: string | null }) {
-  const [view, setView] = useState<View>("sign-in");
-  const [emailInput, setEmailInput] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(initialError);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
-
-  const show = (next: View) => {
-    setView(next);
-    setPassword("");
-    setError(null);
-    setNotice(null);
-  };
-
-  const signIn = async (email: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (!error) return;
-    setPassword("");
-    if (error.code === "invalid_credentials") {
-      setError("Wrong email or password.");
-    } else if (error.code === "email_not_confirmed") {
-      const { error: resendError } = await supabase.auth.resend({
-        type: "signup",
-        email,
-        options: { emailRedirectTo: loginUrl() },
-      });
-      if (resendError) setError("Confirm your email first. Use the link we sent you.");
-      else setNotice("Confirm your email first. We sent you a new link.");
-    } else {
-      setError(describeAuthError(error));
-    }
-  };
-
-  const signUp = async (email: string) => {
-    const invalid = validateNewPassword(password);
-    if (invalid) return setError(invalid);
-    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: loginUrl() } });
-    if (error) {
-      setError(error.code === "signup_disabled" ? "New accounts are not open yet." : describeAuthError(error));
-    } else if (!data.session) {
-      setPassword("");
-      setNotice("Check your email to confirm your account.");
-    }
-  };
-
-  const sendReset = async (email: string) => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: loginUrl() });
-    if (error && isAuthRetryableFetchError(error)) return setError(CONNECTION_ERROR);
-    // Other errors can differ for known emails, so they are only logged.
-    if (error) console.error("Password reset failed", error);
-    setNotice("If there is an account for this email, we sent it a link to set a new password.");
-    setCooldown(RESEND_COOLDOWN_SECONDS);
-  };
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    const email = emailInput.trim();
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-    try {
-      await { "sign-in": signIn, "sign-up": signUp, forgot: sendReset }[view](email);
-    } catch {
-      setError(CONNECTION_ERROR);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const waiting = view === "forgot" && cooldown > 0;
-
+function GoogleIcon() {
   return (
-    <>
-      <p className="text-sm text-muted mb-6">{COPY[view].intro}</p>
-
-      <form onSubmit={submit} className="space-y-4" aria-busy={busy}>
-        <input
-          type="email"
-          required
-          autoFocus
-          value={emailInput}
-          onChange={(event) => setEmailInput(event.target.value)}
-          placeholder="Email"
-          name="email"
-          autoComplete="email"
-          aria-label="Email"
-          className={inputClass}
-        />
-        {view !== "forgot" && (
-          <input
-            type="password"
-            required
-            minLength={view === "sign-up" ? MIN_PASSWORD_LENGTH : undefined}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder={view === "sign-up" ? `Password, ${MIN_PASSWORD_LENGTH}+ characters` : "Password"}
-            name="password"
-            autoComplete={view === "sign-up" ? "new-password" : "current-password"}
-            aria-label="Password"
-            className={inputClass}
-          />
-        )}
-        <button type="submit" disabled={busy || waiting} className={buttonClass}>
-          {waiting ? `Resend in ${cooldown}s` : COPY[view].submit}
-        </button>
-      </form>
-
-      <Feedback notice={notice} error={error} />
-
-      <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2">
-        {view !== "sign-in" && (
-          <button type="button" disabled={busy} onClick={() => show("sign-in")} className={linkClass}>Sign in</button>
-        )}
-        {view !== "sign-up" && (
-          <button type="button" disabled={busy} onClick={() => show("sign-up")} className={linkClass}>Create account</button>
-        )}
-        {view !== "forgot" && (
-          <button type="button" disabled={busy} onClick={() => show("forgot")} className={linkClass}>Forgot password?</button>
-        )}
-      </div>
-    </>
-  );
-}
-
-function NewPasswordForm({ onPasswordSet }: { onPasswordSet: () => void }) {
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    const invalid = validateNewPassword(password);
-    if (invalid) return setError(invalid);
-    setError(null);
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) setError(describeAuthError(error));
-      else onPasswordSet();
-    } catch {
-      setError(CONNECTION_ERROR);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <p className="text-sm text-muted mb-6">Choose a new password.</p>
-      <form onSubmit={save} className="space-y-4" aria-busy={busy}>
-        <input
-          type="password"
-          required
-          autoFocus
-          minLength={MIN_PASSWORD_LENGTH}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder={`New password, ${MIN_PASSWORD_LENGTH}+ characters`}
-          name="new-password"
-          autoComplete="new-password"
-          aria-label="New password"
-          className={inputClass}
-        />
-        <button type="submit" disabled={busy} className={buttonClass}>Save password</button>
-      </form>
-      <Feedback notice={null} error={error} />
-    </>
-  );
-}
-
-function Feedback({ notice, error }: { notice: string | null; error: string | null }) {
-  return (
-    <>
-      {notice && <p role="status" className="mt-4 text-sm text-muted">{notice}</p>}
-      {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-    </>
+    <span className="grid size-6 flex-none place-items-center rounded-full bg-white">
+      <svg viewBox="0 0 48 48" className="size-4" aria-hidden>
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+      </svg>
+    </span>
   );
 }
