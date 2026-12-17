@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import AboutScreen from './components/AboutScreen'
+import { ChangePasswordDialog, DeleteAccountDialog } from './components/AccountDialogs'
 import AuthScreen from './components/AuthScreen'
 import FeaturesScreen from './components/FeaturesScreen'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
@@ -71,6 +72,8 @@ export default function App() {
   const [settingNewPassword, setSettingNewPassword] = useState(initialAuthRedirect?.kind === 'recovery')
   const [showAbout, setShowAbout] = useState(false)
   const [showFeatures, setShowFeatures] = useState(false)
+  const [accountDialog, setAccountDialog] = useState<'password' | 'delete' | null>(null)
+  const closeAccountDialog = () => setAccountDialog(null)
   const userId = session?.user.id ?? null
   const [habitBaseReadyFor, setHabitBaseReadyFor] = useState<string | null>(null)
 
@@ -222,6 +225,8 @@ export default function App() {
               board={isBoard}
               onShowAbout={() => setShowAbout(true)}
               onShowFeatures={() => setShowFeatures(true)}
+              onChangePassword={() => setAccountDialog('password')}
+              onDeleteAccount={() => setAccountDialog('delete')}
               onSignOut={handleSignOut}
               theme={theme}
               onThemeChange={setTheme}
@@ -235,6 +240,8 @@ export default function App() {
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}
+      {accountDialog === 'password' && <ChangePasswordDialog email={session.user.email ?? ''} onClose={closeAccountDialog} />}
+      {accountDialog === 'delete' && <DeleteAccountDialog email={session.user.email ?? ''} onClose={closeAccountDialog} />}
       <AppleRemindersSetup />
       {toast && (
         <Toast

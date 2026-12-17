@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { loginUrl } from "../lib/app-mode";
+import { CONNECTION_ERROR, describeAuthError } from "../lib/auth-error";
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from "../lib/password";
 import { supabase } from "../lib/supabase";
 
@@ -65,11 +66,6 @@ const COPY: Record<View, { intro: string; submit: string }> = {
   forgot: { intro: "We will email you a link to set a new password.", submit: "Send link" },
 };
 
-const CONNECTION_ERROR = "Could not connect. Please try again.";
-
-const describeError = (error: { message: string }) =>
-  isAuthRetryableFetchError(error) ? CONNECTION_ERROR : error.message;
-
 function AccountForm({ initialError }: { initialError: string | null }) {
   const [view, setView] = useState<View>("sign-in");
   const [emailInput, setEmailInput] = useState("");
@@ -107,7 +103,7 @@ function AccountForm({ initialError }: { initialError: string | null }) {
       if (resendError) setError("Confirm your email first. Use the link we sent you.");
       else setNotice("Confirm your email first. We sent you a new link.");
     } else {
-      setError(describeError(error));
+      setError(describeAuthError(error));
     }
   };
 
@@ -116,7 +112,7 @@ function AccountForm({ initialError }: { initialError: string | null }) {
     if (invalid) return setError(invalid);
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: loginUrl() } });
     if (error) {
-      setError(error.code === "signup_disabled" ? "New accounts are not open yet." : describeError(error));
+      setError(error.code === "signup_disabled" ? "New accounts are not open yet." : describeAuthError(error));
     } else if (!data.session) {
       setPassword("");
       setNotice("Check your email to confirm your account.");
@@ -217,7 +213,7 @@ function NewPasswordForm({ onPasswordSet }: { onPasswordSet: () => void }) {
     setBusy(true);
     try {
       const { error } = await supabase.auth.updateUser({ password });
-      if (error) setError(describeError(error));
+      if (error) setError(describeAuthError(error));
       else onPasswordSet();
     } catch {
       setError(CONNECTION_ERROR);
