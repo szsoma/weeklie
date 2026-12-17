@@ -65,6 +65,10 @@ const groups: FeatureGroup[] = [
         name: "Apple Reminders",
         desc: "On an iPhone, iPad or Mac, send a task to Reminders from its details. A one-time Shortcut adds the due date and notes; see Apple Reminders in the menu.",
       },
+      {
+        name: "Print week",
+        desc: "Print the week you are viewing from the menu: an A4 landscape table with a checkbox for every task.",
+      },
     ],
   },
   {

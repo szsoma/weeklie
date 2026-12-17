@@ -38,6 +38,7 @@ export default function AppMenu({ theme, onThemeChange, onShowAbout, onShowFeatu
         <img src="/weekly-logo.svg" alt="Weekly" className="logo-on-dark-theme h-6 w-auto" />
       </div>
       <button type="button" onClick={run(() => setWrapUpOpen(true))} className={ITEM_CLASS}>Wrap up the week</button>
+      <button type="button" onClick={run(() => window.print())} className={ITEM_CLASS}>Print week</button>
       <button type="button" onClick={run(onShowFeatures)} className={ITEM_CLASS}>Features</button>
       <button type="button" onClick={run(openKeyboardHelp)} className={ITEM_CLASS}>Keyboard shortcuts</button>
       {isAppleDevice(navigator.userAgent) && (

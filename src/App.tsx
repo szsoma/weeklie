@@ -6,6 +6,7 @@ import AuthScreen from './components/AuthScreen'
 import FeaturesScreen from './components/FeaturesScreen'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
+import PrintWeek from './components/PrintWeek'
 import Toast from './components/Toast'
 import WeekBoard from './components/WeekBoard'
 import WeekFlow from './components/WeekFlow'
@@ -207,6 +208,7 @@ export default function App() {
               onThemeChange={setTheme}
             />
             {isBoard ? <WeekBoard /> : <WeekFlow />}
+            <PrintWeek />
           </>
         )}
       </div>
