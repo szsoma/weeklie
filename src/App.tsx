@@ -26,6 +26,8 @@ import { startWeeklyHabitScheduler } from './lib/scheduler'
 import { initialAuthRedirect, isDemoMode, supabase } from './lib/supabase'
 import { useStore } from './store'
 
+const CONNECTION_WAIT_MS = 10_000
+
 function TaskDragOverlay() {
   const { active } = useDndContext()
   const activeTask = useStore(s =>
@@ -92,7 +94,11 @@ export default function App() {
   }, [todayKey, setCurrentWeekStart])
 
   useEffect(() => {
+    // Supabase retries for almost a minute before it reports a dead connection.
+    // A session that still arrives later replaces the message.
+    const slowConnection = window.setTimeout(() => setConnectionFailed(true), CONNECTION_WAIT_MS)
     const applySession = (next: Session | null) => {
+      window.clearTimeout(slowConnection)
       // Another tab signed in to a different account: start clean.
       if (next && loadedUserId.current && next.user.id !== loadedUserId.current) {
         window.location.reload()
@@ -114,10 +120,15 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       // Also null when the network is down, so getSession above decides.
       if (event === 'INITIAL_SESSION') return
+      // Both reach every open tab, so one tab saving the password frees the rest.
       if (event === 'PASSWORD_RECOVERY') setSettingNewPassword(true)
+      if (event === 'USER_UPDATED') setSettingNewPassword(false)
       applySession(next)
     })
-    return () => sub.subscription.unsubscribe()
+    return () => {
+      window.clearTimeout(slowConnection)
+      sub.subscription.unsubscribe()
+    }
   }, [clearSessionData])
 
   // Keeps the address in step. Also drops a used email link from the URL.

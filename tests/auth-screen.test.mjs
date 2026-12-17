@@ -33,6 +33,7 @@ test('a failed connection is not treated as signed out', () => {
   assert.match(app, /isAuthRetryableFetchError\(error\)/)
   assert.match(app, /event === 'INITIAL_SESSION'/)
   assert.match(app, /Could not connect/)
+  assert.match(app, /setTimeout\(\(\) => setConnectionFailed\(true\), CONNECTION_WAIT_MS\)/)
 })
 
 test('the PIN and the single owner are gone', () => {

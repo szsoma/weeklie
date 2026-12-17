@@ -38,7 +38,7 @@ export default function Toast({ message, action, onDismiss, duration = 5000 }: P
       // at the top, where it covers neither task details nor the day list.
       className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+6rem)] left-1/2 z-[65] lg:top-5 lg:bottom-auto flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-2xl bg-ink py-1 pr-1 pl-4 text-bg shadow-[var(--shadow)] transition-opacity ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      <span className="truncate text-[14px]">{message}</span>
+      <span className="line-clamp-2 text-[14px]">{message}</span>
       {action && (
         <button
           type="button"

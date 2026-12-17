@@ -147,7 +147,7 @@ export function DeleteAccountDialog({ email, onClose }: DialogProps) {
       {error && <p role="alert" className="text-[14px] text-red-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" disabled={busy} onClick={onClose} className="secondary-btn">Cancel</button>
-        <button type="submit" disabled={busy || !matches} className="secondary-btn bg-red-700! text-white!">Delete account</button>
+        <button type="submit" disabled={busy || !matches} className="secondary-btn bg-red-700! text-white!">Delete</button>
       </div>
     </Dialog>
   )
