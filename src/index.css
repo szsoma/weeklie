@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
 
 /*
   Colors are runtime CSS variables, so light and dark switch on their own.
@@ -18,7 +19,7 @@
   --color-warn-soft: var(--warn-soft);
   --color-toast-muted: var(--toast-muted);
   --color-toast-accent: var(--toast-accent);
-  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 :root {
@@ -103,7 +104,7 @@
   body {
     background-color: var(--bg);
     color: var(--ink);
-    font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
 
   ::selection {
@@ -162,7 +163,7 @@
 code,
 pre,
 .font-mono {
-  font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -293,5 +294,29 @@ pre,
   .print-week-done {
     color: #666;
     text-decoration: line-through;
+  }
+}
+
+/* The privacy and terms pages: plain HTML made from docs/legal. */
+@layer components {
+  .legal {
+    @apply mx-auto max-w-[720px] px-5 pt-6 pb-20 text-[16px] leading-relaxed;
+
+    nav { @apply mb-8 flex flex-wrap gap-x-5 text-[14px] text-muted; }
+    nav a { @apply inline-flex h-11 items-center hover:text-ink; }
+    nav a:first-child { @apply mr-auto; }
+    h1 { @apply mb-4 text-[32px] leading-tight font-semibold tracking-[-0.025em]; }
+    h2 { @apply mt-12 mb-3 text-[22px] leading-snug font-semibold tracking-[-0.015em]; }
+    h3 { @apply mt-7 mb-2 text-[17px] font-semibold; }
+    p, ul { @apply my-3; }
+    ul { @apply list-disc pl-5; }
+    li { @apply my-1; }
+    main a { @apply text-accent underline underline-offset-2; }
+    code { @apply text-[14px] break-words; }
+    .legal-table { @apply my-5 overflow-x-auto rounded-xl ring-1 ring-rule ring-inset; }
+    table { @apply w-full min-w-[560px] text-left text-[14px] leading-normal; }
+    th, td { @apply px-4 py-3 align-top; }
+    th { @apply font-semibold text-muted; }
+    tbody tr { @apply border-t border-rule; }
   }
 }

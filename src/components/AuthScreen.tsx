@@ -7,6 +7,8 @@ const buttonClass =
 const linkClass =
   "text-sm text-muted underline underline-offset-4 hover:text-ink disabled:opacity-50 disabled:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 rounded-sm";
 
+const legalLinkClass = "underline underline-offset-2 hover:text-ink";
+
 export default function AuthScreen({ initialError }: { initialError: string | null }) {
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
@@ -63,6 +65,12 @@ export default function AuthScreen({ initialError }: { initialError: string | nu
           <GoogleIcon />
           Continue with Google
         </button>
+
+        <p className="mt-4 text-[13px] leading-relaxed text-muted">
+          By continuing, you agree to the <a href="/terms" className={legalLinkClass}>terms</a> and
+          confirm that you are at least 16. The <a href="/privacy" className={legalLinkClass}>privacy
+          policy</a> explains how your data is used. You stay signed in on this device until you sign out.
+        </p>
 
         {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 

@@ -2,9 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { legalPages } from './legal-pages.ts'
 
 export default defineConfig({
+  build: { rollupOptions: { input: ['index.html', 'privacy.html', 'terms.html'] } },
   plugins: [
+    legalPages(),
     react(),
     tailwindcss(),
     VitePWA({

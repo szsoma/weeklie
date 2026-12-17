@@ -48,7 +48,7 @@ test('choosing a theme gives the same colors as the system setting', () => {
 })
 
 test('Geist replaces Google Sans', () => {
-  assert.match(read('index.html'), /fonts\.googleapis\.com\/css2\?family=Geist/)
-  assert.match(css, /--font-sans: "Geist"/)
+  assert.match(css, /@import "@fontsource-variable\/geist"/)
+  assert.match(css, /--font-sans: "Geist Variable"/)
   assert.doesNotMatch(css + read('index.html'), /Google.Sans/)
 })

@@ -36,3 +36,6 @@ dist-ssr
 
 # ShipStudio metadata
 .shipstudio/
+
+# Private compliance records (this repository is public)
+docs/legal/private/

@@ -87,6 +87,12 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 
 **Also required before deploying accounts:** apply `supabase/migrations/20261217000000_delete_my_account.sql`. It adds the function behind **Delete account**; without it, deleting an account fails.
 
+**Also required for the privacy policy:** apply `supabase/migrations/20261217010000_purge_deleted_tasks.sql`. It erases deleted tasks within 30 days, through a daily `pg_cron` job.
+
+## Privacy and terms
+
+`/privacy` and `/terms` are plain HTML pages built from `docs/legal/*.md` (see `legal-pages.ts`). Update the text there when Weekly stores something new or uses another provider. A leftover `[BLANK]` stops the build.
+
 ## Launching accounts
 
 1. Compare the live database's policies with `supabase/schema.sql`.

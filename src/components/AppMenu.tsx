@@ -13,6 +13,8 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
 const ITEM_CLASS =
   'flex h-11 w-full items-center rounded-xl px-3 text-left text-[15px] font-medium transition-colors hover:bg-ink/[0.06] lg:h-10 lg:text-[14px]'
 
+const LEGAL_CLASS = 'flex h-11 items-center rounded-xl px-3 text-[13px] transition-colors hover:bg-ink/[0.06] hover:text-ink lg:h-9'
+
 type Props = {
   theme: ThemeMode
   onThemeChange: (mode: ThemeMode) => void
@@ -78,6 +80,10 @@ export default function AppMenu({
       <button type="button" onClick={run(onSignOut)} className={ITEM_CLASS}>
         {isDemoMode ? 'Reset demo data' : 'Sign out'}
       </button>
+      <div className="flex gap-1 text-muted">
+        <a href="/privacy" className={LEGAL_CLASS}>Privacy</a>
+        <a href="/terms" className={LEGAL_CLASS}>Terms</a>
+      </div>
     </>
   )
 }
