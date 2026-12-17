@@ -74,3 +74,11 @@ export default function PrintWeek() {
     document.body,
   )
 }
+
+/** What Cmd+P prints in the demo: browsers don't let a page block printing. */
+export function PrintSignIn() {
+  return createPortal(
+    <div className="print-week">Sign in to Weekly to print your week.</div>,
+    document.body,
+  )
+}

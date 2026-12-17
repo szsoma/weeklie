@@ -1,4 +1,5 @@
 import type { ThemeMode } from '../hooks/useTheme'
+import { goToLogin } from '../lib/app-mode'
 import { isAppleDevice } from '../lib/apple-reminders'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
@@ -26,6 +27,11 @@ export default function AppMenu({ theme, onThemeChange, onShowAbout, onShowFeatu
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const showToast = useStore((s) => s.showToast)
+  const printWeek = () => {
+    if (!isDemoMode) return window.print()
+    showToast('Sign in to print your week', { label: 'Sign in', run: goToLogin })
+  }
   const run = (action: () => void) => () => {
     action()
     onDone()
@@ -38,7 +44,7 @@ export default function AppMenu({ theme, onThemeChange, onShowAbout, onShowFeatu
         <img src="/weekly-logo.svg" alt="Weekly" className="logo-on-dark-theme h-6 w-auto" />
       </div>
       <button type="button" onClick={run(() => setWrapUpOpen(true))} className={ITEM_CLASS}>Wrap up the week</button>
-      <button type="button" onClick={run(() => window.print())} className={ITEM_CLASS}>Print week</button>
+      <button type="button" onClick={run(printWeek)} className={ITEM_CLASS}>Print week</button>
       <button type="button" onClick={run(onShowFeatures)} className={ITEM_CLASS}>Features</button>
       <button type="button" onClick={run(openKeyboardHelp)} className={ITEM_CLASS}>Keyboard shortcuts</button>
       {isAppleDevice(navigator.userAgent) && (

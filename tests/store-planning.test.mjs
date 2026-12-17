@@ -26,7 +26,7 @@ const { formatDate, getWeekStart } = await vite.ssrLoadModule('/src/dates.ts')
 const state = () => useStore.getState()
 const day = (n) => formatDate(addDays(new Date(), n))
 const find = (id) => state().tasks.find((task) => task.id === id)
-const saved = (id) => JSON.parse(storage.get('weeklie.demo.v3')).tasks.find((task) => task.id === id)
+const saved = (id) => JSON.parse(storage.get('weeklie.demo.v4')).tasks.find((task) => task.id === id)
 const add = (title, date, options) => state().addTask(title, date, { silent: true, ...options })
 
 beforeEach(async () => {
@@ -37,6 +37,11 @@ beforeEach(async () => {
 
 test('the demo starts with an unfinished task from yesterday', () => {
   assert.ok(state().tasks.some((task) => task.date === day(-1) && !task.done))
+})
+
+test('sample tasks are marked so the demo limit can skip them', () => {
+  const samples = state().tasks.filter((task) => task.id.startsWith('sample-'))
+  assert.equal(samples.length, 9)
 })
 
 test('carrying a task counts the move, keeps its first day, and puts it last', async () => {

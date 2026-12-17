@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDate, getWeekStart, parseDateKey } from '../dates'
 import { useToday } from '../hooks/useToday'
+import { goToLogin } from '../lib/app-mode'
 import { parseCapture } from '../lib/capture-parse'
 import { dayLabel } from '../lib/day-label'
+import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
 import { requestReminderPermission } from '../lib/reminders'
+import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import DayPicker from './DayPicker'
 import HighlightInput from './HighlightInput'
@@ -76,6 +79,11 @@ export default function CaptureBar({ board }: { board: boolean }) {
     const { title, dueTime } = parsed
     if (!title) {
       inputRef.current?.focus()
+      return
+    }
+    const refusal = isDemoMode ? demoLimitMessage(useStore.getState().tasks, date) : null
+    if (refusal) {
+      showToast(refusal, { label: 'Sign in', run: goToLogin })
       return
     }
     reset()

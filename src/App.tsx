@@ -6,7 +6,7 @@ import AuthScreen from './components/AuthScreen'
 import FeaturesScreen from './components/FeaturesScreen'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
-import PrintWeek from './components/PrintWeek'
+import PrintWeek, { PrintSignIn } from './components/PrintWeek'
 import Toast from './components/Toast'
 import WeekBoard from './components/WeekBoard'
 import WeekFlow from './components/WeekFlow'
@@ -23,7 +23,7 @@ import { loadHabitBase, loadHabitWeek } from './lib/habit-startup'
 import { startReminderScheduler } from './lib/reminders'
 import { startWeeklyHabitScheduler } from './lib/scheduler'
 import { isOwnerSession } from './lib/owner-access'
-import { initialAuthRedirect, ownerEmail, supabase } from './lib/supabase'
+import { initialAuthRedirect, isDemoMode, ownerEmail, supabase } from './lib/supabase'
 import { useStore } from './store'
 
 function TaskDragOverlay() {
@@ -208,7 +208,7 @@ export default function App() {
               onThemeChange={setTheme}
             />
             {isBoard ? <WeekBoard /> : <WeekFlow />}
-            <PrintWeek />
+            {isDemoMode ? <PrintSignIn /> : <PrintWeek />}
           </>
         )}
       </div>

@@ -3,13 +3,14 @@
 // row in this visitor's localStorage. Nothing leaves the browser.
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from 'date-fns'
+import { SAMPLE_ID_PREFIX } from './demo-limits'
 
 type Row = Record<string, unknown>
 type Db = Record<string, Row[]>
 type Result = { data: unknown; error: { message: string } | null }
 
-// v3: the redesign shows unfinished tasks from earlier and one importance mark.
-const STORAGE_KEY = 'weeklie.demo.v3'
+// v4: sample tasks have their own ids, so they don't count toward the limit.
+const STORAGE_KEY = 'weeklie.demo.v4'
 export const DEMO_EMAIL = 'demo@weekly.local'
 const DEMO_USER_ID = 'demo-user'
 const TABLES = ['tasks', 'task_events', 'week_reviews', 'habit_templates', 'habit_instances']
@@ -36,7 +37,7 @@ function seed(): Db {
     { title: 'Renew passport', date: null },
   ]
   const tasks = samples.map((sample, i) => tableDefaults('tasks', {
-    id: randomId(), order: i + 1, planned_date: sample.date,
+    id: `${SAMPLE_ID_PREFIX}${i + 1}`, order: i + 1, planned_date: sample.date,
     done_at: sample.done ? nowIso() : null, ...sample,
   }))
   return { tasks, task_events: [], week_reviews: [], habit_templates: [], habit_instances: [] }
@@ -46,6 +47,7 @@ function load(): Db {
   try {
     localStorage.removeItem('weeklie.demo.v1')
     localStorage.removeItem('weeklie.demo.v2')
+    localStorage.removeItem('weeklie.demo.v3')
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const db = JSON.parse(raw) as Db
