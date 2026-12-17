@@ -51,13 +51,17 @@ Session loss in account mode:
 - The session cannot be refreshed because the network is down: show "Could not
   connect" with a Retry button. Do not treat this as signed out.
 
+If another tab signs in to a different account, the page reloads so two accounts'
+data never mix.
+
 Missing Supabase environment variables no longer crash the demo. `/login` shows
 a configuration error instead.
 
 ## 2. Demo
 
 **Header.** In demo mode a Sign in button sits at the far right on board and
-mobile layouts, linking to `/login`. It must fit at 320px width.
+mobile layouts, linking to `/login`. It must fit at 320px width, so
+phones get a slim row above the header with the logo and the button.
 
 **Task limit.** A new task is refused when its target day already holds 3
 non-deleted tasks that are not samples. The backlog counts as one day.
@@ -67,8 +71,8 @@ non-deleted tasks that are not samples. The backlog counts as one day.
 - Done tasks, tasks moved in and repeats on that day count.
 - Only adding from the capture bar is refused. Moving, undoing a delete and
   repeats are never blocked.
-- The rule is a pure function in `src/lib/demo-limits.ts`, checked in the
-  store's `addTask` before the optimistic insert.
+- The rule is a pure function in `src/lib/demo-limits.ts`, checked by the capture
+  bar before it clears the text. It is the only place that adds tasks.
 - On refusal the typed text stays in the capture bar and a toast reads "The demo
   holds 3 tasks a day" (or "3 backlog tasks") with a Sign in action.
 
@@ -86,6 +90,7 @@ control. They never apply to accounts.
 - Sign in: email and password.
 - Create account: email and password of at least 8 characters. Success shows
   "Check your email to confirm your account".
+- Signing in before confirming the email sends a new confirmation link.
 - Forgot password: always shows the same neutral message, so it does not reveal
   whether an account exists.
 - New password: shown after following a reset link.
