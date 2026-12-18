@@ -17,6 +17,8 @@
   --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-toast-muted: var(--toast-muted);
   --color-toast-accent: var(--toast-accent);
   --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -35,6 +37,8 @@
   --accent-soft: #e1f3ec;
   --warn: #ad551a; /* important, or still open from earlier */
   --warn-soft: #fbf1e8;
+  --danger: #b42318; /* deleting, errors */
+  --danger-soft: #fdeeec;
   --toast-muted: #a2a8b1; /* toasts are inverted: ink behind, bg on top */
   --toast-accent: #38d3a3;
   --shadow: 0 14px 34px -14px rgba(20, 24, 30, 0.28);
@@ -53,6 +57,8 @@
     --accent-soft: #11322a;
     --warn: #f0a262;
     --warn-soft: #2a1f16;
+    --danger: #f97b6d;
+    --danger-soft: #2e1815;
     --toast-muted: #5c626c;
     --toast-accent: #0b7a5d;
     --shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.7);
@@ -72,6 +78,8 @@
   --accent-soft: #e1f3ec;
   --warn: #ad551a; /* important, or still open from earlier */
   --warn-soft: #fbf1e8;
+  --danger: #b42318; /* deleting, errors */
+  --danger-soft: #fdeeec;
   --toast-muted: #a2a8b1; /* toasts are inverted: ink behind, bg on top */
   --toast-accent: #38d3a3;
   --shadow: 0 14px 34px -14px rgba(20, 24, 30, 0.28);
@@ -90,6 +98,8 @@
   --accent-soft: #11322a;
   --warn: #f0a262;
   --warn-soft: #2a1f16;
+  --danger: #f97b6d;
+  --danger-soft: #2e1815;
   --toast-muted: #5c626c;
   --toast-accent: #0b7a5d;
   --shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.7);

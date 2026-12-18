@@ -24,10 +24,13 @@ function contrast(a, b) {
 }
 
 const PAIRS = [
-  ...['ink', 'muted', 'faint', 'accent', 'warn'].flatMap((text) => [[text, 'bg'], [text, 'surface']]),
+  ...['ink', 'muted', 'faint', 'accent', 'warn', 'danger'].flatMap((text) => [[text, 'bg'], [text, 'surface']]),
   ['ink', 'warn-soft'], ['muted', 'warn-soft'], ['accent', 'warn-soft'], ['warn', 'warn-soft'],
   ['ink', 'accent-soft'], ['muted', 'accent-soft'],
   ['accent', 'accent-soft'], ['bg', 'ink'],
+  // Solid buttons in the UI kit: bg-colored text on the fill.
+  ['bg', 'accent'], ['bg', 'danger'],
+  ['ink', 'danger-soft'], ['danger', 'danger-soft'],
   ['toast-muted', 'ink'], ['toast-accent', 'ink'],
 ]
 

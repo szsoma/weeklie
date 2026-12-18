@@ -29,7 +29,7 @@ Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, and data th
 ## Stack
 
 - **React 19** + **Vite** + **TypeScript**
-- **Tailwind CSS v4** (color tokens in `src/index.css`, light and dark)
+- **Tailwind CSS v4** (color tokens in `src/index.css`, light and dark), with the project's own UI kit in `src/ui`
 - **Zustand** for state
 - **@dnd-kit** for drag-and-drop reordering
 - **Supabase** for accounts (Google sign-in) and planner data
@@ -64,6 +64,8 @@ src/
 ├── components/      # UI: WeekBoard (desktop) and WeekFlow (phone), TaskRow,
 │                    #     TaskDetails, OpenEarlier, CaptureBar, BacklogPopover,
 │                    #     WrapUp, WeekHeader, dialogs
+├── ui/              # UI kit: Button, Field, Dialog, Popover, … (see src/ui/README.md;
+│                    #     gallery at /ui in dev)
 ├── hooks/           # React hooks (useWeekSections, useTaskDrag, useToday,
 │                    #              useIsBoard, useGlobalShortcuts, …)
 ├── lib/             # Pure helpers (capture-parse, open-earlier, week-sections,
