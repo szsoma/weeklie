@@ -23,6 +23,9 @@ export async function runSlashCommand(id: SlashCommandId, text: string, { board 
       if (board) state.setBacklogOpen(true)
       focusColumn('backlog')
       return
+    case 'plan':
+      state.openPlan()
+      return
     case 'wrap-up':
       state.setWrapUpOpen(true)
       return

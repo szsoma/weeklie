@@ -32,6 +32,7 @@ export default function AppMenu({
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const openPlan = useStore((s) => s.openPlan)
   const run = (action: () => void) => () => {
     action()
     onDone()
@@ -43,6 +44,7 @@ export default function AppMenu({
         <img src="/weekly-logo-light.svg" alt="Weekly" className="logo-on-light-theme h-6 w-auto" />
         <img src="/weekly-logo.svg" alt="Weekly" className="logo-on-dark-theme h-6 w-auto" />
       </div>
+      <button type="button" onClick={run(() => openPlan())} className={ITEM_CLASS}>Plan the week</button>
       <button type="button" onClick={run(() => setWrapUpOpen(true))} className={ITEM_CLASS}>Wrap up the week</button>
       <button type="button" onClick={run(printWeek)} className={ITEM_CLASS}>Print week</button>
       <button type="button" onClick={run(onShowFeatures)} className={ITEM_CLASS}>Features</button>

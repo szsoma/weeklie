@@ -27,6 +27,7 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
   const weekStart = useStore((s) => s.currentWeekStart)
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const openPlan = useStore((s) => s.openPlan)
   const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
   const tagFilter = useStore((s) => s.tagFilter)
   const setTagFilter = useStore((s) => s.setTagFilter)
@@ -85,7 +86,12 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
           {board && thisWeekButton && <div className="ml-1.5">{thisWeekButton}</div>}
         </div>
         {board && (
-          <button type="button" title="Wrap up the week (W)" onClick={() => setWrapUpOpen(true)} className="secondary-btn ml-auto h-9! px-3.5! text-[14px]!">
+          <button type="button" title="Plan the week (P)" onClick={() => openPlan()} className="secondary-btn ml-auto h-9! px-3.5! text-[14px]!">
+            Plan
+          </button>
+        )}
+        {board && (
+          <button type="button" title="Wrap up the week (W)" onClick={() => setWrapUpOpen(true)} className="secondary-btn h-9! px-3.5! text-[14px]!">
             Wrap up
           </button>
         )}

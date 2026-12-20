@@ -13,7 +13,7 @@ export function useGlobalShortcuts(isBoard: boolean) {
       const {
         openTaskId, backlogOpen, setOpenTask, setBacklogOpen, openKeyboardHelp,
         currentWeekStart, setCurrentWeekStart, setWrapUpOpen, toast, dismissToast,
-        tagFilter, setTagFilter,
+        tagFilter, setTagFilter, openPlan,
       } = useStore.getState()
 
       if (event.key === 'Escape') {
@@ -83,6 +83,9 @@ export function useGlobalShortcuts(isBoard: boolean) {
           break
         case 'w':
           setWrapUpOpen(true)
+          break
+        case 'p':
+          openPlan()
           break
         default:
           return

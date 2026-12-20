@@ -138,8 +138,8 @@ export function countByDay(tasks: Task[], weekDays: string[]): Record<string, nu
 
 Use `getOpenEarlier` for leftovers so Plan mode and "Still open from earlier" never disagree.
 
-- [ ] **Step 1: Failing tests** for `buildPlanQueue` (order; done and deleted tasks left out; habit tasks left out; empty when nothing to plan) and `countByDay`.
-- [ ] **Step 2: Dialog.** A focus-trapped dialog (reuse `useFocusTrap`), built like `WrapUp`:
+- [x] **Step 1: Failing tests** for `buildPlanQueue` (order; done and deleted tasks left out; habit tasks left out; empty when nothing to plan) and `countByDay`.
+- [x] **Step 2: Dialog.** A focus-trapped dialog (reuse `useFocusTrap`), built like `WrapUp`:
   - header: `Plan Week 52` and `3 of 12`;
   - the card: title, note, tags, and "Moved 3 times" when `rolled_over_count > 1`;
   - a row of seven day buttons (`Mon 21` … `Sun 27`) with the count from `countByDay` under each; days that `canMoveTo` refuses are disabled;
@@ -147,8 +147,8 @@ Use `getOpenEarlier` for leftovers so Plan mode and "Still open from earlier" ne
   - Keys: `1`–`7` day, `B` backlog, `S` or `→` skip, `X` let go, `Esc` close. Shown as hints on the buttons.
   - The queue is built once when the dialog opens (like the wrap-up totals), so items don't jump while you work.
   - End screen: "Planned 9, kept 2 in the backlog, let go of 1" and a **Done** button.
-- [ ] **Step 3: Entry points.** Header button "Plan" (board), menu item "Plan the week" (both), `P` key, wrap-up's "Save and plan next week", and `/plan` if slash commands exist.
-- [ ] **Step 4: Gate, browser check** (open with `P`, send three tasks with `2`, `5`, `B`, undo a let-go from the toast, finish; phone size: day buttons wrap into two rows and stay 44 px tall), **commit** `feat: plan the week one task at a time`.
+- [x] **Step 3: Entry points.** Header button "Plan" (board), menu item "Plan the week" (both), `P` key, wrap-up's "Save and plan next week", and `/plan` if slash commands exist.
+- [x] **Step 4: Gate, browser check** (open with `P`, send three tasks with `2`, `5`, `B`, undo a let-go from the toast, finish; phone size: day buttons wrap into two rows and stay 44 px tall), **commit** `feat: plan the week one task at a time`.
 
 ---
 

@@ -27,6 +27,7 @@ function WrapUpDialog() {
   const carryTasks = useStore((s) => s.carryTasks)
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const openPlan = useStore((s) => s.openPlan)
   const todayKey = useToday()
 
   const weekId = getWeekId(weekStart)
@@ -106,7 +107,10 @@ function WrapUpDialog() {
       return
     }
     setWrapUpOpen(false)
-    if (planNextWeek) void setCurrentWeekStart(nextWeek(weekStart))
+    if (planNextWeek) {
+      await setCurrentWeekStart(nextWeek(weekStart))
+      openPlan()
+    }
   }
 
   return (
