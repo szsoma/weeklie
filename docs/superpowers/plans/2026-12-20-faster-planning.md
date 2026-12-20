@@ -281,18 +281,18 @@ Commands and what they run (`run-slash-command.ts` takes `{ board }` for layout)
 | `/focus <text>` | | `saveIntention(currentWeekStart, text)`, toast "Focus saved" |
 | `/shortcuts` | `keys`, `help` | `openKeyboardHelp()` |
 
-- [ ] **Step 1: Failing pure tests:** `readSlash('call Bob')` is `null`; `readSlash(' /x')` is `null` (leading space escapes); `matchSlash('/')` lists all in table order; `matchSlash('/ne')[0].command.id === 'next-week'`; `matchSlash('/prev')[0].command.id === 'last-week'`; `matchSlash('/focus Ship the site')[0]` has `text === 'Ship the site'`; `matchSlash('/zzz')` is empty; case is ignored (`/NEXT`).
+- [x] **Step 1: Failing pure tests:** `readSlash('call Bob')` is `null`; `readSlash(' /x')` is `null` (leading space escapes); `matchSlash('/')` lists all in table order; `matchSlash('/ne')[0].command.id === 'next-week'`; `matchSlash('/prev')[0].command.id === 'last-week'`; `matchSlash('/focus Ship the site')[0]` has `text === 'Ship the site'`; `matchSlash('/zzz')` is empty; case is ignored (`/NEXT`).
 
-- [ ] **Step 2: Menu component.** `SlashMenu` renders above the bar in the same `floating` panel as the day picker: a `role="listbox"` with one `role="option"` per match (name in bold, hint muted). Props: `matches`, `activeIndex`, `onPick(index)`. With no matches it shows one muted line: `No command called “/zzz”. Start with a space to add it as a task.`
+- [x] **Step 2: Menu component.** `SlashMenu` renders above the bar in the same `floating` panel as the day picker: a `role="listbox"` with one `role="option"` per match (name in bold, hint muted). Props: `matches`, `activeIndex`, `onPick(index)`. With no matches it shows one muted line: `No command called “/zzz”. Start with a space to add it as a task.`
 
-- [ ] **Step 3: Wire the bar.** When `readSlash(text)` is not null:
+- [x] **Step 3: Wire the bar.** When `readSlash(text)` is not null:
   - skip `parseCapture` highlighting; color the whole command text with `text-accent`;
   - hide the day chip;
   - the input gets `role="combobox"`, `aria-expanded`, `aria-controls` (listbox id) and `aria-activedescendant`;
   - `↑`/`↓` move `activeIndex`; `Tab` completes the active command's name (adds a trailing space for `focus`); `Enter` runs the active command and clears the bar; `Esc` clears the text (a second `Esc` blurs, as now);
   - a `/focus` with no text completes instead of running.
 
-- [ ] **Step 4: Gate, browser check** (`/n` Enter → next week; `/focus Ship it` → header shows it; `/zzz` Enter adds nothing; ` /etc` adds a task "/etc"), **commit** `feat: slash commands in the input bar`.
+- [x] **Step 4: Gate, browser check** (`/n` Enter → next week; `/focus Ship it` → header shows it; `/zzz` Enter adds nothing; ` /etc` adds a task "/etc"), **commit** `feat: slash commands in the input bar`.
 
 ---
 

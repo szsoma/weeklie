@@ -1,6 +1,6 @@
 import type { ThemeMode } from '../hooks/useTheme'
-import { goToLogin } from '../lib/app-mode'
 import { isAppleDevice } from '../lib/apple-reminders'
+import { printWeek } from '../lib/print'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 
@@ -32,11 +32,6 @@ export default function AppMenu({
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
-  const showToast = useStore((s) => s.showToast)
-  const printWeek = () => {
-    if (!isDemoMode) return window.print()
-    showToast('Sign in to print your week', { label: 'Sign in', run: goToLogin })
-  }
   const run = (action: () => void) => () => {
     action()
     onDone()

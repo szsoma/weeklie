@@ -8,10 +8,13 @@ import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
 import { IMPORTANT_COLOR } from '../lib/important'
 import { requestReminderPermission } from '../lib/reminders'
+import { runSlashCommand } from '../lib/run-slash-command'
+import { SLASH_MENU_ID, matchSlash, readSlash, slashOptionId } from '../lib/slash-commands'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import DayPicker from './DayPicker'
 import HighlightInput from './HighlightInput'
+import SlashMenu from './SlashMenu'
 import { CalendarIcon, CloseIcon, NoteIcon, PlusIcon } from './icons'
 
 const NOTHING_IGNORED: ReadonlySet<string> = new Set()
@@ -34,6 +37,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
   /** Day chosen from the list. It beats any day in the text. */
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
   const formRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -45,11 +49,15 @@ export default function CaptureBar({ board }: { board: boolean }) {
     [text, todayKey, weekStart, fallback, ignored],
   )
   const date = picked === undefined ? parsed.date : picked
-  const adding = text.trim() !== '' || captureDay !== undefined || picked !== undefined
+  // "/" at the start makes the bar a command list instead.
+  const slash = readSlash(text)
+  const slashMatches = useMemo(() => matchSlash(text), [text])
+  const active = Math.min(activeIndex, Math.max(slashMatches.length - 1, 0))
+  const adding = !slash && (text.trim() !== '' || captureDay !== undefined || picked !== undefined)
 
   // Words in progress ("@1", "@fr") are marked too, as a hint that they count.
   const pending = findPendingDueTimeToken(text)
-  const ranges = pending === null || parsed.matches.some((match) => match.start <= pending && pending < match.end)
+  const ranges = slash ? [{ start: 0, end: text.length }] : pending === null || parsed.matches.some((match) => match.start <= pending && pending < match.end)
     ? parsed.matches
     : [...parsed.matches, { start: pending, end: text.length }]
 
@@ -69,14 +77,31 @@ export default function CaptureBar({ board }: { board: boolean }) {
 
   const reset = () => {
     setText('')
+    setActiveIndex(0)
     setIgnored(NOTHING_IGNORED)
     setPicked(undefined)
     setPickerOpen(false)
     setCaptureDay(undefined)
   }
 
+  const runCommand = (index: number) => {
+    const match = slashMatches[index]
+    if (!match) return
+    if (match.command.takesText && !match.text) {
+      setText(`/${match.command.name} `)
+      inputRef.current?.focus()
+      return
+    }
+    reset()
+    void runSlashCommand(match.command.id, match.text, { board })
+  }
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (slash) {
+      runCommand(active)
+      return
+    }
     const { title, dueTime, important, note } = parsed
     if (!title) {
       inputRef.current?.focus()
@@ -105,7 +130,10 @@ export default function CaptureBar({ board }: { board: boolean }) {
 
   return (
     <form ref={formRef} onSubmit={(event) => { void submit(event) }} className="relative min-w-0 flex-1">
-      {pickerOpen && (
+      {slash && (
+        <SlashMenu query={slash.raw} matches={slashMatches} activeIndex={active} onPick={runCommand} />
+      )}
+      {pickerOpen && !slash && (
         <div className="floating absolute right-0 bottom-[calc(100%+0.5rem)] z-30 grid w-full max-w-[430px] gap-2 rounded-2xl p-3.5">
           <div className="section-label">Add to</div>
           <DayPicker
@@ -135,12 +163,35 @@ export default function CaptureBar({ board }: { board: boolean }) {
           autoComplete="off"
           enterKeyHint="done"
           aria-label="Add a task"
-          placeholder={board ? 'Add a task, like “call Anna fri 3pm”' : 'Try “gym fri 7am”'}
+          placeholder={board ? 'Add a task like “call Anna fri 3pm”, or / for commands' : 'Try “gym fri 7am”'}
+          role="combobox"
+          aria-expanded={slash !== null}
+          aria-controls={slash ? SLASH_MENU_ID : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={slash && slashMatches.length > 0 ? slashOptionId(active) : undefined}
           onChange={(event) => {
             setText(event.target.value)
+            setActiveIndex(0)
             if (event.target.value.trim() === '') setIgnored(NOTHING_IGNORED)
           }}
           onKeyDown={(event) => {
+            if (slash && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && slashMatches.length > 0) {
+              event.preventDefault()
+              const step = event.key === 'ArrowDown' ? 1 : -1
+              setActiveIndex((active + step + slashMatches.length) % slashMatches.length)
+              return
+            }
+            if (slash && event.key === 'Tab' && !event.shiftKey && slashMatches[active]) {
+              event.preventDefault()
+              const { command } = slashMatches[active]
+              setText(`/${command.name}${command.takesText ? ' ' : ''}`)
+              return
+            }
+            if (slash && event.key === 'Escape') {
+              event.stopPropagation()
+              reset()
+              return
+            }
             if (event.key !== 'Escape') return
             if (pickerOpen) {
               event.stopPropagation()
@@ -152,7 +203,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
           }}
           className="h-11 w-full min-w-0 bg-transparent text-[16px] text-ink outline-none placeholder:text-faint"
         />
-        <div
+        {!slash && <div
           className={`flex h-11 flex-none items-center rounded-xl lg:h-10 text-[14px] font-semibold ${
             adding ? 'bg-accent-soft text-accent' : 'bg-ink/[0.06] text-muted'
           }`}
@@ -190,7 +241,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
               <CloseIcon className="size-3.5" />
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </form>
   )
