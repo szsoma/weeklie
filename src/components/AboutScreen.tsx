@@ -45,6 +45,11 @@ export default function AboutScreen({ onClose }: Props) {
           words, drag it to the day that suits, decide what happens to anything
           unfinished, and wrap up the week when it ends.
         </p>
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          Nothing moves without you: unfinished tasks wait for your decision
+          instead of piling up. Try the demo without an account, then sign in
+          with Google to keep your planner on every device.
+        </p>
       </div>
     </div>
   );

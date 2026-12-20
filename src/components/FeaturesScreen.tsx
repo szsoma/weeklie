@@ -21,7 +21,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Always your choice",
-        desc: "The bar shows where a task will go before you save it. Press the day to change it, or × to keep the words in the title.",
+        desc: "The bar shows where a task will go before you save it. Press the day to change it, or × to keep the words in the title. Changed your mind? Undo in the confirmation takes it back.",
       },
     ],
   },
@@ -38,7 +38,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Backlog",
-        desc: "A place for tasks without a day, with a Find box.",
+        desc: "A place for tasks without a day, with a Find box. Type “later” or “someday” at the end of a task to send it there.",
       },
       {
         name: "Repeating tasks",
@@ -59,7 +59,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Reminders",
-        desc: "A task with a time sends a notification on its day, with a Mark done action.",
+        desc: "A task with a time sends a notification on its day, with a Mark done action. They are most reliable while Weekly is open.",
       },
       {
         name: "Apple Reminders",
@@ -76,7 +76,28 @@ const groups: FeatureGroup[] = [
     items: [
       {
         name: "Wrap up",
-        desc: "See how much you finished, send what is left to next week or the backlog, and write a short note. Then plan the next week.",
+        desc: "See how much you finished, send what is left to next week or the backlog, and write a short note. Then plan the next week. Wrap up every week to keep your streak going.",
+      },
+    ],
+  },
+  {
+    title: "Your planner",
+    items: [
+      {
+        name: "Try it first",
+        desc: "The demo needs no account: 3 tasks a day, no printing, and everything stays in this browser. Reset demo data in the menu starts it over.",
+      },
+      {
+        name: "Your account",
+        desc: "Sign in with Google to keep your planner on every device. Delete account in the menu erases it and everything in it.",
+      },
+      {
+        name: "Light or dark",
+        desc: "Pick System, Light or Dark under Theme in the menu.",
+      },
+      {
+        name: "Install it",
+        desc: "Install Weekly from your browser to open it like an app, in its own window.",
       },
     ],
   },
