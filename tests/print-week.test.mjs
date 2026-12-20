@@ -5,9 +5,10 @@ import test from 'node:test'
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 
 test('accounts print the visible week on an A4 landscape sheet; the demo asks to sign in', () => {
-  const menu = read('components/AppMenu.tsx')
-  assert.match(menu, /if \(!isDemoMode\) return window\.print\(\)/)
-  assert.match(menu, /Sign in to print your week/)
+  const print = read('lib/print.ts')
+  assert.match(print, /if \(!isDemoMode\) \{\s*window\.print\(\)/)
+  assert.match(print, /Sign in to print your week/)
+  assert.match(read('components/AppMenu.tsx'), /onClick=\{run\(printWeek\)\}/)
   assert.match(read('App.tsx'), /isDemoMode \? <PrintSignIn \/> : <PrintWeek \/>/)
   assert.match(read('index.css'), /@page\s*\{\s*size: A4 landscape/)
 })
