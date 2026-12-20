@@ -8,6 +8,7 @@ import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
 import { IMPORTANT_COLOR } from '../lib/important'
 import { readPastedLines } from '../lib/paste-lines'
+import { formatTags } from '../lib/tags'
 import { requestReminderPermission } from '../lib/reminders'
 import { runSlashCommand } from '../lib/run-slash-command'
 import { SLASH_MENU_ID, matchSlash, readSlash, slashOptionId } from '../lib/slash-commands'
@@ -113,6 +114,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
         due_time: read.dueTime,
         color: read.important ? IMPORTANT_COLOR : null,
         note: read.note,
+        tags: read.tags,
         silent: true,
       })
       if (!task) {
@@ -147,7 +149,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
       runCommand(active)
       return
     }
-    const { title, dueTime, important, note } = parsed
+    const { title, dueTime, important, note, tags } = parsed
     if (!title) {
       inputRef.current?.focus()
       return
@@ -159,9 +161,10 @@ export default function CaptureBar({ board }: { board: boolean }) {
     }
     reset()
     if (dueTime) void requestReminderPermission()
-    const task = await addTask(title, date, { due_time: dueTime, color: important ? IMPORTANT_COLOR : null, note })
+    const task = await addTask(title, date, { due_time: dueTime, color: important ? IMPORTANT_COLOR : null, note, tags })
     if (task) {
-      const extras = [important && 'important', note && 'with a note'].filter(Boolean).join(', ')
+      const extras = [important && 'important', note && 'with a note', tags.length > 0 && formatTags(tags)]
+        .filter(Boolean).join(', ')
       showToast(`Added to ${dayLabel(date, todayKey)}${dueTime ? `, ${dueTime}` : ''}${extras ? ` · ${extras}` : ''}`, {
         label: 'Undo',
         run: () => { void deleteTask(task.id, { silent: true }) },
@@ -265,7 +268,8 @@ export default function CaptureBar({ board }: { board: boolean }) {
             type="button"
             aria-expanded={pickerOpen}
             aria-label={`Goes to ${dayLabel(date, todayKey)}${parsed.dueTime ? ` at ${parsed.dueTime}` : ''}${
-              parsed.important ? ', important' : ''}${parsed.note ? ', with a note' : ''}. Change day`}
+              parsed.important ? ', important' : ''}${parsed.note ? ', with a note' : ''}${
+              parsed.tags.length ? `, tagged ${formatTags(parsed.tags)}` : ''}. Change day`}
             onClick={() => {
               // The list opens where the phone shows the last confirmation.
               if (!board) dismissToast()
@@ -278,6 +282,11 @@ export default function CaptureBar({ board }: { board: boolean }) {
             {dayLabel(date, todayKey)}
             {parsed.dueTime && ` · ${parsed.dueTime}`}
             {parsed.note && <NoteIcon className="size-3.5" />}
+            {parsed.tags.length > 0 && (
+              <span className="max-w-24 truncate font-medium">
+                #{parsed.tags[0]}{parsed.tags.length > 1 && ` +${parsed.tags.length - 1}`}
+              </span>
+            )}
           </button>
           {parsed.matches.length > 0 && (
             <button

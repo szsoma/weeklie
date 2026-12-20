@@ -29,6 +29,11 @@ alter table public.tasks
 
 create index if not exists tasks_user_date_idx on public.tasks (user_id, date);
 
+-- Tags, see migrations/20261221000000_task_tags.sql.
+alter table public.tasks
+  add column if not exists tags text[] not null default '{}';
+create index if not exists tasks_user_tags_idx on public.tasks using gin (tags);
+
 create table if not exists public.task_events (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,

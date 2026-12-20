@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { formatWeekLabel, formatWeekMeta, parseDateKey } from '../dates'
 import { useWeekSections } from '../hooks/useWeekSections'
 import { isImportant } from '../lib/important'
+import { taskTags } from '../lib/tags'
 import { getWeekFocus } from '../lib/week-focus'
 import type { DaySection } from '../lib/week-sections'
 import { useStore } from '../store'
@@ -29,6 +30,7 @@ function DayTasks({ section }: { section: DaySection }) {
         {task.date && task.date !== dateKey && <small>From {format(parseDateKey(task.date), 'EEE, MMM d')}</small>}
         {task.due_time && <small>{task.due_time}</small>}
         {task.note && <small>{task.note}</small>}
+        {taskTags(task).length > 0 && <small>{taskTags(task).map((tag) => `#${tag}`).join(' ')}</small>}
       </div>
     </div>
   ))

@@ -71,12 +71,14 @@ create index if not exists tasks_user_tags_idx on public.tasks using gin (tags);
 - `parseTagList(text: string): string[]` — for the details field: `"#Acme, home  #acme"` → `['acme', 'home']` (unique, in order).
 - `formatTags(tags: string[]): string` — `'#acme #home'`.
 
-- [ ] **Step 1: Failing tests.** Parser: `'homepage hero #Acme fri'` → title `homepage hero`, date Friday, `tags: ['acme']`; two tags; repeated tag once; `'issue #42'` keeps `#42`; `'a#b'` keeps it; tags are matches (highlighted, the × keeps them); a tag after ` // ` belongs to the note. Helpers: the three functions above, including 33-character tags refused.
-- [ ] **Step 2: Migration + schema + types + demo default.** Add the README line: "**Required before deploying tags:** apply `20261221000000_task_tags.sql`. Without it every new task fails to save (PostgREST rejects the unknown `tags` column)." Deploy order matters more than for earlier migrations, because `addTask` sends the column on every insert.
-- [ ] **Step 3: Parser and bar.** In `parseCapture`, read tags from the body the same way as `!` (blank them, add matches). `CaptureBar` passes `tags` to `addTask`; the chip shows the first tag (`#acme`, `+1` for more).
-- [ ] **Step 4: Show and edit.** `TagChips` renders small muted `#acme` pills after the title in `TaskRow` (one line, truncated) and in the printed week. In `TaskDetails`, a "Tags" field (`formatTags` / `parseTagList`), saved on blur like the note.
-- [ ] **Step 5: Filter.** Clicking a tag chip sets `tagFilter`. While set: tasks without the tag are dimmed (`opacity-40`), not hidden, so days keep their shape and drag targets stay put; a pill above the board/list says `Showing #acme ×`; `Esc` clears it (add to `useGlobalShortcuts`'s Escape chain, after open task and backlog).
-- [ ] **Step 6: Gate, browser check** (add `site copy #acme fri !`, click `#acme`, other tasks dim, Esc clears; edit tags in details; print preview shows them), **commit** `feat: tag tasks with #words`.
+- [x] **Step 1: Failing tests.** Parser: `'homepage hero #Acme fri'` → title `homepage hero`, date Friday, `tags: ['acme']`; two tags; repeated tag once; `'issue #42'` keeps `#42`; `'a#b'` keeps it; tags are matches (highlighted, the × keeps them); a tag after ` // ` belongs to the note. Helpers: the three functions above, including 33-character tags refused.
+- [x] **Step 2: Migration + schema + types + demo default.** Add the README line: "**Required before deploying tags:** apply `20261221000000_task_tags.sql`. Without it every new task fails to save (PostgREST rejects the unknown `tags` column)." Deploy order matters more than for earlier migrations, because `addTask` sends the column on every insert.
+- [x] **Step 3: Parser and bar.** In `parseCapture`, read tags from the body the same way as `!` (blank them, add matches). `CaptureBar` passes `tags` to `addTask`; the chip shows the first tag (`#acme`, `+1` for more).
+- [x] **Step 4: Show and edit.** `TagChips` renders small muted `#acme` pills after the title in `TaskRow` (one line, truncated) and in the printed week. In `TaskDetails`, a "Tags" field (`formatTags` / `parseTagList`), saved on blur like the note.
+- [x] **Step 5: Filter.** Clicking a tag chip sets `tagFilter`. While set: tasks without the tag are dimmed (`opacity-40`), not hidden, so days keep their shape and drag targets stay put; a pill above the board/list says `Showing #acme ×`; `Esc` clears it (add to `useGlobalShortcuts`'s Escape chain, after open task and backlog).
+- [x] **Step 6: Gate, browser check** (add `site copy #acme fri !`, click `#acme`, other tasks dim, Esc clears; edit tags in details; print preview shows them), **commit** `feat: tag tasks with #words`.
+
+**As built (differences from the steps above):** tags on a row are plain text, not buttons, because the row's title is already a button and buttons can't nest. The filter is set from the tag buttons in task details ("Show only #acme"), with `/tag acme`, and cleared by the header pill or `Esc`. `addTask` sends `tags` only when there are some, so plain tasks keep saving on a database without the column.
 
 ---
 

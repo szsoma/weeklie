@@ -14,6 +14,7 @@ export type Task = {
   planned_date: string | null; // original scheduled date before rollover
   rolled_over_count: number;
   last_rolled_over_at: string | null; // date-only string "2026-06-14"
+  tags?: string[] | null; // lower case, no "#"; missing on rows saved before tags (read with taskTags)
 };
 
 export type TaskEventType =

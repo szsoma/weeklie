@@ -50,6 +50,7 @@ type AddTaskOptions = Partial<Pick<
   'color' | 'note' | 'due_time' | 'planned_date' | 'order'
 >> & {
   silent?: boolean;
+  tags?: string[];
 };
 
 type ReviewPersistencePayload = Partial<WeekReview>
@@ -95,6 +96,8 @@ type State = {
   /** Where the task being typed would go. Undefined when nothing is being added. */
   captureTarget: string | null | undefined
   wrapUpOpen: boolean
+  /** Tasks without this tag are dimmed. Null shows everything. */
+  tagFilter: string | null
   focusedColumnId: FocusColumnId
   focusedTaskId: string | null
   keyboardHelpOpen: boolean
@@ -126,6 +129,7 @@ type Actions = {
   setCaptureDay: (day: string | null | undefined) => void
   setCaptureTarget: (day: string | null | undefined) => void
   setWrapUpOpen: (open: boolean) => void
+  setTagFilter: (tag: string | null) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
   restoreTask: (task: Task) => Promise<void>
@@ -230,6 +234,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   captureDay: undefined,
   captureTarget: undefined,
   wrapUpOpen: false,
+  tagFilter: null,
   focusedColumnId: null,
   focusedTaskId: null,
   keyboardHelpOpen: false,
@@ -294,6 +299,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     captureDay: undefined,
     captureTarget: undefined,
     wrapUpOpen: false,
+    tagFilter: null,
     focusedColumnId: null,
     focusedTaskId: null,
     keyboardHelpOpen: false,
@@ -322,6 +328,9 @@ export const useStore = create<State & Actions>((set, get) => ({
       planned_date: options.planned_date ?? date,
       rolled_over_count: 0,
       last_rolled_over_at: null,
+      // Sent only when there are tags, so adding plain tasks keeps working on a
+      // database without the column (see 20261221000000_task_tags.sql).
+      ...(options.tags?.length ? { tags: options.tags } : {}),
     }
     // optimistic insert; revert on error
     set({ tasks: [...tasks, task] })
@@ -560,6 +569,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   setCaptureTarget: (day) => set({ captureTarget: day }),
 
   setWrapUpOpen: (open) => set({ wrapUpOpen: open }),
+
+  setTagFilter: (tag) => set({ tagFilter: tag }),
 
   setFocusedColumn: (columnId) => set({ focusedColumnId: columnId }),
 

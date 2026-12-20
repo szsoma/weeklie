@@ -10,6 +10,7 @@ const SCHEMA = file('../supabase/schema.sql')
 const NEW_MIGRATIONS = [
   file('../supabase/migrations/20261207000000_review_completion_marker.sql'),
   file('../supabase/migrations/20261207010000_drop_habit_instances_updated_at_trigger.sql'),
+  file('../supabase/migrations/20261221000000_task_tags.sql'),
 ]
 const USER = '00000000-0000-0000-0000-000000000001'
 
@@ -44,6 +45,11 @@ test('schema.sql replays twice on an empty database and habit instances accept u
          values ('i1', 'h1', '${USER}', 't1', '2026-12-07', '2026-12-07')`)
     sql(`update public.habit_instances set period_start = '2026-12-07' where id = 'i1'`)
     assert.equal(sql('select count(*) from public.habit_instances'), '1')
+
+    // Tags: old rows get an empty list; new ones keep theirs.
+    assert.equal(sql(`select tags = '{}' from public.tasks where id = 't1'`), 't')
+    sql(`insert into public.tasks (id, user_id, title, tags) values ('t2', '${USER}', 'Copy', '{acme,site}')`)
+    assert.equal(sql(`select count(*) from public.tasks where tags @> '{acme}'`), '1')
   } finally {
     execFileSync('dropdb', ['--if-exists', db])
   }

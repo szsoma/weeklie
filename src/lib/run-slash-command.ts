@@ -4,6 +4,7 @@ import { focusColumn } from './keyboard'
 import { goToToday } from './navigation'
 import { printWeek } from './print'
 import type { SlashCommandId } from './slash-commands'
+import { normalizeTag } from './tags'
 
 /** Does what a slash command says. `board` is the wide layout. */
 export async function runSlashCommand(id: SlashCommandId, text: string, { board }: { board: boolean }): Promise<void> {
@@ -35,6 +36,12 @@ export async function runSlashCommand(id: SlashCommandId, text: string, { board 
         state.showToast("Couldn't save the focus. Try again.")
       }
       return
+    case 'tag': {
+      const tag = normalizeTag(text)
+      state.setTagFilter(tag)
+      if (text.trim() && !tag) state.showToast('Tags start with a letter, like #acme')
+      return
+    }
     case 'shortcuts':
       state.openKeyboardHelp()
       return

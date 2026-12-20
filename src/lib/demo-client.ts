@@ -73,7 +73,7 @@ function tableDefaults(table: string, row: Row): Row {
   if (table === 'tasks') Object.assign(base, {
     done: false, done_at: null, color: null, note: null, due_time: null, order: 1,
     updated_at: now, deleted_at: null, planned_date: null, rolled_over_count: 0,
-    last_rolled_over_at: null,
+    last_rolled_over_at: null, tags: [],
   })
   if (table === 'week_reviews') Object.assign(base, { updated_at: now, reviewed_at: null, intention: null })
   if (table === 'habit_templates') Object.assign(base, { updated_at: now, active: true, target_per_period: 1 })

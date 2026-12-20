@@ -1,6 +1,7 @@
 import { addDays } from 'date-fns'
 import { formatDate, getWeekStart, parseDateKey } from '../dates.ts'
 import { AT_DAY_WORDS, findDueTimeTokens } from './due-time-token.ts'
+import { TAG } from './tags.ts'
 
 // "gym fri 7am" → "gym", Friday, 07:00.
 //
@@ -29,6 +30,8 @@ export type CaptureParse = {
   important: boolean
   /** The text after " // ", or null. */
   note: string | null
+  /** "#acme" words, lower case without "#", each once. */
+  tags: string[]
   /** Ranges of the input that were read as a day, a time, a "!" or the note, in order. */
   matches: CaptureMatch[]
 }
@@ -114,6 +117,8 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
   const atTimes = findDueTimeTokens(body).filter(t => !keep(body.slice(t.start, t.end)))
   const atDays = tokens(AT_DAY)
   const bangs = tokens(LONE_BANG)
+  const tagWords = tokens(TAG)
+  const tags = [...new Set(tagWords.map(({ text }) => text.slice(1).toLowerCase()))]
   let dueTime = atTimes.at(-1)?.time ?? null
   let date = context.fallback
   let dayFound = false
@@ -124,7 +129,7 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
   }
 
   // Blank out the @ words and the "!", then take words off either end until nothing fits.
-  const found: CaptureMatch[] = [...atTimes, ...atDays, ...bangs].map(({ start, end }) => ({ start, end }))
+  const found: CaptureMatch[] = [...atTimes, ...atDays, ...bangs, ...tagWords].map(({ start, end }) => ({ start, end }))
   matches.push(...found)
   let rest = body
   for (const { start, end } of found) {
@@ -176,8 +181,9 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
       dueTime: null,
       important: false,
       note: null,
+      tags: [],
       matches: [],
     }
   }
-  return { title, date, dueTime, important: bangs.length > 0, note, matches }
+  return { title, date, dueTime, important: bangs.length > 0, note, tags, matches }
 }

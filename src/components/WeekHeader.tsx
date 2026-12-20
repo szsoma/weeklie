@@ -8,7 +8,7 @@ import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import AppMenu from './AppMenu'
 import WeekFocus from './WeekFocus'
-import { ChevronLeftIcon, ChevronRightIcon, MoreIcon } from './icons'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, MoreIcon } from './icons'
 
 const SIGN_IN_CLASS =
   'inline-flex items-center rounded-xl bg-ink px-3.5 text-[14px] font-semibold whitespace-nowrap text-bg transition-opacity hover:opacity-80'
@@ -28,6 +28,8 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
   const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
+  const tagFilter = useStore((s) => s.tagFilter)
+  const setTagFilter = useStore((s) => s.setTagFilter)
   const [menuOpen, setMenuOpen] = useState(false)
   const thisWeekShown = formatDate(weekStart) === formatDate(getWeekStart(parseDateKey(useToday())))
   const [weekNumber] = formatWeekMeta(weekStart).split(' · ')
@@ -108,9 +110,21 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
         </div>
         {isDemoMode && board && <a href="/login" className={`${SIGN_IN_CLASS} h-9`}>Sign in</a>}
       </header>
-      <div className={`mx-auto flex w-full flex-none ${board ? '-mt-2.5 px-6 pb-2' : 'max-w-[680px] px-4 pb-1'}`}>
+      <div className={`mx-auto flex w-full flex-none items-center gap-2 ${board ? '-mt-2.5 px-6 pb-2' : 'max-w-[680px] px-4 pb-1'}`}>
         {/* Keyed by week, so an edit in progress does not follow to another week. */}
         <WeekFocus key={formatDate(weekStart)} weekStart={weekStart} focus={focus} />
+        {tagFilter && (
+          <button
+            type="button"
+            onClick={() => setTagFilter(null)}
+            title="Show every task (Esc)"
+            aria-label={`Showing only #${tagFilter}. Show every task`}
+            className="ml-auto inline-flex h-8 flex-none items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 text-[14px] font-semibold text-accent"
+          >
+            Showing #{tagFilter}
+            <CloseIcon className="size-3.5" />
+          </button>
+        )}
       </div>
     </>
   )

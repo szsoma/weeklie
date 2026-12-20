@@ -13,6 +13,7 @@ export function useGlobalShortcuts(isBoard: boolean) {
       const {
         openTaskId, backlogOpen, setOpenTask, setBacklogOpen, openKeyboardHelp,
         currentWeekStart, setCurrentWeekStart, setWrapUpOpen, toast, dismissToast,
+        tagFilter, setTagFilter,
       } = useStore.getState()
 
       if (event.key === 'Escape') {
@@ -21,6 +22,8 @@ export function useGlobalShortcuts(isBoard: boolean) {
           focusTaskRow(openTaskId)
         } else if (backlogOpen) {
           setBacklogOpen(false)
+        } else if (tagFilter) {
+          setTagFilter(null)
         }
         return
       }

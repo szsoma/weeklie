@@ -106,6 +106,8 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 
 **Also required before deploying accounts:** apply `supabase/migrations/20261217000000_delete_my_account.sql`. It adds the function behind **Delete account**; without it, deleting an account fails.
 
+**Required before deploying tags:** apply `supabase/migrations/20261221000000_task_tags.sql`. It adds `tasks.tags`. The app sends the column only for tasks that have tags, so plain tasks keep saving if the frontend lands first, but adding or editing tags fails until the migration is applied. Apply it first; it is harmless to older frontends.
+
 **Also required for the privacy policy:** apply `supabase/migrations/20261217010000_purge_deleted_tasks.sql`. It erases deleted tasks within 30 days, through a daily `pg_cron` job.
 
 ## Privacy and terms

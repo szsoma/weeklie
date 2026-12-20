@@ -5,6 +5,7 @@ import { useTaskSeries } from '../hooks/useTaskSeries'
 import { formatRecurrenceShort } from '../lib/habits'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
 import { findNeighborRow, focusNeighborColumn, focusTaskRow } from '../lib/keyboard'
+import { taskTags } from '../lib/tags'
 import { dateForDigit } from '../lib/week-keys'
 import { useStore } from '../store'
 import type { Task } from '../types'
@@ -34,6 +35,9 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
   const currentWeekStart = useStore((s) => s.currentWeekStart)
   const setOpenTask = useStore((s) => s.setOpenTask)
   const isOpen = useStore((s) => s.openTaskId === task.id)
+  const tags = taskTags(task)
+  // Dimmed, not hidden: days keep their shape and drag targets stay put.
+  const dimmed = useStore((s) => s.tagFilter !== null && !tags.includes(s.tagFilter))
   const series = useTaskSeries(task.id)
   const rowRef = useRef<HTMLDivElement>(null)
   const columnId = task.date ?? 'backlog'
@@ -125,7 +129,7 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`relative ${isDragging ? 'opacity-40' : ''}`}
+      className={`relative transition-opacity ${isDragging || dimmed ? 'opacity-40' : ''}`}
     >
       <div
         ref={rowRef}
@@ -185,7 +189,7 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
               )}
               {task.title}
             </span>
-            {(task.due_time || series || moves > 0) && (
+            {(task.due_time || series || moves > 0 || tags.length > 0) && (
               <span className="flex flex-wrap items-center gap-x-2.5 text-[13px] text-muted">
                 {task.due_time && (
                   <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums">
@@ -200,6 +204,7 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
                   </span>
                 )}
                 {moves > 0 && <span className="font-medium text-warn">Moved {moves}×</span>}
+                {tags.map((tag) => <span key={tag} className="font-medium">#{tag}</span>)}
               </span>
             )}
             {task.note && <span className="truncate text-[13px] text-muted">{task.note}</span>}

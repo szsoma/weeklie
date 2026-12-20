@@ -2,7 +2,7 @@
 
 export type SlashCommandId =
   | 'this-week' | 'next-week' | 'last-week' | 'backlog'
-  | 'wrap-up' | 'print' | 'focus' | 'shortcuts'
+  | 'wrap-up' | 'print' | 'focus' | 'tag' | 'shortcuts'
 
 export type SlashCommand = {
   id: SlashCommandId
@@ -22,6 +22,7 @@ export const SLASH_COMMANDS: SlashCommand[] = [
   { id: 'wrap-up', name: 'wrap up', aliases: ['wrap', 'review'], hint: 'Wrap up the week' },
   { id: 'print', name: 'print', aliases: [], hint: 'Print the week you are viewing' },
   { id: 'focus', name: 'focus', aliases: [], hint: 'Set the week’s focus: /focus ship the homepage', takesText: true },
+  { id: 'tag', name: 'tag', aliases: [], hint: 'Show only tasks with a tag: /tag acme', takesText: true },
   { id: 'shortcuts', name: 'shortcuts', aliases: ['keys', 'help'], hint: 'See every keyboard shortcut' },
 ]
 
