@@ -41,7 +41,7 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 | `N` or `Cmd/Ctrl + K` | Add a task |
 | `B` / `/` | Open the backlog / find in it |
 | `T` | Go to today |
-| `,` / `.` | Previous / next week (no AltGr needed on Hungarian or German layouts) |
+| `,` / `.` | Previous / next week (no AltGr needed on German, Hungarian or French layouts) |
 | `1`–`7` | Go to Monday–Sunday; on a selected task, move it there |
 | `I` | Mark the selected task important |
 | `W` | Wrap up the week |
@@ -50,6 +50,8 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 | Arrows, `Enter`, `Space`, `Shift + ←/→`, `Backspace`, `Esc` | Move, open, mark done, move a day, delete, close |
 
 Buttons with a key show it in their tooltip.
+
+Shortcuts follow the character a key types, so they work on QWERTZ, AZERTY and other Latin layouts (Shift is allowed: AZERTY types digits and `.` with it). On non-Latin layouts such as Russian or Greek, letter shortcuts use the key's position instead (`src/lib/shortcut-key.ts`).
 
 Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, and data that stays in their browser.
 

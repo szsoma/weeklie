@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { focusBacklogSearchInput, focusCaptureInput, focusColumn, focusTaskRow, isEditableShortcutTarget } from '../lib/keyboard'
 import { goToToday } from '../lib/navigation'
+import { shortcutKey } from '../lib/shortcut-key'
 import { dateForDigit } from '../lib/week-keys'
 import { nextWeek, prevWeek } from '../dates'
 import { useStore } from '../store'
@@ -28,14 +29,15 @@ export function useGlobalShortcuts(isBoard: boolean) {
         return
       }
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const key = shortcutKey(event)
+      if ((event.metaKey || event.ctrlKey) && key === 'k') {
         event.preventDefault()
         focusCaptureInput()
         return
       }
       // Undo the last change that offered it. In a text field Cmd+Z stays the
       // browser's own undo.
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && key === 'z') {
         if (isEditableShortcutTarget(event.target)) return
         if (toast?.action?.label === 'Undo') {
           event.preventDefault()
@@ -48,14 +50,14 @@ export function useGlobalShortcuts(isBoard: boolean) {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (isEditableShortcutTarget(event.target)) return
 
-      const day = dateForDigit(event.key, currentWeekStart)
+      const day = dateForDigit(key, currentWeekStart)
       if (day) {
         event.preventDefault()
         focusColumn(day)
         return
       }
 
-      switch (event.key.toLowerCase()) {
+      switch (key) {
         case 'n':
           focusCaptureInput()
           break
@@ -75,6 +77,7 @@ export function useGlobalShortcuts(isBoard: boolean) {
           openKeyboardHelp()
           break
         // Comma and period need no AltGr on common layouts, unlike [ and ].
+        // AZERTY types "." with Shift, which is allowed.
         case ',':
           void setCurrentWeekStart(prevWeek(currentWeekStart))
           break

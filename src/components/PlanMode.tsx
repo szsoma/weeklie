@@ -5,6 +5,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useToday } from '../hooks/useToday'
 import { getEndOrderForDate } from '../lib/reorder'
 import { buildPlanQueue, countByDay } from '../lib/plan-queue'
+import { shortcutKey } from '../lib/shortcut-key'
 import { taskTags } from '../lib/tags'
 import { canMoveTo, dateForDigit } from '../lib/week-keys'
 import { useStore } from '../store'
@@ -98,8 +99,8 @@ function PlanDialog({ only }: { only?: string[] }) {
       return
     }
     if (finished || (event.target as HTMLElement).tagName === 'INPUT') return
-    const day = dateForDigit(event.key, weekStart)
-    const key = event.key.toLowerCase()
+    const key = shortcutKey(event)
+    const day = dateForDigit(key, weekStart)
     if (day) sendTo(day)
     else if (key === 'b') keep()
     else if (key === 's' || event.key === 'ArrowRight') skip()

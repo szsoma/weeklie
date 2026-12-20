@@ -6,6 +6,7 @@ import { formatRecurrenceShort } from '../lib/habits'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
 import { findNeighborRow, focusNeighborColumn, focusTaskRow } from '../lib/keyboard'
 import { taskTags } from '../lib/tags'
+import { shortcutKey } from '../lib/shortcut-key'
 import { dateForDigit } from '../lib/week-keys'
 import { useStore } from '../store'
 import type { Task } from '../types'
@@ -72,7 +73,8 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.target !== event.currentTarget) return
     const plain = !event.metaKey && !event.ctrlKey && !event.altKey
-    const day = plain ? dateForDigit(event.key, currentWeekStart) : null
+    const key = shortcutKey(event)
+    const day = plain ? dateForDigit(key, currentWeekStart) : null
     if (day) {
       event.preventDefault()
       event.stopPropagation()
@@ -82,7 +84,7 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
       })
       return
     }
-    if (plain && event.key.toLowerCase() === 'i') {
+    if (plain && key === 'i') {
       event.preventDefault()
       event.stopPropagation()
       void updateTask(task.id, { color: isImportant(task) ? null : IMPORTANT_COLOR })
