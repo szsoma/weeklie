@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { addDays, format } from 'date-fns'
-import { formatDate, getWeekId, parseDateKey } from '../dates'
+import { formatDate, parseDateKey } from '../dates'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useDayDrop } from '../hooks/useDayDrop'
 import { useToday } from '../hooks/useToday'
@@ -9,6 +9,7 @@ import { useWeekSections } from '../hooks/useWeekSections'
 import { addTaskTo } from '../lib/navigation'
 import type { CalendarEvent } from '../lib/calendar-feed'
 import type { DaySection } from '../lib/week-sections'
+import { getWeekFocus } from '../lib/week-focus'
 import { useStore } from '../store'
 import BacklogList from './BacklogList'
 import CaptureBar from './CaptureBar'
@@ -22,8 +23,8 @@ export default function WeekFlow() {
   const sections = useWeekSections()
   const events = useCalendarEvents(useStore((s) => s.currentWeekStart))
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
-  const setPlanOpen = useStore((s) => s.setPlanOpen)
-  const intention = useStore((s) => s.reviews.find((r) => r.week_id === getWeekId(s.currentWeekStart))?.intention?.trim() ?? '')
+  const openPlan = useStore((s) => s.openPlan)
+  const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
   const [earlierOpen, setEarlierOpen] = useState(false)
   const thisWeekShown = sections.some((day) => day.isToday)
   const earlier = thisWeekShown ? sections.filter((day) => day.isPast) : []
@@ -34,23 +35,15 @@ export default function WeekFlow() {
     <>
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-[680px] px-4 pb-28">
-          {intention ? (
+          {/* The focus line sits under the header; this nudges an unplanned week. */}
+          {!focus && sections.some((day) => !day.isPast) && (
             <button
               type="button"
-              onClick={() => setPlanOpen(true)}
-              aria-label={`This week's aim: ${intention}. Change it`}
-              className="mt-1 mb-2 block w-full px-1 py-2 text-left text-[15px] text-muted"
-            >
-              {intention}
-            </button>
-          ) : sections.some((day) => !day.isPast) && (
-            <button
-              type="button"
-              onClick={() => setPlanOpen(true)}
+              onClick={() => openPlan()}
               className="mt-2 mb-2 grid w-full gap-1 rounded-2xl border border-dashed border-faint px-4 py-3.5 text-left"
             >
               <span className="text-[16px] font-semibold">Plan the week</span>
-              <span className="text-[14px] text-muted">Pick what matters and give backlog tasks a day.</span>
+              <span className="text-[14px] text-muted">Go through leftovers and the backlog one task at a time.</span>
             </button>
           )}
           {earlier.length > 0 && (

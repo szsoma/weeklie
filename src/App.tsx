@@ -10,13 +10,14 @@ import InstallHelp from './components/InstallHelp'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
 import PastWeeks from './components/PastWeeks'
-import PlanWeek from './components/PlanWeek'
 import PrintWeek, { PrintSignIn } from './components/PrintWeek'
 import Toast from './components/Toast'
 import WeekBoard from './components/WeekBoard'
 import WeekFlow from './components/WeekFlow'
 import WeekHeader from './components/WeekHeader'
 import WrapUp from './components/WrapUp'
+import PlanMode from './components/PlanMode'
+import StatsScreen from './components/StatsScreen'
 import { formatDate, getWeekStart, parseDateKey } from './dates'
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts'
 import { useIsBoard } from './hooks/useIsBoard'
@@ -242,7 +243,8 @@ export default function App() {
         )}
       </div>
       <WrapUp />
-      <PlanWeek />
+      <PlanMode />
+      <StatsScreen />
       <PastWeeks />
       <CalendarSetup />
       <InstallHelp />

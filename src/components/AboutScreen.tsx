@@ -42,8 +42,14 @@ export default function AboutScreen({ onClose }: Props) {
         </div>
         <p className="text-sm leading-relaxed text-muted">
           Weekly is a calm planner for one week at a time. Type a task in plain
-          words, drag it to the day that suits, decide what happens to anything
-          unfinished, and wrap up the week when it ends.
+          words, give the week one focus, drag tasks to the days that suit,
+          decide what happens to anything unfinished, wrap up the week when it
+          ends, and look back on how your weeks went.
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          Nothing moves without you: unfinished tasks wait for your decision
+          instead of piling up. Try the demo without an account, then sign in
+          with Google to keep your planner on every device.
         </p>
       </div>
     </div>

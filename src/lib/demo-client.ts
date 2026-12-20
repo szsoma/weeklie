@@ -4,6 +4,7 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from 'date-fns'
 import { SAMPLE_ID_PREFIX } from './demo-limits'
+import { computeWeekStats } from './week-stats'
 
 type Row = Record<string, unknown>
 type Db = Record<string, Row[]>
@@ -29,18 +30,80 @@ function seed(): Db {
     { title: 'Unfinished yesterday: move it, park it or drop it', date: day(-1) },
     { title: 'Welcome to Weekly, this is a demo', date: day(0), done: true },
     { title: 'Click a task to change its day, time or note', date: day(0), color: 'red' },
-    { title: 'Drag a task to another day', date: day(0) },
-    { title: 'Type “gym fri 7am” in the bar below', date: day(1), note: 'Plain words set the day and time.' },
-    { title: 'Team lunch', date: day(2), due_time: '12:30' },
-    { title: 'Plan the weekend', date: day(4) },
-    { title: 'Ideas wait here until you give them a day', date: null },
-    { title: 'Renew passport', date: null },
+    { title: 'Drag a task to another day', date: day(0), note: 'On a computer: select it and press 1 to 7 for Monday to Sunday, E to rename, D to duplicate. Press ? for every shortcut.' },
+    { title: 'Type “gym fri 7am” in the bar below', date: day(1), note: 'Plain words set the day and time. A lone ! marks it important, and // starts a note: “call Anna @fri ! // the invoice”.' },
+    { title: 'Team lunch', date: day(2), due_time: '12:30', tags: ['demo'], note: 'Tags group tasks: type #acme in the bar. Open a task and press its tag to see only those.' },
+    { title: 'Plan the weekend', date: day(4), note: 'End a task with “every sat” to repeat it: “plan the weekend every sat”. Press P to plan the week one task at a time.' },
+    { title: 'Ideas wait here until you give them a day', date: null, note: 'Tip: paste a list into the bar to add one task per line.' },
+    { title: 'Renew passport', date: null, rolled_over_count: 3 },
   ]
   const tasks = samples.map((sample, i) => tableDefaults('tasks', {
     id: `${SAMPLE_ID_PREFIX}${i + 1}`, order: i + 1, planned_date: sample.date,
     done_at: sample.done ? nowIso() : null, ...sample,
   }))
-  return { tasks, task_events: [], week_reviews: [], habit_templates: [], habit_instances: [] }
+  return { ...sampleHistory(today, tasks), habit_templates: [], habit_instances: [] }
+}
+
+export const HISTORY_ID_PREFIX = `${SAMPLE_ID_PREFIX}history-`
+const HISTORY_TITLES = ['Weekly groceries', 'Gym', 'Reply to emails', 'Pay rent', 'Call Mum', 'Tidy the desk', 'Read a chapter', 'Water the plants']
+// Done tasks per week, oldest first, and the weekdays they land on (0 = Monday).
+const HISTORY_DONE = [4, 6, 5, 7, 3, 6, 8, 5, 6, 7]
+const HISTORY_DAYS = [1, 2, 0, 3, 1, 4, 2, 5, 1, 2, 6, 3]
+
+/**
+ * Ten finished weeks before this one, so Stats has something to show: done
+ * tasks in past weeks (never open ones, which would wait in "Still open"),
+ * "Renew passport" carried three times, and a few finished wrap-ups.
+ */
+function sampleHistory(today: Date, tasks: Row[]): Pick<Db, 'tasks' | 'task_events' | 'week_reviews'> {
+  const thisWeek = startOfWeek(today, { weekStartsOn: 1 })
+  const weekStart = (ago: number) => addDays(thisWeek, -7 * ago)
+  const key = (date: Date) => format(date, 'yyyy-MM-dd')
+  const history: Row[] = []
+  HISTORY_DONE.forEach((count, i) => {
+    const ago = HISTORY_DONE.length - i
+    for (let n = 0; n < count; n += 1) {
+      const date = key(addDays(weekStart(ago), HISTORY_DAYS[(i + n) % HISTORY_DAYS.length]))
+      history.push(tableDefaults('tasks', {
+        id: `${HISTORY_ID_PREFIX}${ago}-${n + 1}`, title: HISTORY_TITLES[(i * 3 + n) % HISTORY_TITLES.length],
+        date, planned_date: date, done: true, done_at: `${date}T17:00:00.000Z`, order: n + 1,
+        created_at: `${date}T08:00:00.000Z`,
+      }))
+    }
+  })
+
+  const passport = `${SAMPLE_ID_PREFIX}9`
+  const event = (type: string, from: Date, to: Date | null) => tableDefaults('task_events', {
+    id: randomId(), task_id: passport, type, from_date: key(from), to_date: to && key(to),
+    created_at: `${key(addDays(from, 1))}T09:00:00.000Z`,
+  })
+  const task_events = [
+    event('rolled-over', addDays(weekStart(4), 3), addDays(weekStart(3), 1)),
+    event('rolled-over', addDays(weekStart(3), 1), addDays(weekStart(2), 4)),
+    event('rolled-over', addDays(weekStart(2), 4), addDays(weekStart(1), 2)),
+    event('moved', addDays(weekStart(1), 2), null),
+  ]
+
+  const allTasks = [...tasks, ...history]
+  const stats = new Map(computeWeekStats(allTasks as never, task_events as never, key(today)).map((row) => [row.week_id, row]))
+  const notes: [number, string, string][] = [
+    [5, 'Get the tax papers together', 'Slow start, strong finish.'],
+    [3, 'Finish the portfolio update', 'Did less than planned, but the right things.'],
+    [2, 'Rest more', 'Kept the evenings free. Worth repeating.'],
+  ]
+  const week_reviews = notes.map(([ago, intention, reflection]) => {
+    const start = weekStart(ago)
+    const weekId = format(start, "RRRR-'W'II")
+    const counts = stats.get(weekId)
+    const sunday = `${key(addDays(start, 6))}T19:00:00.000Z`
+    return tableDefaults('week_reviews', {
+      id: randomId(), week_id: weekId, intention, reflection,
+      completed_count: counts?.done ?? 0, planned_count: counts?.planned ?? 0, rolled_over_count: counts?.carried ?? 0,
+      viewed_at: sunday, reviewed_at: sunday, streak: 1, completed_task_ids: [], rolled_over_task_ids: [],
+      created_at: sunday, updated_at: sunday,
+    })
+  })
+  return { tasks: allTasks, task_events, week_reviews }
 }
 
 function load(): Db {
@@ -73,7 +136,7 @@ function tableDefaults(table: string, row: Row): Row {
   if (table === 'tasks') Object.assign(base, {
     done: false, done_at: null, color: null, note: null, due_time: null, order: 1,
     updated_at: now, deleted_at: null, planned_date: null, rolled_over_count: 0,
-    last_rolled_over_at: null,
+    last_rolled_over_at: null, tags: [],
   })
   if (table === 'week_reviews') Object.assign(base, { updated_at: now, reviewed_at: null, intention: null })
   if (table === 'habit_templates') Object.assign(base, { updated_at: now, active: true, target_per_period: 1 })
@@ -109,7 +172,10 @@ class Query implements PromiseLike<Result> {
   maybeSingle() { this.mode = 'maybe'; return this }
 
   private run(): Result {
-    const rows = (getDb()[this.table] ??= [])
+    // The demo has no rollup job: its weekly counts are worked out on read.
+    const rows = this.table === 'week_stats' && this.op === 'select'
+      ? computeWeekStats(getDb().tasks as never, getDb().task_events as never, format(new Date(), 'yyyy-MM-dd')) as unknown as Row[]
+      : (getDb()[this.table] ??= [])
     let out: Row[]
     if (this.op === 'insert') {
       const list = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}]

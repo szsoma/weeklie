@@ -29,6 +29,11 @@ alter table public.tasks
 
 create index if not exists tasks_user_date_idx on public.tasks (user_id, date);
 
+-- Tags, see migrations/20261221000000_task_tags.sql.
+alter table public.tasks
+  add column if not exists tags text[] not null default '{}';
+create index if not exists tasks_user_tags_idx on public.tasks using gin (tags);
+
 create table if not exists public.task_events (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -475,3 +480,24 @@ begin
   end if;
 end;
 $$;
+
+-- Weekly counts for Stats. The table and its policy are here; the function
+-- that fills it (rollup_week_stats) and its daily job are in
+-- migrations/20261221010000_week_stats.sql.
+create table if not exists public.week_stats (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  week_id text not null,
+  planned integer not null default 0,
+  done integer not null default 0,
+  carried integer not null default 0,
+  done_by_weekday integer[] not null default '{0,0,0,0,0,0,0}',
+  created_at timestamptz not null default now(),
+  primary key (user_id, week_id)
+);
+
+alter table public.week_stats enable row level security;
+
+drop policy if exists "Users can read own week_stats" on public.week_stats;
+create policy "Users can read own week_stats"
+  on public.week_stats for select
+  using (auth.uid() = user_id);

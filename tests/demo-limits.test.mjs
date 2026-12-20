@@ -30,7 +30,9 @@ test('samples and deleted tasks do not count; done tasks do', () => {
 test('only the demo is limited, and the typed text survives a refusal', () => {
   const bar = read('components/CaptureBar.tsx')
   assert.match(bar, /isDemoMode \? demoLimitMessage\(/)
-  assert.ok(bar.indexOf('if (refusal)') < bar.indexOf('    reset()\n'))
+  // The bar is cleared only after the limit check (commands clear it earlier, in runCommand).
+  const adding = bar.slice(bar.indexOf('const refusal'))
+  assert.ok(adding.indexOf('if (refusal)') < adding.indexOf('    reset()\n'))
 })
 
 test('the demo header offers sign in on both layouts', () => {

@@ -14,6 +14,7 @@ export type Task = {
   planned_date: string | null; // original scheduled date before rollover
   rolled_over_count: number;
   last_rolled_over_at: string | null; // date-only string "2026-06-14"
+  tags?: string[] | null; // lower case, no "#"; missing on rows saved before tags (read with taskTags)
 };
 
 export type TaskEventType =
@@ -49,6 +50,15 @@ export type WeekReview = {
   rolled_over_task_ids: string[];
   created_at: string;
   updated_at: string;
+};
+
+/** Counts for one ended week, frozen by rollup_week_stats(). */
+export type WeekStats = {
+  week_id: string;
+  planned: number;
+  done: number;
+  carried: number;
+  done_by_weekday: number[]; // Monday to Sunday
 };
 
 export type QuickCaptureDestination =

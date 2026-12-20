@@ -37,6 +37,7 @@ export const RepeatIcon = (props: IconProps) => (
     <path d="M21 13v2a3 3 0 01-3 3H3" />
   </Stroke>
 )
+export const NoteIcon = (props: IconProps) => <Stroke {...props}><path d="M5 7h14M5 12h14M5 17h9" /></Stroke>
 export const CalendarIcon = (props: IconProps) => (
   <Stroke {...props}>
     <rect x="3" y="5" width="18" height="16" rx="3" />

@@ -4,6 +4,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useToday } from '../hooks/useToday'
 import { calculateReviewStreak, isCompletedReview } from '../lib/streak'
 import { computeWeekReviewStats } from '../lib/week-review'
+import { getWeekFocus } from '../lib/week-focus'
 import { getNextWeekDate, getWrapUpOpen } from '../lib/wrap-up'
 import { useStore } from '../store'
 import type { WeekReview } from '../types'
@@ -22,15 +23,18 @@ function WrapUpDialog() {
   const habitTaskIds = useStore((s) => s.habitTaskIds)
   const weekStart = useStore((s) => s.currentWeekStart)
   const saveReview = useStore((s) => s.saveReview)
+  const saveIntention = useStore((s) => s.saveIntention)
   const carryTasks = useStore((s) => s.carryTasks)
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
-  const setPlanOpen = useStore((s) => s.setPlanOpen)
+  const openPlan = useStore((s) => s.openPlan)
   const todayKey = useToday()
 
   const weekId = getWeekId(weekStart)
   const existing = reviews.find((review) => review.week_id === weekId)
   const [reflection, setReflection] = useState(existing?.reflection ?? '')
+  const [savedFocus] = useState(() => getWeekFocus(reviews, nextWeek(weekStart)) ?? '')
+  const [focus, setFocus] = useState(savedFocus)
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'error'>('idle')
   // Fixed when wrap-up opens: moving unfinished tasks away would otherwise
   // turn "4 of 9" into "4 of 4".
@@ -98,10 +102,14 @@ function WrapUpDialog() {
       setSaveState('error')
       return
     }
+    if (focus.trim() !== savedFocus && !await saveIntention(nextWeek(weekStart), focus)) {
+      setSaveState('error')
+      return
+    }
     setWrapUpOpen(false)
     if (planNextWeek) {
-      void setCurrentWeekStart(nextWeek(weekStart))
-      setPlanOpen(true)
+      await setCurrentWeekStart(nextWeek(weekStart))
+      openPlan()
     }
   }
 
@@ -169,6 +177,19 @@ function WrapUpDialog() {
             )}
           </section>
         )}
+
+        <label className="grid gap-2 text-[15px] font-semibold">
+          What matters most next week?
+          <input
+            value={focus}
+            maxLength={120}
+            onChange={(event) => setFocus(event.target.value)}
+            placeholder="One thing, like “launch the new homepage”"
+            name="next-week-focus"
+            autoComplete="off"
+            className="field bg-surface! font-normal ring-1 ring-rule"
+          />
+        </label>
 
         <label className="grid gap-2 text-[15px] font-semibold">
           Anything to remember?

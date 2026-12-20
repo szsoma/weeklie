@@ -36,10 +36,10 @@ test('week ids turn back into their Monday', () => {
 
 test('an intention is saved, changed and cleared without a second row', async () => {
   await state().loadReviews()
-  assert.equal(await state().saveIntention('2026-W51', '  Finish the draft  '), true)
+  assert.equal(await state().saveIntention(weekStartFromId('2026-W51'), '  Finish the draft  '), true)
   assert.equal(state().reviews.find((r) => r.week_id === '2026-W51').intention, 'Finish the draft')
-  assert.equal(await state().saveIntention('2026-W51', 'Rest'), true)
-  assert.equal(await state().saveIntention('2026-W52', ''), true)
+  assert.equal(await state().saveIntention(weekStartFromId('2026-W51'), 'Rest'), true)
+  assert.equal(await state().saveIntention(weekStartFromId('2026-W52'), ''), true)
   await state().loadReviews()
   const rows = state().reviews
   assert.equal(rows.filter((r) => r.week_id === '2026-W51').length, 1)
@@ -48,10 +48,11 @@ test('an intention is saved, changed and cleared without a second row', async ()
 })
 
 test('planning a week does not count as wrapping it up', async () => {
-  await state().saveIntention('2026-W50', 'Ship it')
+  await state().saveIntention(weekStartFromId('2026-W50'), 'Ship it')
   await state().loadReviews()
   const wrapped = state().reviews.filter(isCompletedReview).map((r) => r.week_id)
-  assert.deepEqual(wrapped, [])
+  // The demo seeds earlier wrapped-up weeks; the planned week must not join them.
+  assert.equal(wrapped.includes('2026-W50'), false)
   assert.equal(calculateReviewStreak(wrapped, weekStartFromId('2026-W51')), 1)
 })
 

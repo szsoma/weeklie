@@ -1,7 +1,7 @@
 import type { ThemeMode } from '../hooks/useTheme'
-import { goToLogin } from '../lib/app-mode'
 import { isAppleDevice } from '../lib/apple-reminders'
 import { isStandalone } from '../lib/install'
+import { printWeek } from '../lib/print'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 
@@ -33,15 +33,11 @@ export default function AppMenu({
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
-  const setPlanOpen = useStore((s) => s.setPlanOpen)
+  const openPlan = useStore((s) => s.openPlan)
+  const setStatsOpen = useStore((s) => s.setStatsOpen)
   const setPastWeeksOpen = useStore((s) => s.setPastWeeksOpen)
   const setCalendarSetupOpen = useStore((s) => s.setCalendarSetupOpen)
   const setInstallHelpOpen = useStore((s) => s.setInstallHelpOpen)
-  const showToast = useStore((s) => s.showToast)
-  const printWeek = () => {
-    if (!isDemoMode) return window.print()
-    showToast('Sign in to print your week', { label: 'Sign in', run: goToLogin })
-  }
   const run = (action: () => void) => () => {
     action()
     onDone()
@@ -53,8 +49,9 @@ export default function AppMenu({
         <img src="/weekly-logo-light.svg" alt="Weekly" className="logo-on-light-theme h-6 w-auto" />
         <img src="/weekly-logo.svg" alt="Weekly" className="logo-on-dark-theme h-6 w-auto" />
       </div>
-      <button type="button" onClick={run(() => setPlanOpen(true))} className={ITEM_CLASS}>Plan the week</button>
+      <button type="button" onClick={run(() => openPlan())} className={ITEM_CLASS}>Plan the week</button>
       <button type="button" onClick={run(() => setWrapUpOpen(true))} className={ITEM_CLASS}>Wrap up the week</button>
+      <button type="button" onClick={run(() => setStatsOpen(true))} className={ITEM_CLASS}>Stats</button>
       <button type="button" onClick={run(() => setPastWeeksOpen(true))} className={ITEM_CLASS}>Past weeks</button>
       {!isDemoMode && (
         <button type="button" onClick={run(() => setCalendarSetupOpen(true))} className={ITEM_CLASS}>Show your calendar</button>

@@ -40,8 +40,12 @@ test('the demo starts with an unfinished task from yesterday', () => {
 })
 
 test('sample tasks are marked so the demo limit can skip them', () => {
-  const samples = state().tasks.filter((task) => task.id.startsWith('sample-'))
+  const samples = state().tasks.filter((task) => task.id.startsWith('sample-') && !task.id.startsWith('sample-history-'))
   assert.equal(samples.length, 9)
+  // Past weeks of done tasks give Stats something to show; none of them is open.
+  const history = state().tasks.filter((task) => task.id.startsWith('sample-history-'))
+  assert.ok(history.length > 30)
+  assert.ok(history.every((task) => task.done && task.date < day(0)))
 })
 
 test('carrying a task counts the move, keeps its first day, and puts it last', async () => {
@@ -151,4 +155,38 @@ test('moving the first task of a series does not bring back its old day', async 
   await state().moveTask(task.id, nextWeekDay(2), 1)
   await state().generateHabitInstancesForWeek(nextWeekStart())
   assert.deepEqual(datesOf('weekly call'), [nextWeekDay(2)])
+})
+
+// Days no other test uses: the demo database persists between tests and
+// holds 3 tasks a day.
+test('duplicating a task adds an open copy right below it, and Undo takes it back', async () => {
+  const date = day(11)
+  const first = await add('draft hero copy', date, { note: 'two options', due_time: '10:00', color: '#f00', tags: ['acme'] })
+  const second = await add('send to client', date)
+  await state().toggleDone(first.id)
+
+  const copy = await state().duplicateTask(first.id)
+  assert.ok(copy && copy.id !== first.id)
+  assert.equal(copy.title, 'draft hero copy')
+  assert.equal(copy.done, false)
+  assert.equal(copy.rolled_over_count, 0)
+  assert.deepEqual([copy.note, copy.due_time, copy.color, copy.tags], ['two options', '10:00', '#f00', ['acme']])
+  assert.ok(copy.order > find(first.id).order && copy.order < find(second.id).order)
+  assert.equal(saved(copy.id).title, 'draft hero copy')
+  assert.equal(state().toast.message, 'Task duplicated')
+
+  state().toast.action.run()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.equal(find(copy.id), undefined)
+  assert.ok(find(first.id))
+})
+
+test('the demo limit applies to duplicates', async () => {
+  const date = day(12)
+  const task = await add('one', date)
+  await add('two', date)
+  await add('three', date)
+  assert.equal(await state().duplicateTask(task.id), null)
+  assert.equal(state().toast.message, 'The demo holds 3 tasks a day')
+  assert.equal(state().tasks.filter((t) => t.date === date && t.title === 'one').length, 1)
 })

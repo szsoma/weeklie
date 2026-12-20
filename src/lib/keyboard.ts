@@ -16,6 +16,16 @@ export const focusColumn = (columnId: string) => focusSoon(`[data-column-id="${c
 export const focusCaptureInput = () => focusSoon('[name="new-task"]')
 export const focusBacklogSearchInput = () => focusSoon('[name="backlog-filter"]')
 
+/** Focuses the open task's title with all of it selected, ready to retype.
+ * Two frames: the title field places the cursor at the end when it mounts. */
+export function focusTaskTitle(): void {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const field = document.querySelector<HTMLTextAreaElement>('[name="task-title"]')
+    field?.focus()
+    field?.select()
+  }))
+}
+
 /** Moves between days (and the open backlog) with the arrow keys. */
 export function focusNeighborColumn(columnId: string, direction: -1 | 1): void {
   const columns = Array.from(document.querySelectorAll<HTMLElement>('[data-column-id]'))

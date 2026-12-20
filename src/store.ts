@@ -1,12 +1,15 @@
 import { create } from 'zustand'
-import { supabase } from './lib/supabase'
+import { isDemoMode, supabase } from './lib/supabase'
+import { goToLogin } from './lib/app-mode'
+import { demoLimitMessage } from './lib/demo-limits'
 import { createId } from './nanoid'
-import { formatDate, getWeekDays, getWeekStart } from './dates'
-import { getEndOrderForDate, getTopOrderForDate } from './lib/reorder'
+import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
+import { getEndOrderForDate, getOrderAfter, getTopOrderForDate } from './lib/reorder'
 import { fetchAllPages } from './lib/pagination'
 import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
+import { canMoveTo } from './lib/week-keys'
 import type {
   FocusColumnId,
   HabitInstance,
@@ -16,6 +19,7 @@ import type {
   TaskEvent,
   TaskEventType,
   WeekReview,
+  WeekStats,
 } from './types'
 
 async function logEvent(
@@ -49,6 +53,7 @@ type AddTaskOptions = Partial<Pick<
   'color' | 'note' | 'due_time' | 'planned_date' | 'order'
 >> & {
   silent?: boolean;
+  tags?: string[];
 };
 
 type ReviewPersistencePayload = Partial<WeekReview>
@@ -73,10 +78,15 @@ export type ToastState = {
 
 let nextToastId = 1
 
+/** How far back loadEvents reads: 8 weeks. */
+const EVENT_HISTORY_DAYS = 56
+
 type State = {
   tasks: Task[]
   events: TaskEvent[]
   reviews: WeekReview[]
+  /** Ended weeks' counts, oldest first. Loaded when Stats opens. */
+  weekStats: WeekStats[]
   currentWeekStart: Date
   isLoading: boolean
   toast: ToastState | null
@@ -94,10 +104,14 @@ type State = {
   /** Where the task being typed would go. Undefined when nothing is being added. */
   captureTarget: string | null | undefined
   wrapUpOpen: boolean
-  planOpen: boolean
   pastWeeksOpen: boolean
   calendarSetupOpen: boolean
   installHelpOpen: boolean
+  /** Tasks without this tag are dimmed. Null shows everything. */
+  tagFilter: string | null
+  /** Plan mode, when open; `only` limits it to some tasks. */
+  plan: { only?: string[] } | null
+  statsOpen: boolean
   focusedColumnId: FocusColumnId
   focusedTaskId: string | null
   keyboardHelpOpen: boolean
@@ -110,9 +124,12 @@ type Actions = {
   loadTasks: () => Promise<boolean>
   loadEvents: () => Promise<void>
   loadReviews: () => Promise<void>
+  loadWeekStats: () => Promise<boolean>
   clearSessionData: () => void
   addTask: (title: string, date: string | null, options?: AddTaskOptions) => Promise<Task | null>
   updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>
+  /** Adds an open copy right below the task, with Undo in the toast. */
+  duplicateTask: (id: string) => Promise<Task | null>
   toggleDone: (id: string) => Promise<void>
   deleteTask: (id: string, options?: { silent?: boolean }) => Promise<void>
   moveTask: (id: string, newDate: string | null, newOrder: number) => Promise<void>
@@ -120,7 +137,8 @@ type Actions = {
   carryTasks: (ids: string[], targetDate: string) => Promise<void>
   loadHabitTaskIds: () => Promise<void>
   saveReview: (review: WeekReview) => Promise<boolean>
-  saveIntention: (weekId: string, intention: string) => Promise<boolean>
+  /** Sets the week's focus (week_reviews.intention). Blank clears it. */
+  saveIntention: (weekStart: Date, intention: string) => Promise<boolean>
   normalizeOrders: (date: string | null) => void
   setOpenTask: (taskId: string | null) => void
   setBacklogOpen: (open: boolean) => void
@@ -128,10 +146,13 @@ type Actions = {
   setCaptureDay: (day: string | null | undefined) => void
   setCaptureTarget: (day: string | null | undefined) => void
   setWrapUpOpen: (open: boolean) => void
-  setPlanOpen: (open: boolean) => void
   setPastWeeksOpen: (open: boolean) => void
   setCalendarSetupOpen: (open: boolean) => void
   setInstallHelpOpen: (open: boolean) => void
+  setTagFilter: (tag: string | null) => void
+  openPlan: (only?: string[]) => void
+  setStatsOpen: (open: boolean) => void
+  closePlan: () => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
   restoreTask: (task: Task) => Promise<void>
@@ -139,6 +160,8 @@ type Actions = {
   setFocusedColumn: (columnId: FocusColumnId) => void
   setFocusedTask: (taskId: string | null) => void
   moveFocusedTask: (direction: -1 | 1) => Promise<void>
+  /** Moves the focused task to a day of the week on screen. False if that day is not allowed. */
+  moveFocusedTaskTo: (date: string) => Promise<boolean>
   openKeyboardHelp: () => void
   closeKeyboardHelp: () => void
   openAppleRemindersSetup: () => void
@@ -223,6 +246,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   tasks: [],
   events: [],
   reviews: [],
+  weekStats: [],
   currentWeekStart: getWeekStart(new Date()),
   isLoading: true,
   toast: null,
@@ -234,10 +258,12 @@ export const useStore = create<State & Actions>((set, get) => ({
   captureDay: undefined,
   captureTarget: undefined,
   wrapUpOpen: false,
-  planOpen: false,
   pastWeeksOpen: false,
   calendarSetupOpen: false,
   installHelpOpen: false,
+  tagFilter: null,
+  plan: null,
+  statsOpen: false,
   focusedColumnId: null,
   focusedTaskId: null,
   keyboardHelpOpen: false,
@@ -265,15 +291,33 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   loadEvents: async () => {
     try {
+      // Only wrap-up reads events, for the week it wraps up; history older
+      // than this would only grow the download every time the app opens.
+      const since = new Date(Date.now() - EVENT_HISTORY_DAYS * 24 * 60 * 60 * 1000).toISOString()
       const events = await fetchAllPages<TaskEvent>((from, to) => supabase
         .from('task_events')
         .select('*')
+        .gte('created_at', since)
         .order('id', { ascending: true })
         .range(from, to))
       set({ events })
     } catch (error) {
       console.error('loadEvents failed', error)
     }
+  },
+
+  loadWeekStats: async () => {
+    const { data, error } = await supabase
+      .from('week_stats')
+      .select('week_id, planned, done, carried, done_by_weekday')
+      .order('week_id', { ascending: false })
+      .range(0, 52)
+    if (error) {
+      console.error('loadWeekStats failed', error)
+      return false
+    }
+    set({ weekStats: (data as WeekStats[]).slice().reverse() })
+    return true
   },
 
   loadReviews: async () => {
@@ -293,6 +337,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     tasks: [],
     events: [],
     reviews: [],
+    weekStats: [],
     toast: null,
     foldingIds: new Set(),
     habitTaskIds: null,
@@ -302,10 +347,12 @@ export const useStore = create<State & Actions>((set, get) => ({
     captureDay: undefined,
     captureTarget: undefined,
     wrapUpOpen: false,
-    planOpen: false,
     pastWeeksOpen: false,
     calendarSetupOpen: false,
     installHelpOpen: false,
+    tagFilter: null,
+    plan: null,
+    statsOpen: false,
     focusedColumnId: null,
     focusedTaskId: null,
     keyboardHelpOpen: false,
@@ -334,6 +381,9 @@ export const useStore = create<State & Actions>((set, get) => ({
       planned_date: options.planned_date ?? date,
       rolled_over_count: 0,
       last_rolled_over_at: null,
+      // Sent only when there are tags, so adding plain tasks keeps working on a
+      // database without the column (see 20261221000000_task_tags.sql).
+      ...(options.tags?.length ? { tags: options.tags } : {}),
     }
     // optimistic insert; revert on error
     set({ tasks: [...tasks, task] })
@@ -346,6 +396,31 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!options.silent) playChime('add')
     await logEvent(task.id, 'created', null, date)
     return task
+  },
+
+  duplicateTask: async (id) => {
+    const { tasks, addTask, showToast } = get()
+    const task = tasks.find(t => t.id === id)
+    if (!task) return null
+    const refusal = isDemoMode ? demoLimitMessage(tasks, task.date) : null
+    if (refusal) {
+      showToast(refusal, { label: 'Sign in', run: goToLogin })
+      return null
+    }
+    // A plain copy: not done, no history, and not part of the original's repeat.
+    const copy = await addTask(task.title, task.date, {
+      color: task.color,
+      note: task.note,
+      due_time: task.due_time,
+      tags: task.tags ?? undefined,
+      order: getOrderAfter(tasks, task),
+    })
+    if (!copy) {
+      showToast("Couldn't duplicate the task. Try again.")
+      return null
+    }
+    showToast('Task duplicated', { label: 'Undo', run: () => { void get().deleteTask(copy.id, { silent: true }) } })
+    return copy
   },
 
   updateTask: async (id, updates) => {
@@ -499,30 +574,31 @@ export const useStore = create<State & Actions>((set, get) => ({
     return persisted
   },
 
-  // A row that holds only an intention has no reviewed_at, so it does not
-  // count as a wrapped-up week.
-  saveIntention: async (weekId, intention) => {
+  saveIntention: async (weekStart, text) => {
+    const intention = text.trim() || null
     const prev = get().reviews
+    const weekId = getWeekId(weekStart)
     const now = new Date().toISOString()
-    const value = intention.trim() || null
-    const existing = prev.find(r => r.week_id === weekId)
+    const existing = prev.find(review => review.week_id === weekId)
+    // A row made only for the focus has no reviewed_at, so it does not count
+    // as a wrapped-up week (see isCompletedReview).
     const next: WeekReview = existing
-      ? { ...existing, intention: value, updated_at: now }
+      ? { ...existing, intention, updated_at: now }
       : {
-        week_id: weekId,
-        completed_count: 0,
-        planned_count: 0,
-        rolled_over_count: 0,
-        reflection: '',
-        intention: value,
-        viewed_at: now,
-        reviewed_at: null,
-        streak: 0,
-        completed_task_ids: [],
-        rolled_over_task_ids: [],
-        created_at: now,
-        updated_at: now,
-      }
+          week_id: weekId,
+          completed_count: 0,
+          planned_count: 0,
+          rolled_over_count: 0,
+          reflection: '',
+          intention,
+          viewed_at: now,
+          reviewed_at: null,
+          streak: 0,
+          completed_task_ids: [],
+          rolled_over_task_ids: [],
+          created_at: now,
+          updated_at: now,
+        }
     set({ reviews: prev.filter(r => r.week_id !== weekId).concat(next) })
 
     const persisted = await persistReviewChange({
@@ -530,10 +606,18 @@ export const useStore = create<State & Actions>((set, get) => ({
       selectErrorMessage: 'saveIntention select failed',
       updateErrorMessage: 'saveIntention update failed',
       insertErrorMessage: 'saveIntention insert failed',
-      createUpdatePayload: now => ({ intention: value, updated_at: now }),
-      createInsertPayload: now => ({ week_id: weekId, intention: value, viewed_at: now, created_at: now, updated_at: now }),
+      getTimestamp: () => now,
+      createUpdatePayload: timestamp => ({ intention, updated_at: timestamp }),
+      createInsertPayload: timestamp => ({ ...next, created_at: timestamp, updated_at: timestamp }),
     })
-    if (!persisted) set({ reviews: prev })
+    if (!persisted) {
+      // Put back only this week's row: another save may have landed meanwhile.
+      set({
+        reviews: get().reviews
+          .filter(r => r.week_id !== weekId)
+          .concat(existing ? [existing] : []),
+      })
+    }
     return persisted
   },
 
@@ -564,13 +648,19 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   setWrapUpOpen: (open) => set({ wrapUpOpen: open }),
 
-  setPlanOpen: (open) => set({ planOpen: open }),
-
   setPastWeeksOpen: (open) => set({ pastWeeksOpen: open }),
 
   setCalendarSetupOpen: (open) => set({ calendarSetupOpen: open }),
 
   setInstallHelpOpen: (open) => set({ installHelpOpen: open }),
+
+  setTagFilter: (tag) => set({ tagFilter: tag }),
+
+  openPlan: (only) => set({ plan: only ? { only } : {}, openTaskId: null }),
+
+  closePlan: () => set({ plan: null }),
+
+  setStatsOpen: (open) => set({ statsOpen: open }),
 
   setFocusedColumn: (columnId) => set({ focusedColumnId: columnId }),
 
@@ -586,19 +676,25 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   moveFocusedTask: async (direction) => {
     const { focusedTaskId, tasks, currentWeekStart } = get()
-    if (!focusedTaskId) return
     const task = tasks.find(item => item.id === focusedTaskId)
     if (!task?.date) return
     const weekDays = getWeekDays(currentWeekStart).map(formatDate)
     const currentIndex = weekDays.indexOf(task.date)
     if (currentIndex === -1) return
     const targetDate = weekDays[currentIndex + direction]
-    if (!targetDate) return
-    // A past day would send the task straight to "unfinished from earlier".
-    const today = formatDate(new Date())
-    if (targetDate < today && weekDays.includes(today)) return
+    if (targetDate) await get().moveFocusedTaskTo(targetDate)
+  },
+
+  moveFocusedTaskTo: async (targetDate) => {
+    const { focusedTaskId, tasks, currentWeekStart } = get()
+    const task = tasks.find(item => item.id === focusedTaskId)
+    if (!task) return false
+    const weekDays = getWeekDays(currentWeekStart).map(formatDate)
+    if (!canMoveTo(targetDate, weekDays, formatDate(new Date()))) return false
+    if (task.date === targetDate) return true
     set({ focusedColumnId: targetDate })
     await get().moveTask(task.id, targetDate, getTopOrderForDate(tasks, targetDate))
+    return true
   },
 
   loadHabitTemplates: async () => {

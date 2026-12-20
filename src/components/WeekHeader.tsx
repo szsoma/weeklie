@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { formatDate, formatWeekLabel, formatWeekMeta, getWeekId, getWeekStart, nextWeek, parseDateKey, prevWeek } from '../dates'
+import { formatDate, formatWeekLabel, formatWeekMeta, getWeekStart, nextWeek, parseDateKey, prevWeek } from '../dates'
 import type { ThemeMode } from '../hooks/useTheme'
 import { useToday } from '../hooks/useToday'
 import { goToToday } from '../lib/navigation'
+import { getWeekFocus } from '../lib/week-focus'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import AppMenu from './AppMenu'
-import { ChevronLeftIcon, ChevronRightIcon, MoreIcon } from './icons'
+import WeekFocus from './WeekFocus'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, MoreIcon } from './icons'
 
 const SIGN_IN_CLASS =
   'inline-flex items-center rounded-xl bg-ink px-3.5 text-[14px] font-semibold whitespace-nowrap text-bg transition-opacity hover:opacity-80'
@@ -25,8 +27,10 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
   const weekStart = useStore((s) => s.currentWeekStart)
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
-  const setPlanOpen = useStore((s) => s.setPlanOpen)
-  const intention = useStore((s) => s.reviews.find((r) => r.week_id === getWeekId(s.currentWeekStart))?.intention?.trim() ?? '')
+  const openPlan = useStore((s) => s.openPlan)
+  const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
+  const tagFilter = useStore((s) => s.tagFilter)
+  const setTagFilter = useStore((s) => s.setTagFilter)
   const [menuOpen, setMenuOpen] = useState(false)
   const thisWeekShown = formatDate(weekStart) === formatDate(getWeekStart(parseDateKey(useToday())))
   const [weekNumber] = formatWeekMeta(weekStart).split(' · ')
@@ -45,6 +49,7 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
     <button
       type="button"
       onClick={goToToday}
+      title="Go to this week (T)"
       className={board ? 'secondary-btn h-9! px-3.5! text-[14px]!' : '-my-3 h-11 font-semibold text-accent'}
     >
       This week
@@ -71,34 +76,24 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
             {board || !thisWeekShown ? weekNumber : 'This week'}
           </h1>
         </div>
-        {board && intention && (
-          <button
-            type="button"
-            onClick={() => setPlanOpen(true)}
-            title="Change this week's aim"
-            className="mb-0.5 ml-3 min-w-0 truncate rounded-lg px-2 py-1 text-left text-[15px] text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
-          >
-            {intention}
-          </button>
-        )}
         <div className={`flex items-center ${board ? 'ml-1 gap-0.5' : '-mr-2 ml-auto'}`}>
-          <button type="button" aria-label="Previous week" onClick={() => setCurrentWeekStart(prevWeek(weekStart))} className="icon-btn">
+          <button type="button" aria-label="Previous week" title="Previous week ( , )" onClick={() => setCurrentWeekStart(prevWeek(weekStart))} className="icon-btn">
             <ChevronLeftIcon className="size-5" />
           </button>
-          <button type="button" aria-label="Next week" onClick={() => setCurrentWeekStart(nextWeek(weekStart))} className="icon-btn">
+          <button type="button" aria-label="Next week" title="Next week ( . )" onClick={() => setCurrentWeekStart(nextWeek(weekStart))} className="icon-btn">
             <ChevronRightIcon className="size-5" />
           </button>
           {board && thisWeekButton && <div className="ml-1.5">{thisWeekButton}</div>}
         </div>
         {board && (
-          <div className="ml-auto flex gap-2">
-            <button type="button" onClick={() => setPlanOpen(true)} className="secondary-btn h-9! px-3.5! text-[14px]!">
-              Plan
-            </button>
-            <button type="button" onClick={() => setWrapUpOpen(true)} className="secondary-btn h-9! px-3.5! text-[14px]!">
-              Wrap up
-            </button>
-          </div>
+          <button type="button" title="Plan the week (P)" onClick={() => openPlan()} className="secondary-btn ml-auto h-9! px-3.5! text-[14px]!">
+            Plan
+          </button>
+        )}
+        {board && (
+          <button type="button" title="Wrap up the week (W)" onClick={() => setWrapUpOpen(true)} className="secondary-btn h-9! px-3.5! text-[14px]!">
+            Wrap up
+          </button>
         )}
         <div className={`relative ${board ? '' : '-mr-2'}`}>
           <button
@@ -121,6 +116,22 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
         </div>
         {isDemoMode && board && <a href="/login" className={`${SIGN_IN_CLASS} h-9`}>Sign in</a>}
       </header>
+      <div className={`mx-auto flex w-full flex-none items-center gap-2 ${board ? '-mt-2.5 px-6 pb-2' : 'max-w-[680px] px-4 pb-1'}`}>
+        {/* Keyed by week, so an edit in progress does not follow to another week. */}
+        <WeekFocus key={formatDate(weekStart)} weekStart={weekStart} focus={focus} />
+        {tagFilter && (
+          <button
+            type="button"
+            onClick={() => setTagFilter(null)}
+            title="Show every task (Esc)"
+            aria-label={`Showing only #${tagFilter}. Show every task`}
+            className="ml-auto inline-flex h-8 flex-none items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 text-[14px] font-semibold text-accent"
+          >
+            Showing #{tagFilter}
+            <CloseIcon className="size-3.5" />
+          </button>
+        )}
+      </div>
     </>
   )
 }

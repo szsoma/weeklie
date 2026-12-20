@@ -1,6 +1,6 @@
 # Weekly
 
-A calm planner for one week at a time. Type a task in plain words, drag it to the day that suits, decide what happens to anything unfinished, and wrap up the week when it ends.
+A calm planner for one week at a time. Type a task in plain words, give the week one focus, drag tasks to the days that suit, decide what happens to anything unfinished, and wrap up the week when it ends.
 
 ## Features
 
@@ -9,28 +9,58 @@ A calm planner for one week at a time. Type a task in plain words, drag it to th
 - **Week list** (phone and tablet): one scrolling list that starts with today.
 
 **Adding tasks**
-- **Input bar**: one bar at the bottom of every screen. Days and times at the start or end of the text are read as you type, as in `gym fri 7am`, `tomorrow pay rent` or `renew passport later`. Times like `@12:30` work anywhere. The bar shows where the task will go; **×** keeps the words in the title.
+- **Input bar**: one bar at the bottom of every screen. Days and times at the start or end of the text are read as you type, as in `gym fri 7am`, `tomorrow pay rent` or `renew passport later`. `@fri`, `@tomorrow`, `@next-week`, `@later` and times like `@12:30` work anywhere. The bar shows where the task will go; **×** keeps the words in the title.
+- **Important and notes**: a lone `!` marks the task important; text after ` // ` becomes its note, as in `call Anna fri ! // ask about the invoice`.
+- **Paste a list**: several lines pasted into the empty bar become one task each (up to 50). Bullets, numbers and checkboxes are removed; one Undo removes them all.
+- **Tags**: `#acme` anywhere in the text tags the task (stored lower case in `tasks.tags`). Tags show in the task row, can be edited in Task details, and **Show only** or `/tag acme` dims every other task until `Esc` or the header pill clears it.
+- **Repeats as you type**: a task ending in `every day`, `every weekday`, `every weekend`, `every week`, `every other week`, `every 2 weeks`, `every month`, `every year` or a weekday list (`every mon wed`) is saved as a repeating task.
+- **Slash commands**: `/` at the start of the bar lists commands: `/this week`, `/next week`, `/last week`, `/backlog`, `/plan`, `/wrap up`, `/stats`, `/print`, `/focus <text>`, `/tag <name>`, `/shortcuts`. Arrows choose, Tab completes, Enter runs. A leading space adds the text as a task instead.
 
 **Day to day**
 - **Still open from earlier**: unfinished tasks wait at the top of today until you choose **Today**, **Backlog** or **×**. Nothing moves by itself. Missed repeating tasks stay on their own day.
-- **Task details**: note, day, time, repeat, important and delete, beside the task on the board and in place on the phone.
+- **Task details**: note, day, time, repeat, important, duplicate and delete, beside the task on the board and in place on the phone.
 - **Important**: one mark instead of colors. It is stored as `color = 'red'`; other colors from older versions are kept in the database but not shown.
 - **Repeating tasks**: daily, weekdays, weekends, weekly, every two weeks, monthly, yearly or custom; each week gets its own copies.
 - **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
 - **Print week**: prints the week you are viewing from the menu, as an A4 landscape table with a checkbox for every task.
 
 **Starting the week**
-- **Plan**: one line on what matters most (shown at the top of the week), how full each day is, and backlog tasks given a day. `P`, the **Plan** button, or **Save and plan next week** in Wrap up.
+- **Week focus**: one line under the week's title for what matters most, stored in `week_reviews.intention`. Click it to change it, or use `/focus`.
+
+- **Plan mode**: goes through the tasks still open from earlier days, then the backlog, one at a time: `1`–`7` sends it to a day, `B` keeps it in the backlog, `S` skips, `X` lets it go (with Undo). Opens with `P`, the **Plan** button, `/plan`, or **Save and plan next week** in wrap-up.
+
 - **Your calendar**: paste a calendar's .ics link under **Show your calendar**. Events show read-only above each day's tasks. The link stays in this browser; `api/ics.ts` fetches the feed for signed-in users, because calendar providers don't allow browsers to fetch it directly (no CORS).
 
 **Ending the week**
-- **Wrap up**: what got done, where the rest goes, a short note, then the next week.
-- **Past weeks**: every planned or wrapped-up week, with its aim, totals and note.
+- **Wrap up**: what got done, where the rest goes, a short note, next week's focus, then the next week.
+- **Past weeks**: every planned or wrapped-up week, with its focus, totals and note.
 
 **Installing**
 - **Install app**: the browser's install prompt where there is one, and Home Screen steps on iPhone and iPad, where reminders need it. Reminders are scheduled in the open page, so they only fire while Weekly is open or still running in the background.
 
-**Keyboard**: `N` or `Cmd/Ctrl + K` adds a task, `B` opens the backlog, `/` searches it, `T` goes to today, `?` lists the rest.
+**Looking back**
+- **Stats** (menu or `/stats`): done over planned for the last 12 weeks, open tasks moved twice or more (with **Plan it**, **Backlog**, **Let go**), done per weekday, a year grid, done per tag, and every week's focus and wrap-up note. Ended weeks come from `week_stats`, then from finished wrap-ups; with fewer than three weeks on record only the list and the notes show. The demo seeds ten past weeks so the screen has something to show.
+
+**Keyboard** (the full list is in `src/lib/shortcuts.ts` and behind `?`):
+
+| Keys | Action |
+| --- | --- |
+| `N` or `Cmd/Ctrl + K` | Add a task |
+| `B` / `/` | Open the backlog / find in it |
+| `T` | Go to today |
+| `,` / `.` (or `[` / `]`) | Previous / next week (`,` and `.` need no AltGr on German, Hungarian or French layouts) |
+| `1`–`7` | Go to Monday–Sunday; on a selected task, move it there |
+| `I` | Mark the selected task important |
+| `E` or `F2` | Rename the selected task |
+| `D` | Duplicate the selected task (the copy goes right below it) |
+| `W` | Wrap up the week |
+| `P` | Plan the week one task at a time |
+| `Cmd/Ctrl + Z` | Undo the last change that offered Undo |
+| Arrows, `Enter`, `Space`, `Shift + ←/→`, `Backspace`, `Esc` | Move, open, mark done, move a day, delete, close |
+
+Buttons with a key show it in their tooltip.
+
+Shortcuts follow the character a key types, so they work on QWERTZ, AZERTY and other Latin layouts (Shift is allowed: AZERTY types digits and `.` with it). On non-Latin layouts such as Russian or Greek, letter shortcuts use the key's position instead (`src/lib/shortcut-key.ts`).
 
 Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, no calendar, and data that stays in their browser.
 
@@ -98,6 +128,12 @@ src/
 Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediately afterward to remove Supabase's default anonymous execute grants on those functions.
 
 **Also required before deploying accounts:** apply `supabase/migrations/20261217000000_delete_my_account.sql`. It adds the function behind **Delete account**; without it, deleting an account fails.
+
+**Required before deploying tags:** apply `supabase/migrations/20261221000000_task_tags.sql`. It adds `tasks.tags`. The app sends the column only for tasks that have tags, so plain tasks keep saving if the frontend lands first, but adding or editing tags fails until the migration is applied. Apply it first; it is harmless to older frontends.
+
+**Deploy order for this release:** apply the tags migration, then the stats migration, then deploy the frontend.
+
+**Required before deploying stats:** apply `supabase/migrations/20261221010000_week_stats.sql`. It adds `week_stats` (weekly counts, no titles), the `rollup_week_stats()` function and a daily `pg_cron` job at 03:07 UTC that freezes each ended week. The first run fills in every past week. If `pg_cron` is not available, the job is skipped: run `select public.rollup_week_stats()` yourself, or Stats falls back to wrap-up totals.
 
 **Also required for the privacy policy:** apply `supabase/migrations/20261217010000_purge_deleted_tasks.sql`. It erases deleted tasks within 30 days, through a daily `pg_cron` job.
 

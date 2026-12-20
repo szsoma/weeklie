@@ -6,6 +6,7 @@ import { useToday } from '../hooks/useToday'
 import { isAppleDevice, sendTaskToAppleReminders } from '../lib/apple-reminders'
 import { dayLabel } from '../lib/day-label'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
+import { formatTags, parseTagList, taskTags } from '../lib/tags'
 import { createEditGate, resolveTitleCommit } from '../lib/inline-edit'
 import { getEndOrderForDate } from '../lib/reorder'
 import { remindersNeedHomeScreen } from '../lib/install'
@@ -98,6 +99,7 @@ type Props = {
 export default function TaskDetails({ task, inline }: Props) {
   const updateTask = useStore((s) => s.updateTask)
   const deleteTask = useStore((s) => s.deleteTask)
+  const duplicateTask = useStore((s) => s.duplicateTask)
   const moveTask = useStore((s) => s.moveTask)
   const setOpenTask = useStore((s) => s.setOpenTask)
   const showToast = useStore((s) => s.showToast)
@@ -107,6 +109,11 @@ export default function TaskDetails({ task, inline }: Props) {
   const todayKey = useToday()
   const [note, setNote] = useState(task.note ?? '')
   const [noteGate] = useState(createEditGate)
+  const tags = taskTags(task)
+  const [tagText, setTagText] = useState(formatTags(tags))
+  const [tagGate] = useState(createEditGate)
+  const tagFilter = useStore((s) => s.tagFilter)
+  const setTagFilter = useStore((s) => s.setTagFilter)
   const [remindersBlocked, setRemindersBlocked] = useState(
     () => !('Notification' in window) || Notification.permission === 'denied',
   )
@@ -120,6 +127,17 @@ export default function TaskDetails({ task, inline }: Props) {
     if (!noteGate.close()) return
     const trimmed = note.trim().slice(0, NOTE_MAX_LENGTH)
     if (trimmed !== (task.note ?? '')) void updateTask(task.id, { note: trimmed || null })
+  }
+
+  const saveTags = async () => {
+    if (!tagGate.close()) return
+    const next = parseTagList(tagText)
+    setTagText(formatTags(next))
+    if (next.join(' ') === tags.join(' ')) return
+    if (!await updateTask(task.id, { tags: next })) {
+      showToast("Couldn't save the tags. Try again.")
+      setTagText(formatTags(tags))
+    }
   }
 
   const pickDay = async (date: string | null) => {
@@ -215,6 +233,48 @@ export default function TaskDetails({ task, inline }: Props) {
         )}
       </Section>
 
+      <Section label="Tags">
+        <input
+          value={tagText}
+          placeholder="#client #area"
+          aria-label="Task tags"
+          name="task-tags"
+          autoComplete="off"
+          onFocus={() => tagGate.open()}
+          onChange={(event) => {
+            tagGate.open()
+            setTagText(event.target.value)
+          }}
+          onBlur={() => { void saveTags() }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              void saveTags()
+            } else if (event.key === 'Escape') {
+              tagGate.close()
+              setTagText(formatTags(tags))
+            }
+          }}
+          className="field"
+        />
+        {tags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
+            Show only
+            {tags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={tagFilter === tag}
+                onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
+                className="chip"
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+      </Section>
+
       <Section label="Repeat">
         <HabitRepeatPopover
           taskId={series?.task_id ?? task.id}
@@ -228,6 +288,7 @@ export default function TaskDetails({ task, inline }: Props) {
         <button
           type="button"
           aria-pressed={important}
+          title="Press I on a selected task to mark it important"
           onClick={() => { void updateTask(task.id, { color: important ? null : IMPORTANT_COLOR }) }}
           className={`inline-flex h-11 items-center gap-2 rounded-xl px-2.5 text-[14px] font-medium transition-colors hover:bg-ink/[0.06] lg:h-9 ${important ? 'text-warn' : 'text-muted'}`}
         >
@@ -244,6 +305,14 @@ export default function TaskDetails({ task, inline }: Props) {
             Apple Reminders
           </button>
         )}
+        <button
+          type="button"
+          title="Press D on a selected task to duplicate it"
+          onClick={() => { void duplicateTask(task.id) }}
+          className="h-11 rounded-xl px-2.5 text-[14px] font-medium text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink lg:h-9"
+        >
+          Duplicate
+        </button>
         <button
           type="button"
           onClick={() => {
