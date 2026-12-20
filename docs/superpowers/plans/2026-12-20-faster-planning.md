@@ -49,7 +49,7 @@
 
 **Files:** none.
 
-- [ ] **Step 1:** On branch `claude/brave-einstein-o6dw9e`, run `npm ci`, then `rtk lint && rtk tsc -b && rtk npm test`. Record the pass count; every later task must keep `fail 0`.
+- [x] **Step 1:** On branch `claude/brave-einstein-o6dw9e`, run `npm ci`, then `rtk lint && rtk tsc -b && rtk npm test`. Record the pass count; every later task must keep `fail 0`.
 
 ---
 
@@ -67,7 +67,7 @@
 - Produces: `getWeekFocus(reviews: WeekReview[], weekStart: Date): string | null` in `src/lib/week-focus.ts`.
 - Uses: `persistReviewChange` (already in `store.ts`), `getWeekId`, `nextWeek`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `tests/week-focus.test.mjs`, store part (copy the Vite/`localStorage` setup from `tests/store-planning.test.mjs`):
 
@@ -104,21 +104,21 @@ Pure part: `getWeekFocus` returns the row's trimmed `intention` for that week an
 
 UI part (source assertions): `WeekHeader.tsx` calls `getWeekFocus` and `saveIntention`; `WrapUp.tsx` calls `saveIntention(nextWeek(weekStart)`.
 
-- [ ] **Step 2: Run, see them fail.** `rtk node --test tests/week-focus.test.mjs`
+- [x] **Step 2: Run, see them fail.** `rtk node --test tests/week-focus.test.mjs`
 
-- [ ] **Step 3: Store.** Recover the old action as a starting point: `git show c480fb2^:src/store.ts | grep -n "saveIntention" -A45`. Adapt it to the current types: on an existing row, update only `intention` and `updated_at`; otherwise insert a zero-count row with `reviewed_at: null`. Optimistic update of `reviews`, revert on failure, return `true`/`false`. The streak is safe: `isCompletedReview` already ignores rows without `reviewed_at` (see `20261207000000_review_completion_marker.sql`).
+- [x] **Step 3: Store.** Recover the old action as a starting point: `git show c480fb2^:src/store.ts | grep -n "saveIntention" -A45`. Adapt it to the current types: on an existing row, update only `intention` and `updated_at`; otherwise insert a zero-count row with `reviewed_at: null`. Optimistic update of `reviews`, revert on failure, return `true`/`false`. The streak is safe: `isCompletedReview` already ignores rows without `reviewed_at` (see `20261207000000_review_completion_marker.sql`).
 
-- [ ] **Step 4: Header.** Under the week title (both board and phone), one muted 14 px line:
+- [x] **Step 4: Header.** Under the week title (both board and phone), one muted 14 px line:
   - with a focus: the text as a button; clicking turns it into an input (Enter saves, Esc cancels, blur saves). Failed save → `showToast("Couldn't save the focus. Try again.")` and keep the input open.
   - without a focus, for this week or a later one: an "Add a focus" text button that opens the same input.
   - without a focus, for a past week: nothing.
   - Keep the header height stable on phones: the line truncates to one line (`truncate`), full text in `title`.
 
-- [ ] **Step 5: Wrap-up.** Add, above "Anything to remember?", a single-line field labelled **"What matters most next week?"**, prefilled with next week's focus. On either Save button: save the review first (unchanged), then, only if the text changed, `saveIntention(nextWeek(weekStart), text)`. Any failure shows the existing error line and keeps the dialog open.
+- [x] **Step 5: Wrap-up.** Add, above "Anything to remember?", a single-line field labelled **"What matters most next week?"**, prefilled with next week's focus. On either Save button: save the review first (unchanged), then, only if the text changed, `saveIntention(nextWeek(weekStart), text)`. Any failure shows the existing error line and keeps the dialog open.
 
-- [ ] **Step 6: Print.** In `PrintWeek.tsx`, print the focus after the week label when there is one.
+- [x] **Step 6: Print.** In `PrintWeek.tsx`, print the focus after the week label when there is one.
 
-- [ ] **Step 7: Gate, browser check in the demo** (set a focus in wrap-up → "Save and plan next week" → header of next week shows it; edit it in the header; reload, it stays), **commit** `feat: add a focus for each week`.
+- [x] **Step 7: Gate, browser check in the demo** (set a focus in wrap-up → "Save and plan next week" → header of next week shows it; edit it in the header; reload, it stays), **commit** `feat: add a focus for each week`.
 
 ---
 

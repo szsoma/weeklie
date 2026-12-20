@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from './lib/supabase'
 import { createId } from './nanoid'
-import { formatDate, getWeekDays, getWeekStart } from './dates'
+import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
 import { getEndOrderForDate, getTopOrderForDate } from './lib/reorder'
 import { fetchAllPages } from './lib/pagination'
 import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
@@ -116,6 +116,8 @@ type Actions = {
   carryTasks: (ids: string[], targetDate: string) => Promise<void>
   loadHabitTaskIds: () => Promise<void>
   saveReview: (review: WeekReview) => Promise<boolean>
+  /** Sets the week's focus (week_reviews.intention). Blank clears it. */
+  saveIntention: (weekStart: Date, intention: string) => Promise<boolean>
   normalizeOrders: (date: string | null) => void
   setOpenTask: (taskId: string | null) => void
   setBacklogOpen: (open: boolean) => void
@@ -478,6 +480,53 @@ export const useStore = create<State & Actions>((set, get) => ({
 
     if (!persisted) {
       set({ reviews: prev })
+    }
+    return persisted
+  },
+
+  saveIntention: async (weekStart, text) => {
+    const intention = text.trim() || null
+    const prev = get().reviews
+    const weekId = getWeekId(weekStart)
+    const now = new Date().toISOString()
+    const existing = prev.find(review => review.week_id === weekId)
+    // A row made only for the focus has no reviewed_at, so it does not count
+    // as a wrapped-up week (see isCompletedReview).
+    const next: WeekReview = existing
+      ? { ...existing, intention, updated_at: now }
+      : {
+          week_id: weekId,
+          completed_count: 0,
+          planned_count: 0,
+          rolled_over_count: 0,
+          reflection: '',
+          intention,
+          viewed_at: now,
+          reviewed_at: null,
+          streak: 0,
+          completed_task_ids: [],
+          rolled_over_task_ids: [],
+          created_at: now,
+          updated_at: now,
+        }
+    set({ reviews: prev.filter(r => r.week_id !== weekId).concat(next) })
+
+    const persisted = await persistReviewChange({
+      weekId,
+      selectErrorMessage: 'saveIntention select failed',
+      updateErrorMessage: 'saveIntention update failed',
+      insertErrorMessage: 'saveIntention insert failed',
+      getTimestamp: () => now,
+      createUpdatePayload: timestamp => ({ intention, updated_at: timestamp }),
+      createInsertPayload: timestamp => ({ ...next, created_at: timestamp, updated_at: timestamp }),
+    })
+    if (!persisted) {
+      // Put back only this week's row: another save may have landed meanwhile.
+      set({
+        reviews: get().reviews
+          .filter(r => r.week_id !== weekId)
+          .concat(existing ? [existing] : []),
+      })
     }
     return persisted
   },

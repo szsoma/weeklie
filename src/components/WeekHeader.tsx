@@ -3,9 +3,11 @@ import { formatDate, formatWeekLabel, formatWeekMeta, getWeekStart, nextWeek, pa
 import type { ThemeMode } from '../hooks/useTheme'
 import { useToday } from '../hooks/useToday'
 import { goToToday } from '../lib/navigation'
+import { getWeekFocus } from '../lib/week-focus'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import AppMenu from './AppMenu'
+import WeekFocus from './WeekFocus'
 import { ChevronLeftIcon, ChevronRightIcon, MoreIcon } from './icons'
 
 const SIGN_IN_CLASS =
@@ -25,6 +27,7 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
   const weekStart = useStore((s) => s.currentWeekStart)
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
   const [menuOpen, setMenuOpen] = useState(false)
   const thisWeekShown = formatDate(weekStart) === formatDate(getWeekStart(parseDateKey(useToday())))
   const [weekNumber] = formatWeekMeta(weekStart).split(' · ')
@@ -104,6 +107,10 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
         </div>
         {isDemoMode && board && <a href="/login" className={`${SIGN_IN_CLASS} h-9`}>Sign in</a>}
       </header>
+      <div className={`mx-auto flex w-full flex-none ${board ? '-mt-2.5 px-6 pb-2' : 'max-w-[680px] px-4 pb-1'}`}>
+        {/* Keyed by week, so an edit in progress does not follow to another week. */}
+        <WeekFocus key={formatDate(weekStart)} weekStart={weekStart} focus={focus} />
+      </div>
     </>
   )
 }

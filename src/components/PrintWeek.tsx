@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { formatWeekLabel, formatWeekMeta, parseDateKey } from '../dates'
 import { useWeekSections } from '../hooks/useWeekSections'
 import { isImportant } from '../lib/important'
+import { getWeekFocus } from '../lib/week-focus'
 import type { DaySection } from '../lib/week-sections'
 import { useStore } from '../store'
 
@@ -40,6 +41,7 @@ function DayTasks({ section }: { section: DaySection }) {
  */
 export default function PrintWeek() {
   const weekStart = useStore((s) => s.currentWeekStart)
+  const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
   const sections = useWeekSections()
   const weekdays = sections.slice(0, 5)
   const [saturday, sunday] = sections.slice(5)
@@ -48,6 +50,7 @@ export default function PrintWeek() {
     <div className="print-week">
       <div className="print-week-title">
         <strong>{formatWeekLabel(weekStart)}</strong>
+        {focus && <span>Focus: {focus}</span>}
         <span>{formatWeekMeta(weekStart)}</span>
       </div>
       <table>
