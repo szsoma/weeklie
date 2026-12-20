@@ -111,7 +111,7 @@ function StatsDialog() {
           <p className="rounded-2xl bg-surface p-4 text-[14px] leading-relaxed text-muted ring-1 ring-rule" role="status">
             {loading
               ? 'Loading your weeks…'
-              : 'Charts appear after three weeks with a record. Each week is counted once it ends, so keep going, and look back here soon.'}
+              : 'Stats fill in as your weeks end; charts appear after three. Wrap up on Sunday to add your notes.'}
           </p>
         )}
 

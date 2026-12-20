@@ -12,7 +12,9 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 - **Input bar**: one bar at the bottom of every screen. Days and times at the start or end of the text are read as you type, as in `gym fri 7am`, `tomorrow pay rent` or `renew passport later`. `@fri`, `@tomorrow`, `@next-week`, `@later` and times like `@12:30` work anywhere. The bar shows where the task will go; **×** keeps the words in the title.
 - **Important and notes**: a lone `!` marks the task important; text after ` // ` becomes its note, as in `call Anna fri ! // ask about the invoice`.
 - **Paste a list**: several lines pasted into the empty bar become one task each (up to 50). Bullets, numbers and checkboxes are removed; one Undo removes them all.
-- **Slash commands**: `/` at the start of the bar lists commands: `/this week`, `/next week`, `/last week`, `/backlog`, `/wrap up`, `/print`, `/focus <text>`, `/shortcuts`. Arrows choose, Tab completes, Enter runs. A leading space adds the text as a task instead.
+- **Tags**: `#acme` anywhere in the text tags the task (stored lower case in `tasks.tags`). Tags show in the task row, can be edited in Task details, and **Show only** or `/tag acme` dims every other task until `Esc` or the header pill clears it.
+- **Repeats as you type**: a task ending in `every day`, `every weekday`, `every weekend`, `every week`, `every other week`, `every 2 weeks`, `every month`, `every year` or a weekday list (`every mon wed`) is saved as a repeating task.
+- **Slash commands**: `/` at the start of the bar lists commands: `/this week`, `/next week`, `/last week`, `/backlog`, `/plan`, `/wrap up`, `/stats`, `/print`, `/focus <text>`, `/tag <name>`, `/shortcuts`. Arrows choose, Tab completes, Enter runs. A leading space adds the text as a task instead.
 
 **Day to day**
 - **Still open from earlier**: unfinished tasks wait at the top of today until you choose **Today**, **Backlog** or **×**. Nothing moves by itself. Missed repeating tasks stay on their own day.
@@ -24,8 +26,13 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 
 - **Week focus**: one line under the week's title for what matters most, stored in `week_reviews.intention`. Click it to change it, or use `/focus`.
 
+- **Plan mode**: goes through the tasks still open from earlier days, then the backlog, one at a time: `1`–`7` sends it to a day, `B` keeps it in the backlog, `S` skips, `X` lets it go (with Undo). Opens with `P`, the **Plan** button, `/plan`, or **Save and plan next week** in wrap-up.
+
 **Ending the week**
 - **Wrap up**: what got done, where the rest goes, a short note, next week's focus, then the next week.
+
+**Looking back**
+- **Stats** (menu or `/stats`): done over planned for the last 12 weeks, open tasks moved twice or more (with **Plan it**, **Backlog**, **Let go**), done per weekday, a year grid, done per tag, and every week's focus and wrap-up note. Ended weeks come from `week_stats`, then from finished wrap-ups; with fewer than three weeks on record only the list and the notes show. The demo seeds ten past weeks so the screen has something to show.
 
 **Keyboard** (the full list is in `src/lib/shortcuts.ts` and behind `?`):
 
@@ -38,6 +45,7 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 | `1`–`7` | Go to Monday–Sunday; on a selected task, move it there |
 | `I` | Mark the selected task important |
 | `W` | Wrap up the week |
+| `P` | Plan the week one task at a time |
 | `Cmd/Ctrl + Z` | Undo the last change that offered Undo |
 | Arrows, `Enter`, `Space`, `Shift + ←/→`, `Backspace`, `Esc` | Move, open, mark done, move a day, delete, close |
 
@@ -107,6 +115,8 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 **Also required before deploying accounts:** apply `supabase/migrations/20261217000000_delete_my_account.sql`. It adds the function behind **Delete account**; without it, deleting an account fails.
 
 **Required before deploying tags:** apply `supabase/migrations/20261221000000_task_tags.sql`. It adds `tasks.tags`. The app sends the column only for tasks that have tags, so plain tasks keep saving if the frontend lands first, but adding or editing tags fails until the migration is applied. Apply it first; it is harmless to older frontends.
+
+**Deploy order for this release:** apply the tags migration, then the stats migration, then deploy the frontend.
 
 **Required before deploying stats:** apply `supabase/migrations/20261221010000_week_stats.sql`. It adds `week_stats` (weekly counts, no titles), the `rollup_week_stats()` function and a daily `pg_cron` job at 03:07 UTC that freezes each ended week. The first run fills in every past week. If `pg_cron` is not available, the job is skipped: run `select public.rollup_week_stats()` yourself, or Stats falls back to wrap-up totals.
 

@@ -28,12 +28,20 @@ const groups: FeatureGroup[] = [
         desc: "A lone ! marks a task important: “invoice client !”. Anything after // becomes its note: “call Anna fri // ask about the invoice”.",
       },
       {
+        name: "Tags",
+        desc: "Add #words to group tasks: “homepage hero #acme”. Open a task and press its tag, or type /tag acme, to see only those tasks.",
+      },
+      {
+        name: "Repeats as you type",
+        desc: "End a task with “every weekday”, “every mon wed” or “every month” to repeat it.",
+      },
+      {
         name: "Paste a list",
         desc: "Paste several lines into the empty bar to add one task per line. Bullets and checkboxes are removed, and each line is read for its own day and time.",
       },
       {
         name: "Slash commands",
-        desc: "Type / at the start of the bar for commands: /next week, /backlog, /wrap up, /print, /focus and more. Start with a space to add a task that begins with /.",
+        desc: "Type / at the start of the bar for commands: /next week, /plan, /stats, /wrap up, /focus, /tag and more. Start with a space to add a task that begins with /.",
       },
     ],
   },
@@ -43,6 +51,10 @@ const groups: FeatureGroup[] = [
       {
         name: "A focus for the week",
         desc: "One line for what matters most. Wrap up asks for next week's; change it any time under the week's title.",
+      },
+      {
+        name: "Plan mode",
+        desc: "Go through leftovers and the backlog one task at a time. Press 1 to 7 for a day, B for the backlog, X to let it go. Open it with P, the Plan button, or from wrap-up.",
       },
       {
         name: "The whole week at once",
@@ -93,6 +105,15 @@ const groups: FeatureGroup[] = [
       {
         name: "Wrap up",
         desc: "See how much you finished, send what is left to next week or the backlog, write a short note and choose next week's focus. Then plan the next week. Wrap up every week to keep your streak going.",
+      },
+    ],
+  },
+  {
+    title: "Looking back",
+    items: [
+      {
+        name: "Stats",
+        desc: "Your last 12 weeks, the tasks that keep slipping, your best days, a year of finished tasks, and every focus and note you wrote. Open it from the menu or with /stats. Kept as counts per week, without task titles.",
       },
     ],
   },

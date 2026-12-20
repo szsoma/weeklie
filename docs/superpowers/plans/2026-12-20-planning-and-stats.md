@@ -265,16 +265,18 @@ export function notesArchive(reviews: WeekReview[]): { weekId: string; focus: st
 
 **Files:** `src/components/FeaturesScreen.tsx`, `src/components/AboutScreen.tsx`, `src/lib/shortcuts.ts`, `src/lib/demo-client.ts`, `README.md`, `tests/planner-ui.test.mjs`
 
-- [ ] **Step 1: Features.**
+- [x] **Step 1: Features.**
   - Adding tasks → **Tags**: "Add #words to group tasks: “homepage hero #acme”. Click a tag to see only its tasks."
   - Adding tasks → **Repeats as you type**: "End a task with “every weekday”, “every mon wed” or “every month” to repeat it."
   - Planning the week → **Plan mode**: "Go through leftovers and the backlog one task at a time. Press 1 to 7 for a day, B for the backlog, X to let it go. Open it with P, or from wrap-up."
   - New group **Looking back** → **Stats**: "Your last 12 weeks, the tasks that keep slipping, your best days, a year of finished tasks, and every focus and note you wrote. Counts only, kept per week."
-- [ ] **Step 2: About**: add "…and look back on how your weeks went." to the first paragraph.
-- [ ] **Step 3: Shortcuts**: `['Plan the week', 'P']`.
-- [ ] **Step 4: Hints in the app:** tooltip on the Plan button (`Plan the week (P)`); one demo sample task tagged `#demo` with a note about tags; the demo's "Plan the weekend" sample becomes "Plan the weekend every sat" so the repeat shows; an empty-state line in Stats for new users ("Stats fill in as your weeks end. Wrap up on Sunday to add your notes.").
-- [ ] **Step 5: README**: features, the two migrations, and the deploy order.
-- [ ] **Step 6: Gate, browser check, commit** `docs: describe tags, repeats, plan mode and stats`.
+- [x] **Step 2: About**: add "…and look back on how your weeks went." to the first paragraph.
+- [x] **Step 3: Shortcuts**: `['Plan the week', 'P']`.
+- [x] **Step 4: Hints in the app:** tooltip on the Plan button (`Plan the week (P)`); one demo sample task tagged `#demo` with a note about tags; the demo's "Plan the weekend" sample becomes "Plan the weekend every sat" so the repeat shows; an empty-state line in Stats for new users ("Stats fill in as your weeks end. Wrap up on Sunday to add your notes.").
+- [x] **Step 5: README**: features, the two migrations, and the deploy order.
+- [x] **Step 6: Gate, browser check, commit** `docs: describe tags, repeats, plan mode and stats`.
+
+**As built:** the demo's "Plan the weekend" keeps its title and gets a note with the “every sat” example instead, because a title that says "every sat" without repeating would mislead. "Team lunch" carries the `#demo` tag and a note about tags. Steps 3 and the Plan tooltip were already done in Task 3. The README gives the deploy order: tags migration, stats migration, then the frontend.
 
 ---
 

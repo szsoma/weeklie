@@ -73,3 +73,16 @@ test('Features and About describe the faster planning features', () => {
   assert.match(features, /@fri, @tomorrow and @12:30 work anywhere/)
   assert.match(read('components/AboutScreen.tsx'), /give the week one focus/)
 })
+
+test('Features, About and the demo describe tags, repeats, Plan mode and Stats', () => {
+  const features = read('components/FeaturesScreen.tsx')
+  for (const name of ['Tags', 'Repeats as you type', 'Plan mode', 'Stats']) {
+    assert.ok(features.includes(`name: "${name}"`), name)
+  }
+  assert.match(features, /title: "Looking back"/)
+  assert.match(read('components/AboutScreen.tsx'), /look back on how your weeks went/)
+  const demo = read('lib/demo-client.ts')
+  assert.match(demo, /tags: \['demo'\]/)
+  assert.match(demo, /every sat/)
+  assert.match(read('components/StatsScreen.tsx'), /Wrap up on Sunday to add your notes/)
+})
