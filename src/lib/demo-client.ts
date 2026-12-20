@@ -33,7 +33,7 @@ function seed(): Db {
     { title: 'Type “gym fri 7am” in the bar below', date: day(1), note: 'Plain words set the day and time. A lone ! marks it important, and // starts a note: “call Anna @fri ! // the invoice”.' },
     { title: 'Team lunch', date: day(2), due_time: '12:30' },
     { title: 'Plan the weekend', date: day(4) },
-    { title: 'Ideas wait here until you give them a day', date: null },
+    { title: 'Ideas wait here until you give them a day', date: null, note: 'Tip: paste a list into the bar to add one task per line.' },
     { title: 'Renew passport', date: null },
   ]
   const tasks = samples.map((sample, i) => tableDefaults('tasks', {

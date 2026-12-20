@@ -312,18 +312,18 @@ export const MAX_PASTED_TASKS = 50
 export function readPastedLines(text: string): string[] | null
 ```
 
-Strips per line: leading `- `, `* `, `• `, `– `, `1. ` / `1) `, checkbox markers `[ ] `, `[x] `, `- [ ] `, `☐ `; trims; drops empty lines. Returns at most `MAX_PASTED_TASKS` lines.
+Strips per line: leading `- `, `* `, `• `, `– `, `1. ` / `1) `, checkbox markers `[ ] `, `[x] `, `- [x] `, `☐ `; trims; drops empty lines. Returns at most `MAX_PASTED_TASKS` lines.
 
-- [ ] **Step 1: Failing tests:** one line → `null`; `"a\n\nb"` → `['a','b']`; Windows line endings; each marker above stripped; `"- [ ] gym fri"` → `['gym fri']`; 60 lines → 50; a line that is only `-` is dropped.
+- [x] **Step 1: Failing tests:** one line → `null`; `"a\n\nb"` → `['a','b']`; Windows line endings; each marker above stripped; `"- [x] gym fri"` → `['gym fri']`; 60 lines → 50; a line that is only `-` is dropped.
 
-- [ ] **Step 2: Wire `onPaste`** on the bar's input: only when `text.trim() === ''` and `readPastedLines(clipboardData.getData('text'))` returns lines:
+- [x] **Step 2: Wire `onPaste`** on the bar's input: only when `text.trim() === ''` and `readPastedLines(clipboardData.getData('text'))` returns lines:
   - `preventDefault()`;
   - for each line, in order: `parseCapture(line, sameContext)`; date is `picked` when the user chose a day, else the line's date; in the demo, stop at the first `demoLimitMessage` refusal and show it with the Sign in action;
   - `await addTask(title, date, { due_time, color, note, silent: true })` one after another (keeps the order); play `playChime('add')` once at the end;
   - toast: `Added 6 tasks` (or `Added 4 of 6 tasks` when the demo stopped it), action **Undo** deletes all added ids with `{ silent: true }`;
   - if more lines were pasted than `MAX_PASTED_TASKS`, say so: `Added the first 50 tasks`.
 
-- [ ] **Step 3: Gate, browser check** (paste three lines `gym fri 7am`, `- pay rent tomorrow`, `[ ] call Anna !` → three tasks on the right days, one important; Undo removes all three), **commit** `feat: paste a list to add many tasks`.
+- [x] **Step 3: Gate, browser check** (paste three lines `gym fri 7am`, `- pay rent tomorrow`, `[ ] call Anna !` → three tasks on the right days, one important; Undo removes all three), **commit** `feat: paste a list to add many tasks`.
 
 ---
 

@@ -7,9 +7,11 @@ import { dayLabel } from '../lib/day-label'
 import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
 import { IMPORTANT_COLOR } from '../lib/important'
+import { readPastedLines } from '../lib/paste-lines'
 import { requestReminderPermission } from '../lib/reminders'
 import { runSlashCommand } from '../lib/run-slash-command'
 import { SLASH_MENU_ID, matchSlash, readSlash, slashOptionId } from '../lib/slash-commands'
+import { playChime } from '../lib/sound'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import DayPicker from './DayPicker'
@@ -96,6 +98,49 @@ export default function CaptureBar({ board }: { board: boolean }) {
     void runSlashCommand(match.command.id, match.text, { board })
   }
 
+  /** One task per pasted line, each read like typed text. */
+  const addPastedList = async (lines: string[], skipped: number) => {
+    const added: string[] = []
+    let refusal: string | null = null
+    let failed = false
+    reset()
+    for (const line of lines) {
+      const read = parseCapture(line, { todayKey, weekStart, fallback })
+      const day = picked === undefined ? read.date : picked
+      refusal = isDemoMode ? demoLimitMessage(useStore.getState().tasks, day) : null
+      if (refusal) break
+      const task = await addTask(read.title, day, {
+        due_time: read.dueTime,
+        color: read.important ? IMPORTANT_COLOR : null,
+        note: read.note,
+        silent: true,
+      })
+      if (!task) {
+        failed = true
+        break
+      }
+      added.push(task.id)
+      if (read.dueTime) void requestReminderPermission()
+    }
+
+    if (added.length === 0) {
+      if (refusal) showToast(refusal, { label: 'Sign in', run: goToLogin })
+      else showToast("Couldn't add the tasks. Try again.")
+      return
+    }
+    playChime('add')
+    const total = lines.length + skipped
+    let message = added.length === total ? `Added ${total} tasks`
+      : skipped > 0 && added.length === lines.length ? `Added the first ${added.length} tasks`
+        : `Added ${added.length} of ${total} tasks`
+    if (refusal) message += `. ${refusal}`
+    else if (failed) message += ". Couldn't add the rest."
+    showToast(message, {
+      label: 'Undo',
+      run: () => { for (const id of added) void deleteTask(id, { silent: true }) },
+    })
+  }
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (slash) {
@@ -169,6 +214,14 @@ export default function CaptureBar({ board }: { board: boolean }) {
           aria-controls={slash ? SLASH_MENU_ID : undefined}
           aria-autocomplete="list"
           aria-activedescendant={slash && slashMatches.length > 0 ? slashOptionId(active) : undefined}
+          onPaste={(event) => {
+            // Pasting into text already typed stays the browser's own paste.
+            if (text.trim() !== '') return
+            const list = readPastedLines(event.clipboardData.getData('text'))
+            if (!list) return
+            event.preventDefault()
+            void addPastedList(list.lines, list.skipped)
+          }}
           onChange={(event) => {
             setText(event.target.value)
             setActiveIndex(0)
