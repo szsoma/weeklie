@@ -87,3 +87,68 @@ test('uses the fallback when no day is named', () => {
   assert.equal(parse('milk', { fallback: null }).date, null)
   assert.equal(parse('milk', { fallback: '2026-12-19' }).date, '2026-12-19')
 })
+
+test('@ days work anywhere', () => {
+  assert.deepEqual(read('call @fri Anna'), ['call Anna', '2026-12-18', null])
+  assert.deepEqual(read('budget @next-week'), ['budget', '2026-12-21', null])
+  assert.deepEqual(read('renew passport @later'), ['renew passport', null, null])
+  assert.deepEqual(read('Lunch @tomorrow @12:30'), ['Lunch', '2026-12-16', '12:30'])
+  assert.deepEqual(read('@Sat hike'), ['hike', '2026-12-19', null])
+})
+
+test('an @ day beats a plain day word', () => {
+  assert.deepEqual(read('gym @sat fri'), ['gym fri', '2026-12-19', null])
+})
+
+test('@ words that are not days stay in the title', () => {
+  assert.deepEqual(read('email @anna'), ['email @anna', TODAY, null])
+  assert.deepEqual(read('bob@fri.com'), ['bob@fri.com', TODAY, null])
+})
+
+test('a lone ! marks important; an attached ! stays', () => {
+  assert.equal(parse('invoice client !').important, true)
+  assert.equal(parse('! invoice client fri').important, true)
+  assert.deepEqual(read('! invoice client fri'), ['invoice client', '2026-12-18', null])
+  assert.equal(parse('invoice client !').title, 'invoice client')
+  assert.equal(parse('Ship it!').important, false)
+  assert.equal(parse('Ship it!').title, 'Ship it!')
+})
+
+test('" // " starts the note; days before it still count', () => {
+  const p = parse('call Anna fri // ask about the invoice')
+  assert.deepEqual([p.title, p.date, p.note], ['call Anna', '2026-12-18', 'ask about the invoice'])
+  assert.equal(parse('call Anna // fri 3pm').date, TODAY)
+  assert.equal(parse('call Anna // fri 3pm').note, 'fri 3pm')
+  assert.equal(parse('read https://example.com').note, null)
+  assert.equal(parse('read https://example.com').title, 'read https://example.com')
+  assert.equal(parse('call Anna //').note, null)
+})
+
+test('matches cover every token and never overlap', () => {
+  const text = '! call @fri Anna @3pm // bring the contract'
+  const { matches } = parse(text)
+  assert.deepEqual(matches.map(({ start, end }) => text.slice(start, end)), ['!', '@fri', '@3pm', '// bring the contract'])
+  for (let i = 1; i < matches.length; i += 1) assert.ok(matches[i].start >= matches[i - 1].end)
+})
+
+test('kept words stay in the title', () => {
+  assert.equal(parse('call @fri', { ignored: new Set(['@fri']) }).title, 'call @fri')
+  assert.equal(parse('wow !', { ignored: new Set(['!']) }).important, false)
+  const kept = parse('see a // b', { ignored: new Set(['// b']) })
+  assert.deepEqual([kept.title, kept.note], ['see a // b', null])
+})
+
+test('nothing but tokens is still a title', () => {
+  const p = parse('@fri !')
+  assert.deepEqual([p.title, p.important, p.note], ['@fri !', false, null])
+})
+
+test('the bar saves the mark and the note, and shows both before saving', async () => {
+  const { readFileSync } = await import('node:fs')
+  const bar = readFileSync(new URL('../src/components/CaptureBar.tsx', import.meta.url), 'utf8')
+  assert.match(bar, /color: important \? IMPORTANT_COLOR : null, note/)
+  assert.match(bar, /parsed\.important &&/)
+  assert.match(bar, /parsed\.note &&/)
+  // A word being typed is never marked twice (overlapping marks break the input).
+  assert.match(bar, /match\.start <= pending && pending < match\.end/)
+})

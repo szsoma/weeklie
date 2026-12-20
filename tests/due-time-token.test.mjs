@@ -62,3 +62,10 @@ test('a token still being typed at the end is reported as pending', () => {
   assert.equal(findPendingDueTimeToken('Lunch @12 '), null)
   assert.equal(findPendingDueTimeToken('bob@'), null)
 })
+
+test('an @ day being typed is marked too', () => {
+  assert.equal(findPendingDueTimeToken('call @fr'), 5)
+  assert.equal(findPendingDueTimeToken('call @tom'), 5)
+  assert.equal(findPendingDueTimeToken('call @next-w'), 5)
+  assert.equal(findPendingDueTimeToken('call @xyz'), null)
+})

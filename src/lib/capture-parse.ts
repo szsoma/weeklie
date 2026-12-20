@@ -1,11 +1,13 @@
 import { addDays } from 'date-fns'
 import { formatDate, getWeekStart, parseDateKey } from '../dates.ts'
-import { findDueTimeTokens } from './due-time-token.ts'
+import { AT_DAY_WORDS, findDueTimeTokens } from './due-time-token.ts'
 
 // "gym fri 7am" → "gym", Friday, 07:00.
 //
 // Plain words count only at the very start or end of the text, so "buy sat nav"
-// keeps its "sat". "@12:00"-style times work anywhere (see due-time-token.ts).
+// keeps its "sat". "@12:00" times and "@fri" days work anywhere (see
+// due-time-token.ts). A lone "!" marks the task important, and " // " starts
+// its note: "call Anna fri ! // ask about the invoice".
 
 export type CaptureContext = {
   todayKey: string
@@ -23,7 +25,11 @@ export type CaptureParse = {
   title: string
   date: string | null
   dueTime: string | null
-  /** Ranges of the input that were read as a day or a time, in order. */
+  /** A lone "!" in the text. */
+  important: boolean
+  /** The text after " // ", or null. */
+  note: string | null
+  /** Ranges of the input that were read as a day, a time, a "!" or the note, in order. */
   matches: CaptureMatch[]
 }
 
@@ -34,6 +40,10 @@ const WEEKDAYS = [
 const WEEKDAY = WEEKDAYS.join('|')
 const DAY = `(?:on\\s+)?(?:today|tomorrow|tmrw|tmr|(?:this\\s+|next\\s+)?(?:${WEEKDAY}))|next\\s+week|backlog|later|someday`
 const TIME = '(?:at\\s+)?\\d{1,2}(?::\\d{2})?\\s?(?:am|pm)|(?:at\\s+)?\\d{1,2}:\\d{2}|at\\s+\\d{1,2}'
+
+const AT_DAY = new RegExp(`(^|\\s)(@(?:${AT_DAY_WORDS.join('|')}))(?=\\s|$)`, 'gi')
+const LONE_BANG = /(^|\s)(!)(?=\s|$)/g
+const NOTE_MARK = /\s(\/\/)(?=\s|$)/
 
 const DAY_AT_END = new RegExp(`(?:^|\\s)(${DAY})$`, 'i')
 const DAY_AT_START = new RegExp(`^(${DAY})(?=\\s|$)`, 'i')
@@ -77,16 +87,47 @@ function readTime(text: string): string | null {
 export function parseCapture(input: string, context: CaptureContext): CaptureParse {
   const ignored = context.ignored ?? new Set<string>()
   const keep = (text: string) => ignored.has(text.toLowerCase())
+  const matches: CaptureMatch[] = []
 
-  const atTokens = findDueTimeTokens(input).filter(t => !keep(input.slice(t.start, t.end)))
-  const matches: CaptureMatch[] = atTokens.map(({ start, end }) => ({ start, end }))
-  let dueTime = atTokens.at(-1)?.time ?? null
+  // The note: everything after the first " // ". Only the part before it is
+  // read for days and times.
+  let body = input
+  let note: string | null = null
+  const mark = NOTE_MARK.exec(input)
+  if (mark) {
+    const start = mark.index + 1
+    const text = input.slice(start + 2).trim()
+    if (text && !keep(input.slice(start))) {
+      note = text
+      matches.push({ start, end: input.length })
+      body = input.slice(0, mark.index)
+    }
+  }
+
+  const tokens = (pattern: RegExp) => [...body.matchAll(pattern)]
+    .map((match) => {
+      const start = match.index + match[1].length
+      return { start, end: start + match[2].length, text: match[2] }
+    })
+    .filter(({ text }) => !keep(text))
+
+  const atTimes = findDueTimeTokens(body).filter(t => !keep(body.slice(t.start, t.end)))
+  const atDays = tokens(AT_DAY)
+  const bangs = tokens(LONE_BANG)
+  let dueTime = atTimes.at(-1)?.time ?? null
   let date = context.fallback
   let dayFound = false
+  const lastDay = atDays.at(-1)
+  if (lastDay) {
+    date = readDay(lastDay.text.slice(1).replace('-', ' '), context)
+    dayFound = true
+  }
 
-  // Blank out the @ times, then take words off either end until nothing fits.
-  let rest = input
-  for (const { start, end } of matches) {
+  // Blank out the @ words and the "!", then take words off either end until nothing fits.
+  const found: CaptureMatch[] = [...atTimes, ...atDays, ...bangs].map(({ start, end }) => ({ start, end }))
+  matches.push(...found)
+  let rest = body
+  for (const { start, end } of found) {
     rest = rest.slice(0, start) + ' '.repeat(end - start) + rest.slice(end)
   }
   let from = 0
@@ -95,12 +136,12 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
   const take = (pattern: RegExp, atEnd: boolean, read: (text: string) => boolean): boolean => {
     while (from < to && /\s/.test(rest[from])) from += 1
     while (to > from && /\s/.test(rest[to - 1])) to -= 1
-    const found = pattern.exec(rest.slice(from, to))?.[1]
-    if (!found || keep(found) || !read(found)) return false
-    const start = atEnd ? to - found.length : from
-    matches.push({ start, end: start + found.length })
+    const word = pattern.exec(rest.slice(from, to))?.[1]
+    if (!word || keep(word) || !read(word)) return false
+    const start = atEnd ? to - word.length : from
+    matches.push({ start, end: start + word.length })
     if (atEnd) to = start
-    else from = start + found.length
+    else from = start + word.length
     return true
   }
   const day = (text: string) => {
@@ -113,9 +154,9 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
     return dueTime !== null
   }
 
-  let found = true
-  while (found) {
-    found =
+  let more = true
+  while (more) {
+    more =
       (!dayFound && (take(DAY_AT_END, true, day) || take(DAY_AT_START, false, day))) ||
       (dueTime === null && (take(TIME_AT_END, true, time) || take(TIME_AT_START, false, time)))
   }
@@ -129,7 +170,14 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
 
   // "fri 3pm" on its own is a title, not a task without a name.
   if (!title) {
-    return { title: input.replace(/\s+/g, ' ').trim(), date: context.fallback, dueTime: null, matches: [] }
+    return {
+      title: input.replace(/\s+/g, ' ').trim(),
+      date: context.fallback,
+      dueTime: null,
+      important: false,
+      note: null,
+      matches: [],
+    }
   }
-  return { title, date, dueTime, matches }
+  return { title, date, dueTime, important: bangs.length > 0, note, matches }
 }

@@ -183,7 +183,7 @@ UI part (source assertions): `WeekHeader.tsx` calls `getWeekFocus` and `saveInte
 - `CaptureParse` gains `important: boolean` and `note: string | null`. `matches` also covers the `!`, the `@day` tokens and the ` // …` part, so they are highlighted and the × button can keep them.
 - `due-time-token.ts` exports `AT_DAY_WORDS` (`today`, `tomorrow`, `tmrw`, `tmr`, the weekday names and short forms, `next-week`, `backlog`, `later`, `someday`), and `findPendingDueTimeToken` also accepts prefixes of those words (`@fr` is highlighted while typing).
 
-- [ ] **Step 1: Failing tests** in `tests/capture-parse.test.mjs` (same `TODAY = '2026-12-15'` setup):
+- [x] **Step 1: Failing tests** in `tests/capture-parse.test.mjs` (same `TODAY = '2026-12-15'` setup):
 
 ```js
 test('@ days work anywhere', () => {
@@ -222,16 +222,16 @@ test('nothing but tokens is still a title', () => {
 })
 ```
 
-- [ ] **Step 2: Parser.** Order inside `parseCapture`:
+- [x] **Step 2: Parser.** Order inside `parseCapture`:
   1. Split off the note: the first ` // ` (or ` //` at the end) ends the task text; the rest, trimmed, is `note` (`null` if empty). Add its range (from the space before `//` to the end) to `matches`. Parse only the part before it from here on.
   2. Find `@day` tokens with the same "starts a word, ends at a space or the end" rule as `findDueTimeTokens`. The last one sets `date` through `readDay` (turn `next-week` into `next week` first) and sets `dayFound = true`, so plain day words at the ends are no longer read. Blank them out like the `@` times.
   3. Find lone `!` words (`(^|\s)!(?=\s|$)`), set `important`, blank them out.
   4. Then the existing loop for plain words at the ends.
   Keep the "only tokens → plain title" fallback.
 
-- [ ] **Step 3: Bar.** `CaptureBar.submit` passes `{ due_time, color: parsed.important ? IMPORTANT_COLOR : null, note: parsed.note }` to `addTask` (`AddTaskOptions` already has `color` and `note`). The day chip gets a small `!` before the day when `important`, and a note icon when `note` is set, so the user sees what will be saved. Update the confirmation toast: `Added to Friday, 15:00 · important`.
+- [x] **Step 3: Bar.** `CaptureBar.submit` passes `{ due_time, color: parsed.important ? IMPORTANT_COLOR : null, note: parsed.note }` to `addTask` (`AddTaskOptions` already has `color` and `note`). The day chip gets a small `!` before the day when `important`, and a note icon when `note` is set, so the user sees what will be saved. Update the confirmation toast: `Added to Friday, 15:00 · important`.
 
-- [ ] **Step 4: Gate, browser check, commit** `feat: read @days, ! and notes in the input bar`.
+- [x] **Step 4: Gate, browser check, commit** `feat: read @days, ! and notes in the input bar`.
 
 ---
 

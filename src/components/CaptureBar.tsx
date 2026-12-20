@@ -6,12 +6,13 @@ import { parseCapture } from '../lib/capture-parse'
 import { dayLabel } from '../lib/day-label'
 import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
+import { IMPORTANT_COLOR } from '../lib/important'
 import { requestReminderPermission } from '../lib/reminders'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 import DayPicker from './DayPicker'
 import HighlightInput from './HighlightInput'
-import { CalendarIcon, CloseIcon, PlusIcon } from './icons'
+import { CalendarIcon, CloseIcon, NoteIcon, PlusIcon } from './icons'
 
 const NOTHING_IGNORED: ReadonlySet<string> = new Set()
 
@@ -46,9 +47,9 @@ export default function CaptureBar({ board }: { board: boolean }) {
   const date = picked === undefined ? parsed.date : picked
   const adding = text.trim() !== '' || captureDay !== undefined || picked !== undefined
 
-  // Time words in progress ("@1") are marked too, as a hint that they count.
+  // Words in progress ("@1", "@fr") are marked too, as a hint that they count.
   const pending = findPendingDueTimeToken(text)
-  const ranges = pending === null || parsed.matches.some((match) => match.start === pending)
+  const ranges = pending === null || parsed.matches.some((match) => match.start <= pending && pending < match.end)
     ? parsed.matches
     : [...parsed.matches, { start: pending, end: text.length }]
 
@@ -76,7 +77,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    const { title, dueTime } = parsed
+    const { title, dueTime, important, note } = parsed
     if (!title) {
       inputRef.current?.focus()
       return
@@ -88,9 +89,10 @@ export default function CaptureBar({ board }: { board: boolean }) {
     }
     reset()
     if (dueTime) void requestReminderPermission()
-    const task = await addTask(title, date, { due_time: dueTime })
+    const task = await addTask(title, date, { due_time: dueTime, color: important ? IMPORTANT_COLOR : null, note })
     if (task) {
-      showToast(`Added to ${dayLabel(date, todayKey)}${dueTime ? `, ${dueTime}` : ''}`, {
+      const extras = [important && 'important', note && 'with a note'].filter(Boolean).join(', ')
+      showToast(`Added to ${dayLabel(date, todayKey)}${dueTime ? `, ${dueTime}` : ''}${extras ? ` · ${extras}` : ''}`, {
         label: 'Undo',
         run: () => { void deleteTask(task.id, { silent: true }) },
       })
@@ -158,7 +160,8 @@ export default function CaptureBar({ board }: { board: boolean }) {
           <button
             type="button"
             aria-expanded={pickerOpen}
-            aria-label={`Goes to ${dayLabel(date, todayKey)}${parsed.dueTime ? ` at ${parsed.dueTime}` : ''}. Change day`}
+            aria-label={`Goes to ${dayLabel(date, todayKey)}${parsed.dueTime ? ` at ${parsed.dueTime}` : ''}${
+              parsed.important ? ', important' : ''}${parsed.note ? ', with a note' : ''}. Change day`}
             onClick={() => {
               // The list opens where the phone shows the last confirmation.
               if (!board) dismissToast()
@@ -166,9 +169,11 @@ export default function CaptureBar({ board }: { board: boolean }) {
             }}
             className="flex h-full items-center gap-1.5 px-3 whitespace-nowrap tabular-nums"
           >
+            {parsed.important && <span aria-hidden className="text-warn">!</span>}
             <CalendarIcon className="size-3.5" />
             {dayLabel(date, todayKey)}
             {parsed.dueTime && ` · ${parsed.dueTime}`}
+            {parsed.note && <NoteIcon className="size-3.5" />}
           </button>
           {parsed.matches.length > 0 && (
             <button

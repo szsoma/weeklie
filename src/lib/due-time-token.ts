@@ -9,6 +9,14 @@ export const NAMED_DUE_TIMES: Record<string, string> = {
   evening: '20:00',
 }
 
+/** Words that set the day after an @, anywhere in the text: "call @fri". */
+export const AT_DAY_WORDS = [
+  'today', 'tomorrow', 'tmrw', 'tmr',
+  'monday', 'mon', 'tuesday', 'tues', 'tue', 'wednesday', 'wed', 'thursday', 'thurs', 'thur', 'thu',
+  'friday', 'fri', 'saturday', 'sat', 'sunday', 'sun',
+  'next-week', 'backlog', 'later', 'someday',
+]
+
 const NAMES = Object.keys(NAMED_DUE_TIMES).join('|')
 const TOKEN = new RegExp(
   `(^|\\s)(@(?:(${NAMES})|(\\d{1,2})(?:[:.](\\d{2}))?(am|pm)?))(?=\\s|$)`,
@@ -65,7 +73,8 @@ export function findPendingDueTimeToken(input: string): number | null {
   const possible =
     rest === '' ||
     PARTIAL_NUMBER.test(rest) ||
-    Object.keys(NAMED_DUE_TIMES).some((name) => name.startsWith(rest))
+    Object.keys(NAMED_DUE_TIMES).some((name) => name.startsWith(rest)) ||
+    AT_DAY_WORDS.some((word) => word.startsWith(rest))
   return possible ? match.index + match[1].length : null
 }
 
