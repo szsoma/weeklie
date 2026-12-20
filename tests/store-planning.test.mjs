@@ -40,8 +40,12 @@ test('the demo starts with an unfinished task from yesterday', () => {
 })
 
 test('sample tasks are marked so the demo limit can skip them', () => {
-  const samples = state().tasks.filter((task) => task.id.startsWith('sample-'))
+  const samples = state().tasks.filter((task) => task.id.startsWith('sample-') && !task.id.startsWith('sample-history-'))
   assert.equal(samples.length, 9)
+  // Past weeks of done tasks give Stats something to show; none of them is open.
+  const history = state().tasks.filter((task) => task.id.startsWith('sample-history-'))
+  assert.ok(history.length > 30)
+  assert.ok(history.every((task) => task.done && task.date < day(0)))
 })
 
 test('carrying a task counts the move, keeps its first day, and puts it last', async () => {

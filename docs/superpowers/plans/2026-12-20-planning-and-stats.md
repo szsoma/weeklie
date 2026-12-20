@@ -247,9 +247,17 @@ export function notesArchive(reviews: WeekReview[]): { weekId: string; focus: st
 5. **Per tag** (only when tags exist): done in the last 4 weeks per tag.
 6. **Focus and notes**: newest first, each week's focus, `done of planned`, and the wrap-up note. Collapsed after 6 weeks with "Show all".
 
-- [ ] **Step 1: Failing tests** for every function: gaps vs. zeros in `trend`, review fallback, `slipping` order and filters, weekday mapping (Sunday is index 6), year boundaries, tags counted once per task, archive order.
-- [ ] **Step 2: Screen** as a full-height sheet like Features (`max-h-[85dvh] overflow-y-auto`), opened from the menu. Loads `weekStats` on open with a quiet loading state.
-- [ ] **Step 3: Gate, browser check** at 1280×800 and 390×844 in light and dark (use the demo's seeded history; add a few weeks of sample data to the demo seed if the screen looks empty), **commit** `feat: a calm stats screen`.
+- [x] **Step 1: Failing tests** for every function: gaps vs. zeros in `trend`, review fallback, `slipping` order and filters, weekday mapping (Sunday is index 6), year boundaries, tags counted once per task, archive order.
+- [x] **Step 2: Screen** as a full-height sheet like Features (`max-h-[85dvh] overflow-y-auto`), opened from the menu. Loads `weekStats` on open with a quiet loading state.
+- [x] **Step 3: Gate, browser check** at 1280×800 and 390×844 in light and dark (use the demo's seeded history; add a few weeks of sample data to the demo seed if the screen looks empty), **commit** `feat: a calm stats screen`.
+
+**As built:**
+- `stats.ts` also has `finishedShare`, `yearGrid` (levels 0–4), `weekStartOfId` and `niceMax`. `notesArchive` takes the current week id so a focus set for next week stays out of the archive; done/planned are only shown for weeks whose wrap-up was finished.
+- The trend covers the 12 weeks before this one. "Planned" is a pale column of the accent, "done" sits inside it from the same baseline; a week with no record is a short gray dash, not a zero bar.
+- "Plan it" shows only for tasks Plan mode can ask about (backlog or still open from earlier); it closes Stats first. "Backlog" shows only for tasks with a day.
+- With fewer than 3 weeks on record only Keeps slipping and Focus and notes show, with a short note.
+- The demo now seeds ten finished weeks (done tasks only, ids `sample-history-…`), three carries of "Renew passport", and three finished wrap-ups.
+- Opened from the menu ("Stats") and `/stats` (alias `/history`); store state `statsOpen`.
 
 ---
 

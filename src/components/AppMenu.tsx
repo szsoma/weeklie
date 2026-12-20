@@ -33,6 +33,7 @@ export default function AppMenu({
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
   const openPlan = useStore((s) => s.openPlan)
+  const setStatsOpen = useStore((s) => s.setStatsOpen)
   const run = (action: () => void) => () => {
     action()
     onDone()
@@ -46,6 +47,7 @@ export default function AppMenu({
       </div>
       <button type="button" onClick={run(() => openPlan())} className={ITEM_CLASS}>Plan the week</button>
       <button type="button" onClick={run(() => setWrapUpOpen(true))} className={ITEM_CLASS}>Wrap up the week</button>
+      <button type="button" onClick={run(() => setStatsOpen(true))} className={ITEM_CLASS}>Stats</button>
       <button type="button" onClick={run(printWeek)} className={ITEM_CLASS}>Print week</button>
       <button type="button" onClick={run(onShowFeatures)} className={ITEM_CLASS}>Features</button>
       <button type="button" onClick={run(openKeyboardHelp)} className={ITEM_CLASS}>Keyboard shortcuts</button>

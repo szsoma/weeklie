@@ -29,6 +29,9 @@ export async function runSlashCommand(id: SlashCommandId, text: string, { board 
     case 'wrap-up':
       state.setWrapUpOpen(true)
       return
+    case 'stats':
+      state.setStatsOpen(true)
+      return
     case 'print':
       printWeek()
       return

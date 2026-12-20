@@ -14,6 +14,7 @@ import WeekFlow from './components/WeekFlow'
 import WeekHeader from './components/WeekHeader'
 import WrapUp from './components/WrapUp'
 import PlanMode from './components/PlanMode'
+import StatsScreen from './components/StatsScreen'
 import { formatDate, getWeekStart, parseDateKey } from './dates'
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts'
 import { useIsBoard } from './hooks/useIsBoard'
@@ -240,6 +241,7 @@ export default function App() {
       </div>
       <WrapUp />
       <PlanMode />
+      <StatsScreen />
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}

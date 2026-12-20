@@ -106,6 +106,7 @@ type State = {
   tagFilter: string | null
   /** Plan mode, when open; `only` limits it to some tasks. */
   plan: { only?: string[] } | null
+  statsOpen: boolean
   focusedColumnId: FocusColumnId
   focusedTaskId: string | null
   keyboardHelpOpen: boolean
@@ -140,6 +141,7 @@ type Actions = {
   setWrapUpOpen: (open: boolean) => void
   setTagFilter: (tag: string | null) => void
   openPlan: (only?: string[]) => void
+  setStatsOpen: (open: boolean) => void
   closePlan: () => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
@@ -248,6 +250,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   wrapUpOpen: false,
   tagFilter: null,
   plan: null,
+  statsOpen: false,
   focusedColumnId: null,
   focusedTaskId: null,
   keyboardHelpOpen: false,
@@ -333,6 +336,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     wrapUpOpen: false,
     tagFilter: null,
     plan: null,
+    statsOpen: false,
     focusedColumnId: null,
     focusedTaskId: null,
     keyboardHelpOpen: false,
@@ -608,6 +612,8 @@ export const useStore = create<State & Actions>((set, get) => ({
   openPlan: (only) => set({ plan: only ? { only } : {}, openTaskId: null }),
 
   closePlan: () => set({ plan: null }),
+
+  setStatsOpen: (open) => set({ statsOpen: open }),
 
   setFocusedColumn: (columnId) => set({ focusedColumnId: columnId }),
 
