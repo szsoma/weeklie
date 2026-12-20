@@ -19,12 +19,22 @@ A calm planner for one week at a time. Type a task in plain words, drag it to th
 - **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
 - **Print week**: prints the week you are viewing from the menu, as an A4 landscape table with a checkbox for every task.
 
+**Starting the week**
+- **Plan**: one line on what matters most (shown at the top of the week), how full each day is, and backlog tasks given a day. `P`, the **Plan** button, or **Save and plan next week** in Wrap up.
+- **Your calendar**: paste a calendar's .ics link under **Show your calendar**. Events show read-only above each day's tasks. The link stays in this browser; `api/ics.ts` fetches the feed for signed-in users, because calendar providers don't allow browsers to fetch it directly (no CORS).
+
 **Ending the week**
 - **Wrap up**: what got done, where the rest goes, a short note, then the next week.
+- **Past weeks**: every planned or wrapped-up week, with its aim, totals and note.
+
+**Installing**
+- **Install app**: the browser's install prompt where there is one, and Home Screen steps on iPhone and iPad, where reminders need it. Reminders are scheduled in the open page, so they only fire while Weekly is open or still running in the background.
 
 **Keyboard**: `N` or `Cmd/Ctrl + K` adds a task, `B` opens the backlog, `/` searches it, `T` goes to today, `?` lists the rest.
 
-Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, and data that stays in their browser.
+Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, no calendar, and data that stays in their browser.
+
+`/tweek-alternative` is a comparison page, written in `docs/pages/tweek-alternative.md` and built like the legal pages. Its Tweek facts were checked on 18 December 2026; check them again before changing the page.
 
 ## Stack
 
@@ -44,7 +54,7 @@ npm install
 npm run dev
 ```
 
-Set the Supabase URL and publishable key in `.env`. Without them the demo still works, but sign-in does not.
+Set the Supabase URL and publishable key in `.env`. Without them the demo still works, but sign-in does not. The calendar function `api/ics.ts` reads the same two variables (or `SUPABASE_URL` and `SUPABASE_ANON_KEY`) to check the caller's session; `npm run dev` serves it too.
 
 ## Scripts
 

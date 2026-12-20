@@ -1,10 +1,10 @@
-# Weeklie: my week, on one quiet page
+# Weekly: my week, on one quiet page
 
-![Weeklie cover](./weeklie-cover.png)
+![Weekly cover](./weeklie-cover.png)
 
 My weeks used to start with good intentions and end in ambiguity. Tasks scattered across Slack, notes and email; the week happened to me; and unfinished things accumulated on lists that never shrank, quietly making me feel behind.
 
-Weeklie is the small app I built to fix that: one calm, paper-coloured screen, Monday to Sunday plus a backlog. No dashboards, no setup wizard, no streak to protect.
+Weekly is the small app I built to fix that: one calm, paper-coloured screen, Monday to Sunday plus a backlog. No dashboards, no setup wizard, no streak to protect.
 
 ## The rhythm
 

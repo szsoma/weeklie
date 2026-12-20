@@ -8,6 +8,7 @@ import { dayLabel } from '../lib/day-label'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
 import { createEditGate, resolveTitleCommit } from '../lib/inline-edit'
 import { getEndOrderForDate } from '../lib/reorder'
+import { remindersNeedHomeScreen } from '../lib/install'
 import { requestReminderPermission } from '../lib/reminders'
 import { useStore } from '../store'
 import type { Task } from '../types'
@@ -137,6 +138,8 @@ export default function TaskDetails({ task, inline }: Props) {
     }
   }
 
+  const openInstallHelp = () => useStore.getState().setInstallHelpOpen(true)
+
   const pickTime = async (time: string | null) => {
     if (time) setRemindersBlocked(await requestReminderPermission() === 'denied')
     void updateTask(task.id, { due_time: time })
@@ -195,7 +198,14 @@ export default function TaskDetails({ task, inline }: Props) {
             className="chip tabular-nums"
           />
         </div>
-        {task.due_time && remindersBlocked && (
+        {task.due_time && remindersNeedHomeScreen() ? (
+          <p className="text-[13px] text-muted">
+            On iPhone and iPad, reminders need Weekly on your Home Screen.{' '}
+            <button type="button" onClick={openInstallHelp} className="font-semibold text-accent underline-offset-2 hover:underline">
+              Show me how
+            </button>
+          </p>
+        ) : task.due_time && remindersBlocked && (
           <p className="text-[13px] text-muted">
             Notifications are blocked. Turn them on in your browser settings to get reminders.
           </p>

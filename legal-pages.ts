@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 const SOURCES: Record<string, string> = {
   '/privacy.html': 'docs/legal/privacy-policy.md',
   '/terms.html': 'docs/legal/terms-of-use.md',
+  '/tweek-alternative.html': 'docs/pages/tweek-alternative.md',
 }
 
 export function renderLegal(markdown: string): string {
@@ -18,7 +19,7 @@ export function renderLegal(markdown: string): string {
     .replaceAll('</table>', '</table></div>')
 }
 
-/** Puts docs/legal/*.md into privacy.html and terms.html as plain HTML. */
+/** Puts the Markdown pages (legal texts, the Tweek comparison) into their HTML shells as plain HTML. */
 export function legalPages(): Plugin {
   return {
     name: 'legal-pages',

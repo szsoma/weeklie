@@ -3,10 +3,14 @@ import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import AboutScreen from './components/AboutScreen'
 import AuthScreen from './components/AuthScreen'
+import CalendarSetup from './components/CalendarSetup'
 import DeleteAccountDialog from './components/DeleteAccountDialog'
 import FeaturesScreen from './components/FeaturesScreen'
+import InstallHelp from './components/InstallHelp'
 import AppleRemindersSetup from './components/AppleRemindersSetup'
 import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
+import PastWeeks from './components/PastWeeks'
+import PlanWeek from './components/PlanWeek'
 import PrintWeek, { PrintSignIn } from './components/PrintWeek'
 import Toast from './components/Toast'
 import WeekBoard from './components/WeekBoard'
@@ -238,6 +242,10 @@ export default function App() {
         )}
       </div>
       <WrapUp />
+      <PlanWeek />
+      <PastWeeks />
+      <CalendarSetup />
+      <InstallHelp />
       <KeyboardShortcutsDialog />
       {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
       {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}

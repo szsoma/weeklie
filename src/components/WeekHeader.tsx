@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatDate, formatWeekLabel, formatWeekMeta, getWeekStart, nextWeek, parseDateKey, prevWeek } from '../dates'
+import { formatDate, formatWeekLabel, formatWeekMeta, getWeekId, getWeekStart, nextWeek, parseDateKey, prevWeek } from '../dates'
 import type { ThemeMode } from '../hooks/useTheme'
 import { useToday } from '../hooks/useToday'
 import { goToToday } from '../lib/navigation'
@@ -25,6 +25,8 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
   const weekStart = useStore((s) => s.currentWeekStart)
   const setCurrentWeekStart = useStore((s) => s.setCurrentWeekStart)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const setPlanOpen = useStore((s) => s.setPlanOpen)
+  const intention = useStore((s) => s.reviews.find((r) => r.week_id === getWeekId(s.currentWeekStart))?.intention?.trim() ?? '')
   const [menuOpen, setMenuOpen] = useState(false)
   const thisWeekShown = formatDate(weekStart) === formatDate(getWeekStart(parseDateKey(useToday())))
   const [weekNumber] = formatWeekMeta(weekStart).split(' · ')
@@ -69,6 +71,16 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
             {board || !thisWeekShown ? weekNumber : 'This week'}
           </h1>
         </div>
+        {board && intention && (
+          <button
+            type="button"
+            onClick={() => setPlanOpen(true)}
+            title="Change this week's aim"
+            className="mb-0.5 ml-3 min-w-0 truncate rounded-lg px-2 py-1 text-left text-[15px] text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink"
+          >
+            {intention}
+          </button>
+        )}
         <div className={`flex items-center ${board ? 'ml-1 gap-0.5' : '-mr-2 ml-auto'}`}>
           <button type="button" aria-label="Previous week" onClick={() => setCurrentWeekStart(prevWeek(weekStart))} className="icon-btn">
             <ChevronLeftIcon className="size-5" />
@@ -79,9 +91,14 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
           {board && thisWeekButton && <div className="ml-1.5">{thisWeekButton}</div>}
         </div>
         {board && (
-          <button type="button" onClick={() => setWrapUpOpen(true)} className="secondary-btn ml-auto h-9! px-3.5! text-[14px]!">
-            Wrap up
-          </button>
+          <div className="ml-auto flex gap-2">
+            <button type="button" onClick={() => setPlanOpen(true)} className="secondary-btn h-9! px-3.5! text-[14px]!">
+              Plan
+            </button>
+            <button type="button" onClick={() => setWrapUpOpen(true)} className="secondary-btn h-9! px-3.5! text-[14px]!">
+              Wrap up
+            </button>
+          </div>
         )}
         <div className={`relative ${board ? '' : '-mr-2'}`}>
           <button

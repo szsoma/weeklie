@@ -1,4 +1,4 @@
-# Weeklie — Landing Page Copy
+# Weekly — Landing Page Copy
 
 > **Status**: Draft for review. All placeholders marked `[LIKE THIS]`. See §5 Assumptions Log for resolution notes.
 
@@ -17,7 +17,7 @@
 
 **CTA rationale**: "Try the demo" is lower-commitment than "Sign up" — the skill documents +104% lift for low-commitment verbs. The demo is the product; experiencing the paper-quiet interface converts better than any headline.
 
-**SEO note**: This is a single-page product site. The skill documents that 31–40 segmented pages drive 7× the leads of 1–5 pages — worth revisiting once Weeklie has use-case-specific content (e.g., "weekly planner for devs," "weekly planner for freelancers").
+**SEO note**: This is a single-page product site. The skill documents that 31–40 segmented pages drive 7× the leads of 1–5 pages — worth revisiting once Weekly has use-case-specific content (e.g., "weekly planner for devs," "weekly planner for freelancers").
 
 ---
 
@@ -25,7 +25,7 @@
 
 ```
 ┌─────────────────────────────────────────────┐
-│ [NAV]  Weeklie  ·  [Try the demo]            │
+│ [NAV]  Weekly  ·  [Try the demo]            │
 ├─────────────────────────────────────────────┤
 │ EYEBROW  For people who want their week back │
 │                                             │
@@ -97,7 +97,7 @@
 │ SECTION 6 — OBJECTION HANDLER                │
 │                                             │
 │ "Why not just use Notion / Todoist / paper?" │
-│ → Those are toolkits. Weeklie is a rhythm.   │
+│ → Those are toolkits. Weekly is a rhythm.   │
 │   No setup, no templates, no decision        │
 │   fatigue. Open it and your week is there.   │
 │                                             │
@@ -107,7 +107,7 @@
 ├─────────────────────────────────────────────┤
 │ SECTION 7 — FAQ (accordion, 4 items)         │
 │                                             │
-│ ▽ Is Weeklie free?                          │
+│ ▽ Is Weekly free?                          │
 │ ▽ Can I use it on my phone?                 │
 │ ▽ Does it work offline?                     │
 │ ▽ What makes it different from a paper      │
@@ -118,7 +118,7 @@
 │ Your week deserves more than a to-do list.   │
 │ [Try the demo →]                            │
 ├─────────────────────────────────────────────┤
-│ FOOTER  Weeklie · [Try the demo] · Privacy · │
+│ FOOTER  Weekly · [Try the demo] · Privacy · │
 │         Built with care, not investors       │
 └─────────────────────────────────────────────┘
 ```
@@ -131,7 +131,7 @@
 **Pattern**: Centered, single-column, dominant product visual. The demo IS the hero — a WeekGrid screenshot with 5–6 sample tasks across Monday–Friday sells the calm better than any headline. Eyebrow → H1 → subhead → CTA row → large product image. No background video, no animation. The stillness is the point.
 
 ### Problem (Section 2)
-**Pattern**: Side-by-side comparison — but visually restrained. Two soft cards: "The usual chaos" (left) vs. "Weeklie" (right). No aggressive "vs." language. The contrast should feel like a sigh of relief, not a battle. Use muted red/amber for the chaos side, paper-white for the Weeklie side. Collapses to stacked on mobile.
+**Pattern**: Side-by-side comparison — but visually restrained. Two soft cards: "The usual chaos" (left) vs. "Weekly" (right). No aggressive "vs." language. The contrast should feel like a sigh of relief, not a battle. Use muted red/amber for the chaos side, paper-white for the Weekly side. Collapses to stacked on mobile.
 
 ### How It Works (Section 3)
 **Pattern**: Three-step horizontal flow with icons (Plan → Work → Reflect). Keep icons simple and line-drawn — match the paper aesthetic. On mobile, stack vertically with connecting arrows. The mechanism is self-demonstrating — the three-step flow makes the value visible without needing to try the product first.
@@ -188,9 +188,9 @@ One calm screen. Seven days. Drag tasks between columns, roll over what's unfini
 
 You didn't plan to lose track of three things by Tuesday afternoon. But they landed in Slack, a sticky note, your email drafts, and somewhere in Notion. By Friday, you're not sure what got done — you just know it wasn't everything.
 
-Weeklie replaces that scattered system with one weekly view. Seven columns. One backlog. Nothing hiding in tabs.
+Weekly replaces that scattered system with one weekly view. Seven columns. One backlog. Nothing hiding in tabs.
 
-| The usual way | Weeklie |
+| The usual way | Weekly |
 |---|---|
 | Tasks live in 3+ apps | One screen, seven days |
 | No end-of-week closure | Weekly review with completion stats |
@@ -207,7 +207,7 @@ Weeklie replaces that scattered system with one weekly view. Seven columns. One 
 Set an intention for the week. Copy over anything left undone from last week. Drag tasks to the days you'll tackle them. That's it — no templates, no configuration.
 
 **② Work (Monday–Friday)**
-Open Weeklie and see today. Mark tasks done as you go. Something pops up? Cmd+K captures it to the right day in seconds. Need to focus? Hit T to collapse the grid to just today.
+Open Weekly and see today. Mark tasks done as you go. Something pops up? Cmd+K captures it to the right day in seconds. Need to focus? Hit T to collapse the grid to just today.
 
 **③ Reflect (Saturday, 3 minutes)**
 See what you finished. Check your four-week completion trend. Notice which tasks keep slipping — and decide if they're still relevant. Close the week. Start fresh.
@@ -235,7 +235,7 @@ Mark your energy (1–5) and mood for each day. Lightweight — tap and go. Duri
 
 > **[NAME]**, [TITLE] at [COMPANY]
 >
-> "[QUOTE — 2–3 sentences describing their experience with Weeklie. Include a specific outcome, e.g. 'I stopped losing tasks across Slack and Notion' or 'My Friday reviews actually feel satisfying now.']"
+> "[QUOTE — 2–3 sentences describing their experience with Weekly. Include a specific outcome, e.g. 'I stopped losing tasks across Slack and Notion' or 'My Friday reviews actually feel satisfying now.']"
 >
 > [OUTCOME — one-line metric or result, e.g. "Plans every Monday in under 5 minutes."]
 
@@ -259,7 +259,7 @@ Mark your energy (1–5) and mood for each day. Lightweight — tap and go. Duri
 
 **"Why not just use Notion? Or Todoist? Or a paper notebook?"**
 
-Those are toolkits. You can build a weekly planner in any of them. Weeklie is the planner, already built — no setup, no template hunting, no decision fatigue. Open it. Your week is there. That's the difference.
+Those are toolkits. You can build a weekly planner in any of them. Weekly is the planner, already built — no setup, no template hunting, no decision fatigue. Open it. Your week is there. That's the difference.
 
 **"What if I miss a week? Does it guilt-trip me?"**
 
@@ -272,15 +272,15 @@ No. Unfinished tasks roll over to the current week automatically. You pick up wh
 **H2**: Quick answers
 
 <details>
-<summary><strong>Is Weeklie free?</strong></summary>
+<summary><strong>Is Weekly free?</strong></summary>
 
-Yes. Weeklie is free to use. There are no paid features, no limits, and no ads. If that changes in the future, existing users will know well in advance.
+Yes. Weekly is free to use. There are no paid features, no limits, and no ads. If that changes in the future, existing users will know well in advance.
 </details>
 
 <details>
 <summary><strong>Can I use it on my phone?</strong></summary>
 
-Yes. Weeklie is a PWA — install it from your browser and it works like a native app on iOS and Android. The interface is designed mobile-first: the bottom nav hides while you scroll, and touch targets meet accessibility standards everywhere.
+Yes. Weekly is a PWA — install it from your browser and it works like a native app on iOS and Android. The interface is designed mobile-first: the bottom nav hides while you scroll, and touch targets meet accessibility standards everywhere.
 </details>
 
 <details>
@@ -292,7 +292,7 @@ Partially. The PWA loads and displays your tasks offline. Changes sync when you'
 <details>
 <summary><strong>How is this different from a paper planner?</strong></summary>
 
-Paper can't roll over unfinished tasks, can't search your backlog, and can't show you a four-week completion trend. But Weeklie keeps the part people love about paper — the calm, the focus, the single-page view — and adds just enough digital help to make it stick.
+Paper can't roll over unfinished tasks, can't search your backlog, and can't show you a four-week completion trend. But Weekly keeps the part people love about paper — the calm, the focus, the single-page view — and adds just enough digital help to make it stick.
 </details>
 
 ---
@@ -303,13 +303,13 @@ Paper can't roll over unfinished tasks, can't search your backlog, and can't sho
 
 [Try the demo →]
 
-No sign-up. No credit card. Just a real Weeklie board you can explore.
+No sign-up. No credit card. Just a real Weekly board you can explore.
 
 ---
 
 ### Footer
 
-Weeklie · [Try the demo] · Privacy · Built with care, not investors.
+Weekly · [Try the demo] · Privacy · Built with care, not investors.
 
 ---
 
@@ -322,23 +322,23 @@ Weeklie · [Try the demo] · Privacy · Built with care, not investors.
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Is Weeklie free?",
+      "name": "Is Weekly free?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Weeklie is free to use. There are no paid features, no limits, and no ads."
+        "text": "Yes. Weekly is free to use. There are no paid features, no limits, and no ads."
       }
     },
     {
       "@type": "Question",
-      "name": "Can I use Weeklie on my phone?",
+      "name": "Can I use Weekly on my phone?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Weeklie is a PWA — install it from your browser and it works like a native app on iOS and Android."
+        "text": "Yes. Weekly is a PWA — install it from your browser and it works like a native app on iOS and Android."
       }
     },
     {
       "@type": "Question",
-      "name": "Does Weeklie work offline?",
+      "name": "Does Weekly work offline?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Partially. The PWA loads and displays your tasks offline. Changes sync when you're back online."
@@ -346,10 +346,10 @@ Weeklie · [Try the demo] · Privacy · Built with care, not investors.
     },
     {
       "@type": "Question",
-      "name": "How is Weeklie different from a paper planner?",
+      "name": "How is Weekly different from a paper planner?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Paper can't roll over unfinished tasks, search your backlog, or show completion trends. Weeklie keeps the calm feel of paper with just enough digital help."
+        "text": "Paper can't roll over unfinished tasks, search your backlog, or show completion trends. Weekly keeps the calm feel of paper with just enough digital help."
       }
     }
   ]
@@ -359,7 +359,7 @@ Weeklie · [Try the demo] · Privacy · Built with care, not investors.
 ### Meta Tags (Suggested)
 
 ```html
-<title>Weeklie — The Minimalist Weekly Planner for Intentional Weeks</title>
+<title>Weekly — The Minimalist Weekly Planner for Intentional Weeks</title>
 <meta name="description" content="A calm, paper-simple weekly planner. Plan Monday–Sunday, roll over unfinished tasks, and reflect with a weekly review. Try the free demo — no sign-up needed.">
 ```
 
@@ -368,7 +368,7 @@ Weeklie · [Try the demo] · Privacy · Built with care, not investors.
 ## 5. Assumptions Log
 
 ### Verified
-- **Product description**: Confirmed from README.md, FeaturesScreen.tsx, types.ts, and the Weeklie 2.1 spec — all features listed in the copy exist in the codebase.
+- **Product description**: Confirmed from README.md, FeaturesScreen.tsx, types.ts, and the Weekly 2.1 spec — all features listed in the copy exist in the codebase.
 - **Stack / PWA support**: Verified from package.json (`vite-plugin-pwa`, `react-router-dom`, `@supabase/supabase-js`) and README.md.
 - **Free, no pricing**: No payment code, pricing page, or Stripe integration found in the codebase. README shows Supabase auth as the only gate.
 - **ICP**: Provided directly by the user: 20–40 age range, IT/marketing/sales/SaaS/startup industries.
@@ -380,7 +380,7 @@ Weeklie · [Try the demo] · Privacy · Built with care, not investors.
 - **"No sign-up. No credit card."**: Inferred from the free nature of the app + the user's CTA choice of "demo first." Confirm the demo experience doesn't require auth.
 - **Offline behavior description**: Inferred from README notes: "Reminders fire reliably while the app (or installed PWA) is open; background delivery depends on the platform keeping the service worker active." The copy's offline claim should be verified against actual PWA behavior in production.
 - **"Unfinished tasks roll over automatically"**: Confirmed in README and store logic, but the copy implies it happens without user action. Verified accurate from `useRollover.ts`.
-- **The name "Weeklie"** (with the 'e' before the 'i'): Confirmed from package.json `"name": "weeklie"`.
+- **The name "Weekly"** (with the 'e' before the 'i'): Confirmed from package.json `"name": "weeklie"`.
 
 ### Recalled
 - **+104% lift for low-commitment CTA verbs**: From the landing-page-copy skill's documented lift levers. Worth confirming source is still current (the skill cites it as documented).
@@ -403,7 +403,7 @@ Weeklie · [Try the demo] · Privacy · Built with care, not investors.
 
 - [x] Exactly one `<h1>` — hero headline, contains "minimalist weekly planner" naturally
 - [x] `<h2>` per major section; no skipped levels (Problem, How It Works, Features, FAQ, Final CTA)
-- [x] Title tag ≤ 60 chars: "Weeklie — The Minimalist Weekly Planner for Intentional Weeks" (59 chars)
+- [x] Title tag ≤ 60 chars: "Weekly — The Minimalist Weekly Planner for Intentional Weeks" (59 chars)
 - [x] Meta description 150–160 chars, contains query + verb CTA
 - [x] Target query in: H1 ✓, first 100 words ✓ (subhead), one H2 (n/a — query is in H1 and body copy), URL slug suggested (`/`)
 - [x] FAQ section as question-style headings → JSON-LD block included above

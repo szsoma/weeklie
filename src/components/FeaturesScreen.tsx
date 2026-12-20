@@ -29,6 +29,14 @@ const groups: FeatureGroup[] = [
     title: "Planning the week",
     items: [
       {
+        name: "Plan the week",
+        desc: "Write down what matters most this week, see how full each day is, and give backlog tasks a day. Press P, or choose Plan.",
+      },
+      {
+        name: "Your calendar beside your tasks",
+        desc: "Paste a calendar's .ics link under Show your calendar in the menu. Its events appear above each day's tasks. Weekly only reads them. Needs an account.",
+      },
+      {
         name: "The whole week at once",
         desc: "On a computer, every day is on one screen. On a phone, the week is one list that starts with today.",
       },
@@ -59,7 +67,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Reminders",
-        desc: "A task with a time sends a notification on its day, with a Mark done action.",
+        desc: "A task with a time sends a notification on its day, with a Mark done action, while Weekly is open. On iPhone and iPad, add Weekly to your Home Screen first; see Install app in the menu.",
       },
       {
         name: "Apple Reminders",
@@ -77,6 +85,10 @@ const groups: FeatureGroup[] = [
       {
         name: "Wrap up",
         desc: "See how much you finished, send what is left to next week or the backlog, and write a short note. Then plan the next week.",
+      },
+      {
+        name: "Past weeks",
+        desc: "Every week you planned or wrapped up, with what you aimed for, what got done and what you noted.",
       },
     ],
   },

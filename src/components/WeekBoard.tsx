@@ -1,13 +1,16 @@
 import { format } from 'date-fns'
 import { parseDateKey } from '../dates'
+import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useDayDrop } from '../hooks/useDayDrop'
 import { useWeekSections } from '../hooks/useWeekSections'
 import { focusNeighborColumn } from '../lib/keyboard'
 import { addTaskTo } from '../lib/navigation'
+import type { CalendarEvent } from '../lib/calendar-feed'
 import type { DaySection } from '../lib/week-sections'
 import { useStore } from '../store'
 import BacklogPopover from './BacklogPopover'
 import CaptureBar from './CaptureBar'
+import DayEvents from './DayEvents'
 import { PlusIcon } from './icons'
 import OpenEarlier from './OpenEarlier'
 import TaskList from './TaskList'
@@ -16,6 +19,7 @@ import TaskPanel from './TaskPanel'
 /** Desktop: the whole week on one screen, with the weekend sharing a column. */
 export default function WeekBoard() {
   const sections = useWeekSections()
+  const events = useCalendarEvents(useStore((s) => s.currentWeekStart))
   const weekdays = sections.slice(0, 5)
   const weekend = sections.slice(5)
   const columnWidths = [...weekdays.map((day) => day.isToday), weekend.some((day) => day.isToday)]
@@ -25,9 +29,9 @@ export default function WeekBoard() {
   return (
     <>
       <main className="grid min-h-0 flex-1 gap-2 px-4 pb-4" style={{ gridTemplateColumns: columnWidths }}>
-        {weekdays.map((section) => <DayColumn key={section.dateKey} section={section} />)}
+        {weekdays.map((section) => <DayColumn key={section.dateKey} section={section} events={events.get(section.dateKey)} />)}
         <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-          {weekend.map((section) => <DayColumn key={section.dateKey} section={section} />)}
+          {weekend.map((section) => <DayColumn key={section.dateKey} section={section} events={events.get(section.dateKey)} />)}
         </div>
       </main>
       <div data-dock className="mx-auto flex w-full max-w-[824px] flex-none gap-2 px-8 pb-5">
@@ -45,7 +49,7 @@ function emptyText({ isToday, done, openEarlier }: DaySection): string | undefin
   return openEarlier.length > 0 ? undefined : 'Nothing planned for today.'
 }
 
-function DayColumn({ section }: { section: DaySection }) {
+function DayColumn({ section, events }: { section: DaySection; events: CalendarEvent[] | undefined }) {
   const { dateKey, isToday, isPast, open, done, openEarlier } = section
   const setFocusedColumn = useStore((s) => s.setFocusedColumn)
   const { setNodeRef, isTarget } = useDayDrop(section)
@@ -93,6 +97,7 @@ function DayColumn({ section }: { section: DaySection }) {
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-3">
+        <DayEvents events={events} className={`mb-1.5 px-2.5 ${isPast ? 'opacity-60' : ''}`} />
         {openEarlier.length > 0 && (
           <div className="mx-1 mb-2"><OpenEarlier tasks={openEarlier} inlineDetails={false} /></div>
         )}

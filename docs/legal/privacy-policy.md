@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** 17 December 2026
+**Last updated:** 18 December 2026
 
 Weekly is a planner for one week at a time, at https://tryweekly.vercel.app. This page explains what personal data it uses, why, and what you can do about it.
 
@@ -33,7 +33,8 @@ What you type in the demo is kept in your own browser. It is not sent to me.
 |---|---|---|
 | Your name, email address and Google account ID, received from Google when you sign in | To create your account and recognise you | Contract, Art. 6(1)(b): providing the service you signed up for |
 | Your tasks: titles, notes, days, reminder times, repeats and whether they are done | To show you your planner on every device | Contract |
-| Your weekly notes and intentions, and weekly totals such as tasks done | To run the weekly wrap-up | Contract |
+| Your weekly notes and intentions, and weekly totals such as tasks done | To run the weekly plan and wrap-up | Contract |
+| Your calendar link and the events in it, only if you link a calendar | To show your events beside your tasks | Contract |
 | A history of changes to your tasks, such as created, moved or completed | To build your weekly wrap-up | Contract |
 | Sign-in sessions: IP address, browser type and times | To keep you signed in and to notice misuse | Contract, and legitimate interests in keeping accounts secure |
 | Technical logs of requests to the database and sign-in system, including IP addresses | To fix faults and stop attacks | Legitimate interests: keeping the service secure |
@@ -52,7 +53,11 @@ Weekly does not ask for information about health, religion, politics or similar 
 
 ## What Weekly gets from Google
 
-Weekly uses Google only to sign you in. It receives your name, email address and Google account ID. It cannot see your password, Gmail, calendar, contacts or files.
+Weekly uses Google only to sign you in. It receives your name, email address and Google account ID. Signing in does not let it see your password, Gmail, calendar, contacts or files.
+
+### If you link a calendar
+
+You can paste a calendar's .ics link into **Show your calendar**. The link is kept only in your browser on that device. When Weekly shows your week, it sends the link to its own server on Vercel, which downloads the calendar from your calendar provider and passes it straight back to your browser. Your events are read on your device and shown next to your tasks. Weekly does not store the link or your events on its server, and never changes your calendar. Your calendar provider sees a request from Weekly's server, not from you.
 
 This information is used only to run your account. It is not used for advertising, sold, or passed to anyone except the companies listed below that run the service. Weekly's use of information received from Google follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including its Limited Use requirements.
 
@@ -63,7 +68,7 @@ Google also handles your sign-in for its own purposes, under [its own privacy po
 | Company | What it does | Where |
 |---|---|---|
 | **Supabase** (Supabase Pte. Ltd., Singapore) | Stores accounts and planner data, and runs sign-in | The database is in Frankfurt, Germany. Logs and support data may be handled in other countries. |
-| **Vercel** (Vercel Inc., USA) | Delivers the website. It sees your IP address and browser type, but not your tasks. | Worldwide, including the USA |
+| **Vercel** (Vercel Inc., USA) | Delivers the website, and fetches your calendar if you link one. It sees your IP address and browser type, and your calendar link and events as they pass through, but not your tasks. | Worldwide, including the USA |
 | **Proton** (Proton AG, Switzerland) | Handles the email you send me | Switzerland and the EU |
 | **Google** | Confirms who you are when you sign in | Worldwide, including the USA |
 
@@ -107,6 +112,8 @@ Weekly sets no advertising or analytics cookies, so there is no cookie banner. I
 | `weeklie.demo.v4` | Your demo tasks | You reset the demo or clear your browser data |
 | `weeklie.theme` | Remembers light or dark, if you choose one | You go back to the system setting or clear your browser data |
 | `weeklie.appleShortcut` | Remembers that you set up Apple Reminders | You turn it off or clear your browser data |
+| `weeklie.calendarFeed` | The calendar link you chose to show | You remove the calendar or clear your browser data |
+| `weeklie.installHintShown` | Remembers that you have seen the tip about the Home Screen, so it is not repeated | You clear your browser data |
 | Offline app files | Make Weekly load faster and work as an installed app | Replaced by updates, or removed when you clear your browser data |
 
 Google uses its own cookies on its sign-in page.

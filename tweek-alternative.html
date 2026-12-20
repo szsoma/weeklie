@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Weekly is a free, calm weekly planner. How it compares with Tweek: you decide what rolls over, every week has a plan and a wrap-up, and repeating tasks and reminders are free." />
+    <title>A calmer alternative to Tweek · Weekly</title>
+    <script>
+      try {
+        const theme = localStorage.getItem('weeklie.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch { /* the system theme applies */ }
+    </script>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body>
+    <div class="legal">
+      <nav aria-label="Weekly">
+        <a href="/">← Back to Weekly</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </nav>
+      <main><!--legal--></main>
+    </div>
+  </body>
+</html>

@@ -94,6 +94,10 @@ type State = {
   /** Where the task being typed would go. Undefined when nothing is being added. */
   captureTarget: string | null | undefined
   wrapUpOpen: boolean
+  planOpen: boolean
+  pastWeeksOpen: boolean
+  calendarSetupOpen: boolean
+  installHelpOpen: boolean
   focusedColumnId: FocusColumnId
   focusedTaskId: string | null
   keyboardHelpOpen: boolean
@@ -116,6 +120,7 @@ type Actions = {
   carryTasks: (ids: string[], targetDate: string) => Promise<void>
   loadHabitTaskIds: () => Promise<void>
   saveReview: (review: WeekReview) => Promise<boolean>
+  saveIntention: (weekId: string, intention: string) => Promise<boolean>
   normalizeOrders: (date: string | null) => void
   setOpenTask: (taskId: string | null) => void
   setBacklogOpen: (open: boolean) => void
@@ -123,6 +128,10 @@ type Actions = {
   setCaptureDay: (day: string | null | undefined) => void
   setCaptureTarget: (day: string | null | undefined) => void
   setWrapUpOpen: (open: boolean) => void
+  setPlanOpen: (open: boolean) => void
+  setPastWeeksOpen: (open: boolean) => void
+  setCalendarSetupOpen: (open: boolean) => void
+  setInstallHelpOpen: (open: boolean) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
   restoreTask: (task: Task) => Promise<void>
@@ -225,6 +234,10 @@ export const useStore = create<State & Actions>((set, get) => ({
   captureDay: undefined,
   captureTarget: undefined,
   wrapUpOpen: false,
+  planOpen: false,
+  pastWeeksOpen: false,
+  calendarSetupOpen: false,
+  installHelpOpen: false,
   focusedColumnId: null,
   focusedTaskId: null,
   keyboardHelpOpen: false,
@@ -289,6 +302,10 @@ export const useStore = create<State & Actions>((set, get) => ({
     captureDay: undefined,
     captureTarget: undefined,
     wrapUpOpen: false,
+    planOpen: false,
+    pastWeeksOpen: false,
+    calendarSetupOpen: false,
+    installHelpOpen: false,
     focusedColumnId: null,
     focusedTaskId: null,
     keyboardHelpOpen: false,
@@ -482,6 +499,44 @@ export const useStore = create<State & Actions>((set, get) => ({
     return persisted
   },
 
+  // A row that holds only an intention has no reviewed_at, so it does not
+  // count as a wrapped-up week.
+  saveIntention: async (weekId, intention) => {
+    const prev = get().reviews
+    const now = new Date().toISOString()
+    const value = intention.trim() || null
+    const existing = prev.find(r => r.week_id === weekId)
+    const next: WeekReview = existing
+      ? { ...existing, intention: value, updated_at: now }
+      : {
+        week_id: weekId,
+        completed_count: 0,
+        planned_count: 0,
+        rolled_over_count: 0,
+        reflection: '',
+        intention: value,
+        viewed_at: now,
+        reviewed_at: null,
+        streak: 0,
+        completed_task_ids: [],
+        rolled_over_task_ids: [],
+        created_at: now,
+        updated_at: now,
+      }
+    set({ reviews: prev.filter(r => r.week_id !== weekId).concat(next) })
+
+    const persisted = await persistReviewChange({
+      weekId,
+      selectErrorMessage: 'saveIntention select failed',
+      updateErrorMessage: 'saveIntention update failed',
+      insertErrorMessage: 'saveIntention insert failed',
+      createUpdatePayload: now => ({ intention: value, updated_at: now }),
+      createInsertPayload: now => ({ week_id: weekId, intention: value, viewed_at: now, created_at: now, updated_at: now }),
+    })
+    if (!persisted) set({ reviews: prev })
+    return persisted
+  },
+
   normalizeOrders: (date) => {
     const { tasks, updateTask } = get()
     const dayTasks = tasks.filter(t => t.date === date).sort((a, b) => a.order - b.order)
@@ -508,6 +563,14 @@ export const useStore = create<State & Actions>((set, get) => ({
   setCaptureTarget: (day) => set({ captureTarget: day }),
 
   setWrapUpOpen: (open) => set({ wrapUpOpen: open }),
+
+  setPlanOpen: (open) => set({ planOpen: open }),
+
+  setPastWeeksOpen: (open) => set({ pastWeeksOpen: open }),
+
+  setCalendarSetupOpen: (open) => set({ calendarSetupOpen: open }),
+
+  setInstallHelpOpen: (open) => set({ installHelpOpen: open }),
 
   setFocusedColumn: (columnId) => set({ focusedColumnId: columnId }),
 

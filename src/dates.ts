@@ -81,6 +81,17 @@ export function isDateInWeek(dateKey: string, weekStart: Date): boolean {
   return date >= start && date <= end
 }
 
+/** Monday of an ISO week id such as "2026-W51". Null for anything else. */
+export function weekStartFromId(weekId: string): Date | null {
+  const match = /^(\d{4})-W(\d{2})$/.exec(weekId)
+  if (!match) return null
+  const week = Number(match[2])
+  if (week < 1 || week > 53) return null
+  // January 4th is always in week 1 of its ISO week-year.
+  const start = addWeeks(startOfISOWeek(new Date(Number(match[1]), 0, 4)), week - 1)
+  return getWeekId(start) === weekId ? start : null
+}
+
 export function getWeekId(date: Date): string {
   const year = getISOWeekYear(date)
   const week = getISOWeek(date)

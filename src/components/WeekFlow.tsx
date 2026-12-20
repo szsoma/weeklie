@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { addDays, format } from 'date-fns'
-import { formatDate, parseDateKey } from '../dates'
+import { formatDate, getWeekId, parseDateKey } from '../dates'
+import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useDayDrop } from '../hooks/useDayDrop'
 import { useToday } from '../hooks/useToday'
 import { useWeekSections } from '../hooks/useWeekSections'
 import { addTaskTo } from '../lib/navigation'
+import type { CalendarEvent } from '../lib/calendar-feed'
 import type { DaySection } from '../lib/week-sections'
 import { useStore } from '../store'
 import BacklogList from './BacklogList'
 import CaptureBar from './CaptureBar'
+import DayEvents from './DayEvents'
 import { ChevronRightIcon } from './icons'
 import OpenEarlier from './OpenEarlier'
 import TaskList from './TaskList'
@@ -17,7 +20,10 @@ import TaskList from './TaskList'
 /** Phone and tablet: one scrolling list for the week, today first. */
 export default function WeekFlow() {
   const sections = useWeekSections()
+  const events = useCalendarEvents(useStore((s) => s.currentWeekStart))
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const setPlanOpen = useStore((s) => s.setPlanOpen)
+  const intention = useStore((s) => s.reviews.find((r) => r.week_id === getWeekId(s.currentWeekStart))?.intention?.trim() ?? '')
   const [earlierOpen, setEarlierOpen] = useState(false)
   const thisWeekShown = sections.some((day) => day.isToday)
   const earlier = thisWeekShown ? sections.filter((day) => day.isPast) : []
@@ -28,6 +34,25 @@ export default function WeekFlow() {
     <>
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-[680px] px-4 pb-28">
+          {intention ? (
+            <button
+              type="button"
+              onClick={() => setPlanOpen(true)}
+              aria-label={`This week's aim: ${intention}. Change it`}
+              className="mt-1 mb-2 block w-full px-1 py-2 text-left text-[15px] text-muted"
+            >
+              {intention}
+            </button>
+          ) : sections.some((day) => !day.isPast) && (
+            <button
+              type="button"
+              onClick={() => setPlanOpen(true)}
+              className="mt-2 mb-2 grid w-full gap-1 rounded-2xl border border-dashed border-faint px-4 py-3.5 text-left"
+            >
+              <span className="text-[16px] font-semibold">Plan the week</span>
+              <span className="text-[14px] text-muted">Pick what matters and give backlog tasks a day.</span>
+            </button>
+          )}
           {earlier.length > 0 && (
             <button
               type="button"
@@ -40,8 +65,8 @@ export default function WeekFlow() {
               <span className="ml-auto text-[13px] text-faint tabular-nums">{earlierDone} done</span>
             </button>
           )}
-          {earlierOpen && earlier.map((day) => <Day key={day.dateKey} section={day} />)}
-          {rest.map((day) => <Day key={day.dateKey} section={day} />)}
+          {earlierOpen && earlier.map((day) => <Day key={day.dateKey} section={day} events={events.get(day.dateKey)} />)}
+          {rest.map((day) => <Day key={day.dateKey} section={day} events={events.get(day.dateKey)} />)}
           <button
             type="button"
             onClick={() => setWrapUpOpen(true)}
@@ -60,7 +85,7 @@ export default function WeekFlow() {
   )
 }
 
-function Day({ section }: { section: DaySection }) {
+function Day({ section, events }: { section: DaySection; events: CalendarEvent[] | undefined }) {
   const { dateKey, isToday, isPast, open, done, openEarlier } = section
   const setFocusedColumn = useStore((s) => s.setFocusedColumn)
   const todayKey = useToday()
@@ -70,7 +95,7 @@ function Day({ section }: { section: DaySection }) {
   const name = isToday ? 'Today' : isTomorrow ? 'Tomorrow' : format(date, 'EEEE')
   const targetClass = isTarget ? 'rounded-2xl outline-2 outline-offset-4 outline-accent' : ''
 
-  if (!isToday && open.length + done.length === 0) {
+  if (!isToday && open.length + done.length === 0 && !events?.length) {
     const label = <span><b className="mr-2 text-[16px] font-semibold text-ink">{name}</b>{format(date, 'MMM d')}</span>
     const className = `mt-2 flex min-h-12 w-full items-center justify-between border-b border-rule px-1 text-left text-[14px] text-faint ${targetClass}`
     return isPast ? (
@@ -117,6 +142,7 @@ function Day({ section }: { section: DaySection }) {
           </button>
         )}
       </header>
+      <DayEvents events={events} className="mb-2.5 px-1" />
       {openEarlier.length > 0 && (
         <div className="mb-3"><OpenEarlier tasks={openEarlier} inlineDetails /></div>
       )}

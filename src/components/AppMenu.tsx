@@ -1,6 +1,7 @@
 import type { ThemeMode } from '../hooks/useTheme'
 import { goToLogin } from '../lib/app-mode'
 import { isAppleDevice } from '../lib/apple-reminders'
+import { isStandalone } from '../lib/install'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
 
@@ -32,6 +33,10 @@ export default function AppMenu({
   const openAppleRemindersSetup = useStore((s) => s.openAppleRemindersSetup)
   const openKeyboardHelp = useStore((s) => s.openKeyboardHelp)
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
+  const setPlanOpen = useStore((s) => s.setPlanOpen)
+  const setPastWeeksOpen = useStore((s) => s.setPastWeeksOpen)
+  const setCalendarSetupOpen = useStore((s) => s.setCalendarSetupOpen)
+  const setInstallHelpOpen = useStore((s) => s.setInstallHelpOpen)
   const showToast = useStore((s) => s.showToast)
   const printWeek = () => {
     if (!isDemoMode) return window.print()
@@ -48,12 +53,20 @@ export default function AppMenu({
         <img src="/weekly-logo-light.svg" alt="Weekly" className="logo-on-light-theme h-6 w-auto" />
         <img src="/weekly-logo.svg" alt="Weekly" className="logo-on-dark-theme h-6 w-auto" />
       </div>
+      <button type="button" onClick={run(() => setPlanOpen(true))} className={ITEM_CLASS}>Plan the week</button>
       <button type="button" onClick={run(() => setWrapUpOpen(true))} className={ITEM_CLASS}>Wrap up the week</button>
+      <button type="button" onClick={run(() => setPastWeeksOpen(true))} className={ITEM_CLASS}>Past weeks</button>
+      {!isDemoMode && (
+        <button type="button" onClick={run(() => setCalendarSetupOpen(true))} className={ITEM_CLASS}>Show your calendar</button>
+      )}
       <button type="button" onClick={run(printWeek)} className={ITEM_CLASS}>Print week</button>
       <button type="button" onClick={run(onShowFeatures)} className={ITEM_CLASS}>Features</button>
       <button type="button" onClick={run(openKeyboardHelp)} className={ITEM_CLASS}>Keyboard shortcuts</button>
       {isAppleDevice(navigator.userAgent) && (
         <button type="button" onClick={run(openAppleRemindersSetup)} className={ITEM_CLASS}>Apple Reminders</button>
+      )}
+      {!isStandalone() && (
+        <button type="button" onClick={run(() => setInstallHelpOpen(true))} className={ITEM_CLASS}>Install app</button>
       )}
       <button type="button" onClick={run(onShowAbout)} className={ITEM_CLASS}>About</button>
       <div className="flex items-center justify-between gap-3 py-1 pl-3">

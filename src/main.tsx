@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
+import { captureInstallPrompt } from './lib/install'
 import { isAuthConfigured, isDemoMode } from './lib/supabase'
 import './index.css'
 
@@ -10,6 +11,7 @@ import './index.css'
 if (/^\/demo(\/|$)/.test(window.location.pathname)) window.history.replaceState(null, '', '/')
 
 registerSW({ immediate: true })
+captureInstallPrompt()
 
 // The UI kit gallery, at /ui during development only. The production build drops it.
 const UiGallery = import.meta.env.DEV && window.location.pathname === '/ui'

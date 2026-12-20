@@ -4,6 +4,7 @@ export const SHORTCUTS: [label: string, keys: string][] = [
   ['Open or close the backlog', 'B'],
   ['Find in the backlog', '/'],
   ['Go to today', 'T'],
+  ['Plan the week', 'P'],
   ['Move between tasks and days', 'Arrows'],
   ['Open a task', 'Enter'],
   ['Mark done', 'Space'],

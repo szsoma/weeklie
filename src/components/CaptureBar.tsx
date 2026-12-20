@@ -6,6 +6,7 @@ import { parseCapture } from '../lib/capture-parse'
 import { dayLabel } from '../lib/day-label'
 import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
+import { remindersNeedHomeScreen, takeInstallHint } from '../lib/install'
 import { requestReminderPermission } from '../lib/reminders'
 import { isDemoMode } from '../lib/supabase'
 import { useStore } from '../store'
@@ -90,6 +91,13 @@ export default function CaptureBar({ board }: { board: boolean }) {
     if (dueTime) void requestReminderPermission()
     const task = await addTask(title, date, { due_time: dueTime })
     if (task) {
+      if (dueTime && remindersNeedHomeScreen() && takeInstallHint()) {
+        showToast('Reminders on iPhone need Weekly on your Home Screen', {
+          label: 'How',
+          run: () => useStore.getState().setInstallHelpOpen(true),
+        })
+        return
+      }
       showToast(`Added to ${dayLabel(date, todayKey)}${dueTime ? `, ${dueTime}` : ''}`, {
         label: 'Undo',
         run: () => { void deleteTask(task.id, { silent: true }) },

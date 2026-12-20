@@ -45,6 +45,9 @@ export function useGlobalShortcuts(isBoard: boolean) {
         case 't':
           goToToday()
           break
+        case 'p':
+          useStore.getState().setPlanOpen(true)
+          break
         case '?':
           openKeyboardHelp()
           break

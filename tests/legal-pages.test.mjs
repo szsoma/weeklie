@@ -35,6 +35,8 @@ test('every item the app keeps in the browser is in the policy', () => {
     ['src/lib/demo-client.ts', 'STORAGE_KEY'],
     ['src/hooks/useTheme.ts', 'THEME_STORAGE_KEY'],
     ['src/lib/apple-reminders.ts', 'APPLE_SHORTCUT_FLAG_KEY'],
+    ['src/lib/calendar-settings.ts', 'FEED_KEY'],
+    ['src/lib/install.ts', 'HINT_KEY'],
   ]) {
     const key = read(path).match(new RegExp(`const ${name} = ['"]([^'"]+)`))[1]
     assert.ok(policy.includes(`\`${key}\``), key)
