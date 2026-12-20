@@ -46,6 +46,7 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
     <button
       type="button"
       onClick={goToToday}
+      title="Go to this week (T)"
       className={board ? 'secondary-btn h-9! px-3.5! text-[14px]!' : '-my-3 h-11 font-semibold text-accent'}
     >
       This week
@@ -73,16 +74,16 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
           </h1>
         </div>
         <div className={`flex items-center ${board ? 'ml-1 gap-0.5' : '-mr-2 ml-auto'}`}>
-          <button type="button" aria-label="Previous week" onClick={() => setCurrentWeekStart(prevWeek(weekStart))} className="icon-btn">
+          <button type="button" aria-label="Previous week" title="Previous week ( , )" onClick={() => setCurrentWeekStart(prevWeek(weekStart))} className="icon-btn">
             <ChevronLeftIcon className="size-5" />
           </button>
-          <button type="button" aria-label="Next week" onClick={() => setCurrentWeekStart(nextWeek(weekStart))} className="icon-btn">
+          <button type="button" aria-label="Next week" title="Next week ( . )" onClick={() => setCurrentWeekStart(nextWeek(weekStart))} className="icon-btn">
             <ChevronRightIcon className="size-5" />
           </button>
           {board && thisWeekButton && <div className="ml-1.5">{thisWeekButton}</div>}
         </div>
         {board && (
-          <button type="button" onClick={() => setWrapUpOpen(true)} className="secondary-btn ml-auto h-9! px-3.5! text-[14px]!">
+          <button type="button" title="Wrap up the week (W)" onClick={() => setWrapUpOpen(true)} className="secondary-btn ml-auto h-9! px-3.5! text-[14px]!">
             Wrap up
           </button>
         )}

@@ -3,8 +3,9 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useTaskSeries } from '../hooks/useTaskSeries'
 import { formatRecurrenceShort } from '../lib/habits'
-import { isImportant } from '../lib/important'
+import { IMPORTANT_COLOR, isImportant } from '../lib/important'
 import { findNeighborRow, focusNeighborColumn, focusTaskRow } from '../lib/keyboard'
+import { dateForDigit } from '../lib/week-keys'
 import { useStore } from '../store'
 import type { Task } from '../types'
 import { BellIcon, CheckIcon, RepeatIcon } from './icons'
@@ -27,6 +28,10 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
   const setFocusedTask = useStore((s) => s.setFocusedTask)
   const setFocusedColumn = useStore((s) => s.setFocusedColumn)
   const moveFocusedTask = useStore((s) => s.moveFocusedTask)
+  const moveFocusedTaskTo = useStore((s) => s.moveFocusedTaskTo)
+  const updateTask = useStore((s) => s.updateTask)
+  const showToast = useStore((s) => s.showToast)
+  const currentWeekStart = useStore((s) => s.currentWeekStart)
   const setOpenTask = useStore((s) => s.setOpenTask)
   const isOpen = useStore((s) => s.openTaskId === task.id)
   const series = useTaskSeries(task.id)
@@ -62,6 +67,23 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.target !== event.currentTarget) return
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey
+    const day = plain ? dateForDigit(event.key, currentWeekStart) : null
+    if (day) {
+      event.preventDefault()
+      event.stopPropagation()
+      void moveFocusedTaskTo(day).then((moved) => {
+        if (moved) focusTaskRow(task.id)
+        else showToast('Pick today or a later day')
+      })
+      return
+    }
+    if (plain && event.key.toLowerCase() === 'i') {
+      event.preventDefault()
+      event.stopPropagation()
+      void updateTask(task.id, { color: isImportant(task) ? null : IMPORTANT_COLOR })
+      return
+    }
     const direction = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1
     switch (event.key) {
       case 'Enter':

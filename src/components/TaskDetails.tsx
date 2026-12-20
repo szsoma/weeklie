@@ -218,6 +218,7 @@ export default function TaskDetails({ task, inline }: Props) {
         <button
           type="button"
           aria-pressed={important}
+          title="Press I on a selected task to mark it important"
           onClick={() => { void updateTask(task.id, { color: important ? null : IMPORTANT_COLOR }) }}
           className={`inline-flex h-11 items-center gap-2 rounded-xl px-2.5 text-[14px] font-medium transition-colors hover:bg-ink/[0.06] lg:h-9 ${important ? 'text-warn' : 'text-muted'}`}
         >

@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { focusBacklogSearchInput, focusCaptureInput, focusColumn, focusTaskRow, isEditableShortcutTarget } from '../lib/keyboard'
 import { goToToday } from '../lib/navigation'
+import { dateForDigit } from '../lib/week-keys'
+import { nextWeek, prevWeek } from '../dates'
 import { useStore } from '../store'
 
 export function useGlobalShortcuts(isBoard: boolean) {
@@ -8,7 +10,10 @@ export function useGlobalShortcuts(isBoard: boolean) {
     const handleKeyDown = (event: KeyboardEvent) => {
       // Dialogs handle their own keys.
       if (document.querySelector('[role="dialog"]')) return
-      const { openTaskId, backlogOpen, setOpenTask, setBacklogOpen, openKeyboardHelp } = useStore.getState()
+      const {
+        openTaskId, backlogOpen, setOpenTask, setBacklogOpen, openKeyboardHelp,
+        currentWeekStart, setCurrentWeekStart, setWrapUpOpen, toast, dismissToast,
+      } = useStore.getState()
 
       if (event.key === 'Escape') {
         if (openTaskId) {
@@ -25,9 +30,27 @@ export function useGlobalShortcuts(isBoard: boolean) {
         focusCaptureInput()
         return
       }
+      // Undo the last change that offered it. In a text field Cmd+Z stays the
+      // browser's own undo.
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z') {
+        if (isEditableShortcutTarget(event.target)) return
+        if (toast?.action?.label === 'Undo') {
+          event.preventDefault()
+          toast.action.run()
+          dismissToast()
+        }
+        return
+      }
       // Leave the browser's own shortcuts alone (Cmd+T, Cmd+N).
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (isEditableShortcutTarget(event.target)) return
+
+      const day = dateForDigit(event.key, currentWeekStart)
+      if (day) {
+        event.preventDefault()
+        focusColumn(day)
+        return
+      }
 
       switch (event.key.toLowerCase()) {
         case 'n':
@@ -47,6 +70,16 @@ export function useGlobalShortcuts(isBoard: boolean) {
           break
         case '?':
           openKeyboardHelp()
+          break
+        // Comma and period need no AltGr on common layouts, unlike [ and ].
+        case ',':
+          void setCurrentWeekStart(prevWeek(currentWeekStart))
+          break
+        case '.':
+          void setCurrentWeekStart(nextWeek(currentWeekStart))
+          break
+        case 'w':
+          setWrapUpOpen(true)
           break
         default:
           return

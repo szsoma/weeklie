@@ -136,9 +136,9 @@ UI part (source assertions): `WeekHeader.tsx` calls `getWeekFocus` and `saveInte
   - `canMoveTo(targetDate: string, weekDays: string[], todayKey: string): boolean` — the same rule `moveFocusedTask` uses today (no past day of the current week). Extract it from `moveFocusedTask` and use it in both places.
 - Produces in the store: `moveFocusedTaskTo: (date: string) => Promise<void>`, same body as `moveFocusedTask` but with a target date. Make `moveFocusedTask` call it.
 
-- [ ] **Step 1: Failing pure tests** for the three helpers, including: `'0'`, `'8'`, `'a'` → `null`; a digit maps into a future week shown on screen; moving to yesterday in the current week is refused, moving to yesterday's weekday in next week is allowed.
+- [x] **Step 1: Failing pure tests** for the three helpers, including: `'0'`, `'8'`, `'a'` → `null`; a digit maps into a future week shown on screen; moving to yesterday in the current week is refused, moving to yesterday's weekday in next week is allowed.
 
-- [ ] **Step 2: Global keys** in `useGlobalShortcuts` (after the editable-target check, so typing is never affected):
+- [x] **Step 2: Global keys** in `useGlobalShortcuts` (after the editable-target check, so typing is never affected):
 
   | Key | Action |
   |---|---|
@@ -149,12 +149,12 @@ UI part (source assertions): `WeekHeader.tsx` calls `getWeekFocus` and `saveInte
 
   `Cmd/Ctrl+Z` goes **before** the "leave browser shortcuts alone" return and **after** the editable-target check (native undo inside inputs must keep working): if `toast?.action?.label === 'Undo'`, run it, `dismissToast()`, `preventDefault()`. Otherwise do nothing.
 
-- [ ] **Step 3: Row keys** in `TaskRow.handleKeyDown` (the row stops propagation, so the global `1`–`7` only runs when no row has focus):
+- [x] **Step 3: Row keys** in `TaskRow.handleKeyDown` (the row stops propagation, so the global `1`–`7` only runs when no row has focus):
   - `1`–`7`: if `canMoveTo`, `moveFocusedTaskTo(date)` then `focusTaskRow(task.id)`; otherwise `showToast('Pick today or a later day')`.
   - `i`: `updateTask(task.id, { color: isImportant(task) ? null : IMPORTANT_COLOR })`.
   - Ignore all of these when `metaKey`, `ctrlKey` or `altKey` is held.
 
-- [ ] **Step 4: Shortcuts list.** Add to `SHORTCUTS` (the dialog and Features read it):
+- [x] **Step 4: Shortcuts list.** Add to `SHORTCUTS` (the dialog and Features read it):
 
   ```ts
   ['Previous or next week', ', or .'],
@@ -167,7 +167,9 @@ UI part (source assertions): `WeekHeader.tsx` calls `getWeekFocus` and `saveInte
 
   Extend the key list in `tests/keyboard-navigation.test.mjs` ("every shortcut in the help exists in the hook") with `','`, `'.'`, `'w'`.
 
-- [ ] **Step 5: Gate, browser check** (US layout in Playwright: `.` twice moves two weeks; focus a task, press `5`, it lands on Friday and keeps focus; `Cmd+Z` right after adding a task removes it), **commit** `feat: keys for weeks, days and important`.
+- [x] **Step 5: Hints.** Buttons with a key say so in their tooltip (Previous/Next week, This week, Wrap up, Important), and the demo's "Drag a task to another day" sample gets a note about `1`–`7` and `?`.
+
+- [x] **Step 6: Gate, browser check** (US layout in Playwright: `.` twice moves two weeks; focus a task, press `5`, it lands on Friday and keeps focus; `Cmd+Z` right after adding a task removes it), **commit** `feat: keys for weeks, days and important`.
 
 ---
 

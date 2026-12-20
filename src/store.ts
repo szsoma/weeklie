@@ -7,6 +7,7 @@ import { fetchAllPages } from './lib/pagination'
 import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
 import { getDueDatesForWeek, getHabitAnchorDate } from './lib/habits'
+import { canMoveTo } from './lib/week-keys'
 import type {
   FocusColumnId,
   HabitInstance,
@@ -132,6 +133,8 @@ type Actions = {
   setFocusedColumn: (columnId: FocusColumnId) => void
   setFocusedTask: (taskId: string | null) => void
   moveFocusedTask: (direction: -1 | 1) => Promise<void>
+  /** Moves the focused task to a day of the week on screen. False if that day is not allowed. */
+  moveFocusedTaskTo: (date: string) => Promise<boolean>
   openKeyboardHelp: () => void
   closeKeyboardHelp: () => void
   openAppleRemindersSetup: () => void
@@ -572,19 +575,25 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   moveFocusedTask: async (direction) => {
     const { focusedTaskId, tasks, currentWeekStart } = get()
-    if (!focusedTaskId) return
     const task = tasks.find(item => item.id === focusedTaskId)
     if (!task?.date) return
     const weekDays = getWeekDays(currentWeekStart).map(formatDate)
     const currentIndex = weekDays.indexOf(task.date)
     if (currentIndex === -1) return
     const targetDate = weekDays[currentIndex + direction]
-    if (!targetDate) return
-    // A past day would send the task straight to "unfinished from earlier".
-    const today = formatDate(new Date())
-    if (targetDate < today && weekDays.includes(today)) return
+    if (targetDate) await get().moveFocusedTaskTo(targetDate)
+  },
+
+  moveFocusedTaskTo: async (targetDate) => {
+    const { focusedTaskId, tasks, currentWeekStart } = get()
+    const task = tasks.find(item => item.id === focusedTaskId)
+    if (!task) return false
+    const weekDays = getWeekDays(currentWeekStart).map(formatDate)
+    if (!canMoveTo(targetDate, weekDays, formatDate(new Date()))) return false
+    if (task.date === targetDate) return true
     set({ focusedColumnId: targetDate })
     await get().moveTask(task.id, targetDate, getTopOrderForDate(tasks, targetDate))
+    return true
   },
 
   loadHabitTemplates: async () => {
