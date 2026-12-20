@@ -78,3 +78,18 @@ test('buttons and the demo hint at the keys', () => {
   assert.match(read('components/TaskDetails.tsx'), /Press I on a selected task/)
   assert.match(read('lib/demo-client.ts'), /press 1 to 7 for Monday to Sunday/)
 })
+
+test('rename, duplicate and bracket keys are wired and listed', () => {
+  const row = read('components/TaskRow.tsx')
+  assert.match(row, /key === 'd'/)
+  assert.match(row, /key === 'e' \|\| event\.key === 'F2'/)
+  assert.match(row, /focusTaskTitle\(\)/)
+  const hook = read('hooks/useGlobalShortcuts.ts')
+  assert.match(hook, /case '\[':/)
+  assert.match(hook, /case '\]':/)
+  const list = read('lib/shortcuts.ts')
+  assert.match(list, /'Rename a task', 'E or F2'/)
+  assert.match(list, /'Duplicate a task', 'D'/)
+  assert.match(read('components/TaskDetails.tsx'), /Press D on a selected task to duplicate it/)
+  assert.match(read('components/FeaturesScreen.tsx'), /E renames it and D duplicates it/)
+})

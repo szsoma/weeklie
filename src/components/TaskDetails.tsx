@@ -98,6 +98,7 @@ type Props = {
 export default function TaskDetails({ task, inline }: Props) {
   const updateTask = useStore((s) => s.updateTask)
   const deleteTask = useStore((s) => s.deleteTask)
+  const duplicateTask = useStore((s) => s.duplicateTask)
   const moveTask = useStore((s) => s.moveTask)
   const setOpenTask = useStore((s) => s.setOpenTask)
   const showToast = useStore((s) => s.showToast)
@@ -294,6 +295,14 @@ export default function TaskDetails({ task, inline }: Props) {
             Apple Reminders
           </button>
         )}
+        <button
+          type="button"
+          title="Press D on a selected task to duplicate it"
+          onClick={() => { void duplicateTask(task.id) }}
+          className="h-11 rounded-xl px-2.5 text-[14px] font-medium text-muted transition-colors hover:bg-ink/[0.06] hover:text-ink lg:h-9"
+        >
+          Duplicate
+        </button>
         <button
           type="button"
           onClick={() => {

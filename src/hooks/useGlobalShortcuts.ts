@@ -76,12 +76,15 @@ export function useGlobalShortcuts(isBoard: boolean) {
         case '?':
           openKeyboardHelp()
           break
-        // Comma and period need no AltGr on common layouts, unlike [ and ].
-        // AZERTY types "." with Shift, which is allowed.
+        // Comma and period need no AltGr on common layouts. [ and ] work too
+        // where they are plain keys (US, UK); with AltGr they arrive with Ctrl
+        // or Alt held and are left alone above. AZERTY types "." with Shift.
         case ',':
+        case '[':
           void setCurrentWeekStart(prevWeek(currentWeekStart))
           break
         case '.':
+        case ']':
           void setCurrentWeekStart(nextWeek(currentWeekStart))
           break
         case 'w':

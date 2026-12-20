@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { computeOrderAtIndex, computeDropOrder } from "../src/lib/reorder.ts";
+import { computeOrderAtIndex, computeDropOrder, getOrderAfter } from "../src/lib/reorder.ts";
 
 test("computeOrderAtIndex: empty column starts at 1", () => {
   assert.equal(computeOrderAtIndex([], 0), 1);
@@ -55,4 +55,25 @@ test("computeDropOrder: dropping into an empty column yields 1", () => {
 
 test("computeDropOrder: an unknown hovered id falls back to appending", () => {
   assert.equal(computeDropOrder(column, "a", "nope"), 31);
+});
+
+test("getOrderAfter: between the task and the next one in its day", () => {
+  const tasks = [
+    { id: "a", date: "2026-12-21", order: 1 },
+    { id: "b", date: "2026-12-21", order: 3 },
+    { id: "c", date: "2026-12-21", order: 2, deleted_at: "2026-12-20T10:00:00Z" },
+    { id: "d", date: "2026-12-22", order: 1.5 },
+  ];
+  // c is deleted and d is another day, so the gap is 1..3.
+  assert.equal(getOrderAfter(tasks, tasks[0]), 2);
+  assert.equal(getOrderAfter(tasks, tasks[1]), 4);
+});
+
+test("getOrderAfter: the backlog counts as its own day", () => {
+  const tasks = [
+    { id: "a", date: null, order: 5 },
+    { id: "b", date: null, order: 6 },
+    { id: "c", date: "2026-12-21", order: 5.2 },
+  ];
+  assert.equal(getOrderAfter(tasks, tasks[0]), 5.5);
 });

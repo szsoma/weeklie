@@ -4,7 +4,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useTaskSeries } from '../hooks/useTaskSeries'
 import { formatRecurrenceShort } from '../lib/habits'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
-import { findNeighborRow, focusNeighborColumn, focusTaskRow } from '../lib/keyboard'
+import { findNeighborRow, focusNeighborColumn, focusTaskRow, focusTaskTitle } from '../lib/keyboard'
 import { taskTags } from '../lib/tags'
 import { shortcutKey } from '../lib/shortcut-key'
 import { dateForDigit } from '../lib/week-keys'
@@ -32,6 +32,7 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
   const moveFocusedTask = useStore((s) => s.moveFocusedTask)
   const moveFocusedTaskTo = useStore((s) => s.moveFocusedTaskTo)
   const updateTask = useStore((s) => s.updateTask)
+  const duplicateTask = useStore((s) => s.duplicateTask)
   const showToast = useStore((s) => s.showToast)
   const currentWeekStart = useStore((s) => s.currentWeekStart)
   const setOpenTask = useStore((s) => s.setOpenTask)
@@ -88,6 +89,20 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
       event.preventDefault()
       event.stopPropagation()
       void updateTask(task.id, { color: isImportant(task) ? null : IMPORTANT_COLOR })
+      return
+    }
+    if (plain && key === 'd') {
+      event.preventDefault()
+      event.stopPropagation()
+      void duplicateTask(task.id)
+      return
+    }
+    // E, or F2 as in a file manager: open the task with its title selected.
+    if (plain && !event.shiftKey && (key === 'e' || event.key === 'F2')) {
+      event.preventDefault()
+      event.stopPropagation()
+      setOpenTask(task.id)
+      focusTaskTitle()
       return
     }
     const direction = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1

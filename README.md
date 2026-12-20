@@ -18,7 +18,7 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 
 **Day to day**
 - **Still open from earlier**: unfinished tasks wait at the top of today until you choose **Today**, **Backlog** or **×**. Nothing moves by itself. Missed repeating tasks stay on their own day.
-- **Task details**: note, day, time, repeat, important and delete, beside the task on the board and in place on the phone.
+- **Task details**: note, day, time, repeat, important, duplicate and delete, beside the task on the board and in place on the phone.
 - **Important**: one mark instead of colors. It is stored as `color = 'red'`; other colors from older versions are kept in the database but not shown.
 - **Repeating tasks**: daily, weekdays, weekends, weekly, every two weeks, monthly, yearly or custom; each week gets its own copies.
 - **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
@@ -41,9 +41,11 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 | `N` or `Cmd/Ctrl + K` | Add a task |
 | `B` / `/` | Open the backlog / find in it |
 | `T` | Go to today |
-| `,` / `.` | Previous / next week (no AltGr needed on German, Hungarian or French layouts) |
+| `,` / `.` (or `[` / `]`) | Previous / next week (`,` and `.` need no AltGr on German, Hungarian or French layouts) |
 | `1`–`7` | Go to Monday–Sunday; on a selected task, move it there |
 | `I` | Mark the selected task important |
+| `E` or `F2` | Rename the selected task |
+| `D` | Duplicate the selected task (the copy goes right below it) |
 | `W` | Wrap up the week |
 | `P` | Plan the week one task at a time |
 | `Cmd/Ctrl + Z` | Undo the last change that offered Undo |

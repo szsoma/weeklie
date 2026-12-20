@@ -1,8 +1,10 @@
 import { create } from 'zustand'
-import { supabase } from './lib/supabase'
+import { isDemoMode, supabase } from './lib/supabase'
+import { goToLogin } from './lib/app-mode'
+import { demoLimitMessage } from './lib/demo-limits'
 import { createId } from './nanoid'
 import { formatDate, getWeekDays, getWeekId, getWeekStart } from './dates'
-import { getEndOrderForDate, getTopOrderForDate } from './lib/reorder'
+import { getEndOrderForDate, getOrderAfter, getTopOrderForDate } from './lib/reorder'
 import { fetchAllPages } from './lib/pagination'
 import { restoreDeletedTask, revertTaskUpdate } from './lib/optimistic'
 import { playChime } from './lib/sound'
@@ -123,6 +125,8 @@ type Actions = {
   clearSessionData: () => void
   addTask: (title: string, date: string | null, options?: AddTaskOptions) => Promise<Task | null>
   updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>
+  /** Adds an open copy right below the task, with Undo in the toast. */
+  duplicateTask: (id: string) => Promise<Task | null>
   toggleDone: (id: string) => Promise<void>
   deleteTask: (id: string, options?: { silent?: boolean }) => Promise<void>
   moveTask: (id: string, newDate: string | null, newOrder: number) => Promise<void>
@@ -380,6 +384,31 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!options.silent) playChime('add')
     await logEvent(task.id, 'created', null, date)
     return task
+  },
+
+  duplicateTask: async (id) => {
+    const { tasks, addTask, showToast } = get()
+    const task = tasks.find(t => t.id === id)
+    if (!task) return null
+    const refusal = isDemoMode ? demoLimitMessage(tasks, task.date) : null
+    if (refusal) {
+      showToast(refusal, { label: 'Sign in', run: goToLogin })
+      return null
+    }
+    // A plain copy: not done, no history, and not part of the original's repeat.
+    const copy = await addTask(task.title, task.date, {
+      color: task.color,
+      note: task.note,
+      due_time: task.due_time,
+      tags: task.tags ?? undefined,
+      order: getOrderAfter(tasks, task),
+    })
+    if (!copy) {
+      showToast("Couldn't duplicate the task. Try again.")
+      return null
+    }
+    showToast('Task duplicated', { label: 'Undo', run: () => { void get().deleteTask(copy.id, { silent: true }) } })
+    return copy
   },
 
   updateTask: async (id, updates) => {

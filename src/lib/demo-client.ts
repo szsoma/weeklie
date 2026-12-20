@@ -30,7 +30,7 @@ function seed(): Db {
     { title: 'Unfinished yesterday: move it, park it or drop it', date: day(-1) },
     { title: 'Welcome to Weekly, this is a demo', date: day(0), done: true },
     { title: 'Click a task to change its day, time or note', date: day(0), color: 'red' },
-    { title: 'Drag a task to another day', date: day(0), note: 'On a computer: select it and press 1 to 7 for Monday to Sunday. Press ? for every shortcut.' },
+    { title: 'Drag a task to another day', date: day(0), note: 'On a computer: select it and press 1 to 7 for Monday to Sunday, E to rename, D to duplicate. Press ? for every shortcut.' },
     { title: 'Type “gym fri 7am” in the bar below', date: day(1), note: 'Plain words set the day and time. A lone ! marks it important, and // starts a note: “call Anna @fri ! // the invoice”.' },
     { title: 'Team lunch', date: day(2), due_time: '12:30', tags: ['demo'], note: 'Tags group tasks: type #acme in the bar. Open a task and press its tag to see only those.' },
     { title: 'Plan the weekend', date: day(4), note: 'End a task with “every sat” to repeat it: “plan the weekend every sat”. Press P to plan the week one task at a time.' },

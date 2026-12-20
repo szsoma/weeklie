@@ -83,7 +83,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Task details",
-        desc: "Open a task to change its note, day, time or repeat, or to mark it important.",
+        desc: "Open a task to change its note, day, time or repeat, to mark it important, or to duplicate it. On a selected task, E renames it and D duplicates it.",
       },
       {
         name: "Reminders",

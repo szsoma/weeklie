@@ -63,3 +63,14 @@ export function getTopOrderForDate(
   const orders = tasks.filter((task) => task.date === date).map((task) => task.order)
   return orders.length === 0 ? 1 : Math.min(...orders) - 1
 }
+
+/** Order value that places a task right below `task` in its day (or the backlog). */
+export function getOrderAfter(
+  tasks: { id: string; date: string | null; order: number; deleted_at?: string | null }[],
+  task: { id: string; date: string | null; order: number },
+): number {
+  const next = tasks
+    .filter((other) => other.date === task.date && !other.deleted_at && other.order > task.order)
+    .reduce<number | null>((min, other) => (min === null || other.order < min ? other.order : min), null)
+  return fractionalIndex(task.order, next)
+}
