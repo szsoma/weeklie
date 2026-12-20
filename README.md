@@ -108,6 +108,8 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 
 **Required before deploying tags:** apply `supabase/migrations/20261221000000_task_tags.sql`. It adds `tasks.tags`. The app sends the column only for tasks that have tags, so plain tasks keep saving if the frontend lands first, but adding or editing tags fails until the migration is applied. Apply it first; it is harmless to older frontends.
 
+**Required before deploying stats:** apply `supabase/migrations/20261221010000_week_stats.sql`. It adds `week_stats` (weekly counts, no titles), the `rollup_week_stats()` function and a daily `pg_cron` job at 03:07 UTC that freezes each ended week. The first run fills in every past week. If `pg_cron` is not available, the job is skipped: run `select public.rollup_week_stats()` yourself, or Stats falls back to wrap-up totals.
+
 **Also required for the privacy policy:** apply `supabase/migrations/20261217010000_purge_deleted_tasks.sql`. It erases deleted tasks within 30 days, through a daily `pg_cron` job.
 
 ## Privacy and terms

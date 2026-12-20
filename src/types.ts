@@ -52,6 +52,15 @@ export type WeekReview = {
   updated_at: string;
 };
 
+/** Counts for one ended week, frozen by rollup_week_stats(). */
+export type WeekStats = {
+  week_id: string;
+  planned: number;
+  done: number;
+  carried: number;
+  done_by_weekday: number[]; // Monday to Sunday
+};
+
 export type QuickCaptureDestination =
   | 'today'
   | 'monday'

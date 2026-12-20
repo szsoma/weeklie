@@ -11,6 +11,7 @@ const NEW_MIGRATIONS = [
   file('../supabase/migrations/20261207000000_review_completion_marker.sql'),
   file('../supabase/migrations/20261207010000_drop_habit_instances_updated_at_trigger.sql'),
   file('../supabase/migrations/20261221000000_task_tags.sql'),
+  file('../supabase/migrations/20261221010000_week_stats.sql'),
 ]
 const USER = '00000000-0000-0000-0000-000000000001'
 

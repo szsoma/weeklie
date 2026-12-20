@@ -202,11 +202,13 @@ revoke all on function public.rollup_week_stats() from public, anon, authenticat
 
 Week boundaries come from `tasks.date` (a local date string), so no time zone is needed. `carried` comes from events, which exist as long as their task: a snapshot taken the day after the week ends still sees them; the purge only removes tasks deleted 29+ days ago.
 
-- [ ] **Step 1: Failing integration test:** seed tasks across two past weeks and the current one; run `rollup_week_stats()`; two rows with the right counts, none for the current week; running it again changes nothing; a user cannot read another user's rows; deleting the account removes the rows.
-- [ ] **Step 2: Migration**, schema, README "required before deploying stats" line, privacy policy sentence ("Weekly keeps weekly counts of planned and finished tasks, without titles, to show your stats"). Check the legal build (a leftover `[BLANK]` stops it).
-- [ ] **Step 3: Store.** `loadWeekStats()` reads the last 53 rows; called when the Stats screen opens, not at start.
-- [ ] **Step 4: Demo.** The demo client computes the same counts from its own tasks when `week_stats` is read, so the Stats screen works signed out.
-- [ ] **Step 5: Gate (including the integration test with the local database), commit** `feat: keep weekly counts for stats`.
+- [x] **Step 1: Failing integration test:** seed tasks across two past weeks and the current one; run `rollup_week_stats()`; two rows with the right counts, none for the current week; running it again changes nothing; a user cannot read another user's rows; deleting the account removes the rows.
+- [x] **Step 2: Migration**, schema, README "required before deploying stats" line, privacy policy sentence ("Weekly keeps weekly counts of planned and finished tasks, without titles, to show your stats"). Check the legal build (a leftover `[BLANK]` stops it).
+- [x] **Step 3: Store.** `loadWeekStats()` reads the last 53 rows; called when the Stats screen opens, not at start.
+- [x] **Step 4: Demo.** The demo client computes the same counts from its own tasks when `week_stats` is read, so the Stats screen works signed out.
+- [x] **Step 5: Gate (including the integration test with the local database), commit** `feat: keep weekly counts for stats`.
+
+**As built:** "planned" counts tasks dated in the week plus tasks that left it for another week or the backlog (`rolled-over` or `moved` events), because wrap-up moves leftovers on Sunday, before the snapshot runs. `src/lib/week-stats.ts` repeats the SQL for the demo; `tests/week-stats.test.mjs` and `tests/week-stats.integration.test.mjs` check both with the same tasks.
 
 ---
 

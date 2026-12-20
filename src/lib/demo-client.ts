@@ -4,6 +4,7 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from 'date-fns'
 import { SAMPLE_ID_PREFIX } from './demo-limits'
+import { computeWeekStats } from './week-stats'
 
 type Row = Record<string, unknown>
 type Db = Record<string, Row[]>
@@ -109,7 +110,10 @@ class Query implements PromiseLike<Result> {
   maybeSingle() { this.mode = 'maybe'; return this }
 
   private run(): Result {
-    const rows = (getDb()[this.table] ??= [])
+    // The demo has no rollup job: its weekly counts are worked out on read.
+    const rows = this.table === 'week_stats' && this.op === 'select'
+      ? computeWeekStats(getDb().tasks as never, getDb().task_events as never, format(new Date(), 'yyyy-MM-dd')) as unknown as Row[]
+      : (getDb()[this.table] ??= [])
     let out: Row[]
     if (this.op === 'insert') {
       const list = Array.isArray(this.payload) ? this.payload : [this.payload ?? {}]

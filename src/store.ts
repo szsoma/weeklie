@@ -17,6 +17,7 @@ import type {
   TaskEvent,
   TaskEventType,
   WeekReview,
+  WeekStats,
 } from './types'
 
 async function logEvent(
@@ -82,6 +83,8 @@ type State = {
   tasks: Task[]
   events: TaskEvent[]
   reviews: WeekReview[]
+  /** Ended weeks' counts, oldest first. Loaded when Stats opens. */
+  weekStats: WeekStats[]
   currentWeekStart: Date
   isLoading: boolean
   toast: ToastState | null
@@ -115,6 +118,7 @@ type Actions = {
   loadTasks: () => Promise<boolean>
   loadEvents: () => Promise<void>
   loadReviews: () => Promise<void>
+  loadWeekStats: () => Promise<boolean>
   clearSessionData: () => void
   addTask: (title: string, date: string | null, options?: AddTaskOptions) => Promise<Task | null>
   updateTask: (id: string, updates: Partial<Task>) => Promise<boolean>
@@ -230,6 +234,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   tasks: [],
   events: [],
   reviews: [],
+  weekStats: [],
   currentWeekStart: getWeekStart(new Date()),
   isLoading: true,
   toast: null,
@@ -285,6 +290,20 @@ export const useStore = create<State & Actions>((set, get) => ({
     }
   },
 
+  loadWeekStats: async () => {
+    const { data, error } = await supabase
+      .from('week_stats')
+      .select('week_id, planned, done, carried, done_by_weekday')
+      .order('week_id', { ascending: false })
+      .range(0, 52)
+    if (error) {
+      console.error('loadWeekStats failed', error)
+      return false
+    }
+    set({ weekStats: (data as WeekStats[]).slice().reverse() })
+    return true
+  },
+
   loadReviews: async () => {
     try {
       const reviews = await fetchAllPages<WeekReview>((from, to) => supabase
@@ -302,6 +321,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     tasks: [],
     events: [],
     reviews: [],
+    weekStats: [],
     toast: null,
     foldingIds: new Set(),
     habitTaskIds: null,

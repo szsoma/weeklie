@@ -33,7 +33,7 @@ What you type in the demo is kept in your own browser. It is not sent to me.
 |---|---|---|
 | Your name, email address and Google account ID, received from Google when you sign in | To create your account and recognise you | Contract, Art. 6(1)(b): providing the service you signed up for |
 | Your tasks: titles, notes, days, reminder times, repeats and whether they are done | To show you your planner on every device | Contract |
-| Your weekly notes and intentions, and weekly totals such as tasks done | To run the weekly wrap-up | Contract |
+| Your weekly notes and intentions, and weekly totals such as tasks planned and done (counts only, without task titles or notes) | To run the weekly wrap-up and show your stats | Contract |
 | A history of changes to your tasks, such as created, moved or completed | To build your weekly wrap-up | Contract |
 | Sign-in sessions: IP address, browser type and times | To keep you signed in and to notice misuse | Contract, and legitimate interests in keeping accounts secure |
 | Technical logs of requests to the database and sign-in system, including IP addresses | To fix faults and stop attacks | Legitimate interests: keeping the service secure |
