@@ -1,6 +1,6 @@
 # Weekly
 
-A calm planner for one week at a time. Type a task in plain words, drag it to the day that suits, decide what happens to anything unfinished, and wrap up the week when it ends.
+A calm planner for one week at a time. Type a task in plain words, give the week one focus, drag tasks to the days that suit, decide what happens to anything unfinished, and wrap up the week when it ends.
 
 ## Features
 
@@ -9,7 +9,10 @@ A calm planner for one week at a time. Type a task in plain words, drag it to th
 - **Week list** (phone and tablet): one scrolling list that starts with today.
 
 **Adding tasks**
-- **Input bar**: one bar at the bottom of every screen. Days and times at the start or end of the text are read as you type, as in `gym fri 7am`, `tomorrow pay rent` or `renew passport later`. Times like `@12:30` work anywhere. The bar shows where the task will go; **×** keeps the words in the title.
+- **Input bar**: one bar at the bottom of every screen. Days and times at the start or end of the text are read as you type, as in `gym fri 7am`, `tomorrow pay rent` or `renew passport later`. `@fri`, `@tomorrow`, `@next-week`, `@later` and times like `@12:30` work anywhere. The bar shows where the task will go; **×** keeps the words in the title.
+- **Important and notes**: a lone `!` marks the task important; text after ` // ` becomes its note, as in `call Anna fri ! // ask about the invoice`.
+- **Paste a list**: several lines pasted into the empty bar become one task each (up to 50). Bullets, numbers and checkboxes are removed; one Undo removes them all.
+- **Slash commands**: `/` at the start of the bar lists commands: `/this week`, `/next week`, `/last week`, `/backlog`, `/wrap up`, `/print`, `/focus <text>`, `/shortcuts`. Arrows choose, Tab completes, Enter runs. A leading space adds the text as a task instead.
 
 **Day to day**
 - **Still open from earlier**: unfinished tasks wait at the top of today until you choose **Today**, **Backlog** or **×**. Nothing moves by itself. Missed repeating tasks stay on their own day.
@@ -19,10 +22,26 @@ A calm planner for one week at a time. Type a task in plain words, drag it to th
 - **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
 - **Print week**: prints the week you are viewing from the menu, as an A4 landscape table with a checkbox for every task.
 
-**Ending the week**
-- **Wrap up**: what got done, where the rest goes, a short note, then the next week.
+- **Week focus**: one line under the week's title for what matters most, stored in `week_reviews.intention`. Click it to change it, or use `/focus`.
 
-**Keyboard**: `N` or `Cmd/Ctrl + K` adds a task, `B` opens the backlog, `/` searches it, `T` goes to today, `?` lists the rest.
+**Ending the week**
+- **Wrap up**: what got done, where the rest goes, a short note, next week's focus, then the next week.
+
+**Keyboard** (the full list is in `src/lib/shortcuts.ts` and behind `?`):
+
+| Keys | Action |
+| --- | --- |
+| `N` or `Cmd/Ctrl + K` | Add a task |
+| `B` / `/` | Open the backlog / find in it |
+| `T` | Go to today |
+| `,` / `.` | Previous / next week (no AltGr needed on Hungarian or German layouts) |
+| `1`–`7` | Go to Monday–Sunday; on a selected task, move it there |
+| `I` | Mark the selected task important |
+| `W` | Wrap up the week |
+| `Cmd/Ctrl + Z` | Undo the last change that offered Undo |
+| Arrows, `Enter`, `Space`, `Shift + ←/→`, `Backspace`, `Esc` | Move, open, mark done, move a day, delete, close |
+
+Buttons with a key show it in their tooltip.
 
 Signed-out visitors get a demo at `/`: 3 tasks per day, no printing, and data that stays in their browser.
 

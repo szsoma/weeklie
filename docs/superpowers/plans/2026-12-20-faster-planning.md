@@ -335,24 +335,24 @@ Strips per line: leading `- `, `* `, `• `, `– `, `1. ` / `1) `, checkbox mar
 
 Only after Tasks 1–5 are merged on the branch.
 
-- [ ] **Step 1: Features, "Adding tasks" group.** Replace the first item's description and add three items:
+- [x] **Step 1: Features, "Adding tasks" group.** Replace the first item's description and add three items:
 
   - **Type it as you would say it** — "The bar at the bottom reads days and times as you type: “gym fri 7am”, “tomorrow pay rent”, “renew passport later”. Plain words count at the start or end; @fri, @tomorrow and @12:30 work anywhere."
   - **Important and notes** — "A lone ! marks a task important: “invoice client !”. Anything after // becomes its note: “call Anna fri // ask about the invoice”."
   - **Paste a list** — "Paste several lines into the empty bar to add one task per line. Bullets and checkboxes are removed, and each line is read for its own day and time."
   - **Slash commands** — "Type / at the start of the bar for commands: /next week, /backlog, /wrap up, /print, /focus and more. Start with a space to add a task that begins with /."
 
-- [ ] **Step 2: Features, "Planning the week" group.** Add:
+- [x] **Step 2: Features, "Planning the week" group.** Add:
 
   - **A focus for the week** — "One line for what matters most. Wrap up asks for next week's; change it any time under the week's title."
 
-- [ ] **Step 3: Features, "Ending the week".** Wrap up description: "See how much you finished, send what is left to next week or the backlog, write a short note and choose next week's focus. Then plan the next week. Wrap up every week to keep your streak going."
+- [x] **Step 3: Features, "Ending the week".** Wrap up description: "See how much you finished, send what is left to next week or the backlog, write a short note and choose next week's focus. Then plan the next week. Wrap up every week to keep your streak going."
 
-- [ ] **Step 4: About.** Change the first paragraph to: "Weekly is a calm planner for one week at a time. Type a task in plain words, give the week one focus, drag tasks to the days that suit, decide what happens to anything unfinished, and wrap up the week when it ends." Keep the second paragraph.
+- [x] **Step 4: About.** Change the first paragraph to: "Weekly is a calm planner for one week at a time. Type a task in plain words, give the week one focus, drag tasks to the days that suit, decide what happens to anything unfinished, and wrap up the week when it ends." Keep the second paragraph.
 
-- [ ] **Step 5: README.** Under **Adding tasks**, document `@day`, `!`, `//`, slash commands and paste, matching the wording above. Under **Ending the week**, mention the focus. Replace the **Keyboard** line with the full list from `SHORTCUTS`.
+- [x] **Step 5: README.** Under **Adding tasks**, document `@day`, `!`, `//`, slash commands and paste, matching the wording above. Under **Ending the week**, mention the focus. Replace the **Keyboard** line with the full list from `SHORTCUTS`.
 
-- [ ] **Step 6: Gate, browser check** (open Menu → Features and Menu → Keyboard shortcuts on 1280×800 and 390×844; nothing cut off; the new shortcuts appear in both), **commit** `docs: describe faster planning in Features, About and README`.
+- [x] **Step 6: Gate, browser check** (open Menu → Features and Menu → Keyboard shortcuts on 1280×800 and 390×844; nothing cut off; the new shortcuts appear in both), **commit** `docs: describe faster planning in Features, About and README`.
 
 ---
 

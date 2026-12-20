@@ -64,3 +64,12 @@ test('short repeat labels fit a narrow column', () => {
   assert.equal(weekly([3], 2), 'Every 2 weeks on Wed')
   assert.equal(formatRecurrenceShort({ freq: 'daily', interval: 1, byWeekdays: [] }), 'Daily')
 })
+
+test('Features and About describe the faster planning features', () => {
+  const features = read('components/FeaturesScreen.tsx')
+  for (const name of ['Important and notes', 'Paste a list', 'Slash commands', 'A focus for the week']) {
+    assert.ok(features.includes(`name: "${name}"`), name)
+  }
+  assert.match(features, /@fri, @tomorrow and @12:30 work anywhere/)
+  assert.match(read('components/AboutScreen.tsx'), /give the week one focus/)
+})

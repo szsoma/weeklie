@@ -30,7 +30,7 @@ export default function KeyboardShortcutsDialog() {
         aria-modal="true"
         aria-label="Keyboard shortcuts"
         tabIndex={-1}
-        className="mx-auto mt-[10vh] w-full max-w-md rounded-2xl outline-none border border-rule-strong bg-surface p-5 shadow-xl"
+        className="mx-auto mt-[8dvh] max-h-[84dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl outline-none border border-rule-strong bg-surface p-5 shadow-xl"
         onMouseDown={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           if (event.key === "Escape") close();
@@ -47,9 +47,9 @@ export default function KeyboardShortcutsDialog() {
             <CloseIcon />
           </button>
         </div>
-        <dl className="space-y-2">
+        <dl>
           {SHORTCUTS.map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between gap-4 border-b border-rule py-2">
+            <div key={label} className="flex items-center justify-between gap-4 border-b border-rule py-2 last:border-b-0">
               <dt className="text-sm text-muted">{label}</dt>
               <dd className="text-right text-[13px] font-medium text-ink">{value}</dd>
             </div>

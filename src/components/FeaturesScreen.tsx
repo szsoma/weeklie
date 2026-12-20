@@ -17,17 +17,33 @@ const groups: FeatureGroup[] = [
     items: [
       {
         name: "Type it as you would say it",
-        desc: "The bar at the bottom reads days and times at the start or end of a task: “gym fri 7am”, “tomorrow pay rent”, “renew passport later”. Times like @12:30 work anywhere in the text.",
+        desc: "The bar at the bottom reads days and times as you type: “gym fri 7am”, “tomorrow pay rent”, “renew passport later”. Plain words count at the start or end; @fri, @tomorrow and @12:30 work anywhere.",
       },
       {
         name: "Always your choice",
         desc: "The bar shows where a task will go before you save it. Press the day to change it, or × to keep the words in the title. Changed your mind? Undo in the confirmation takes it back.",
+      },
+      {
+        name: "Important and notes",
+        desc: "A lone ! marks a task important: “invoice client !”. Anything after // becomes its note: “call Anna fri // ask about the invoice”.",
+      },
+      {
+        name: "Paste a list",
+        desc: "Paste several lines into the empty bar to add one task per line. Bullets and checkboxes are removed, and each line is read for its own day and time.",
+      },
+      {
+        name: "Slash commands",
+        desc: "Type / at the start of the bar for commands: /next week, /backlog, /wrap up, /print, /focus and more. Start with a space to add a task that begins with /.",
       },
     ],
   },
   {
     title: "Planning the week",
     items: [
+      {
+        name: "A focus for the week",
+        desc: "One line for what matters most. Wrap up asks for next week's; change it any time under the week's title.",
+      },
       {
         name: "The whole week at once",
         desc: "On a computer, every day is on one screen. On a phone, the week is one list that starts with today.",
@@ -76,7 +92,7 @@ const groups: FeatureGroup[] = [
     items: [
       {
         name: "Wrap up",
-        desc: "See how much you finished, send what is left to next week or the backlog, and write a short note. Then plan the next week. Wrap up every week to keep your streak going.",
+        desc: "See how much you finished, send what is left to next week or the backlog, write a short note and choose next week's focus. Then plan the next week. Wrap up every week to keep your streak going.",
       },
     ],
   },
