@@ -108,10 +108,12 @@ export const REPEAT_AT_END: RegExp // "every …" at the end of the text
 | `every year`, `yearly` | yearly |
 | `every mon`, `every mon wed fri`, `every tue and thu` | weekly, `byWeekdays` from the names |
 
-- [ ] **Step 1: Failing tests** for every row, plus: `read every chapter` → no repeat, title unchanged; `standup every weekday 9:30` → time 09:30 and weekdays (the existing end loop reads the time first, then the repeat); `every mon` with no other day sets the date to the next Monday (or today if Monday) so the first copy lands on a matching day; a repeat on `@backlog` falls back to today and the chip says `Today · repeats`.
-- [ ] **Step 2: Parser.** Add the repeat to the end-of-text loop in `parseCapture` (one more `take` alternative, run once, like the day).
-- [ ] **Step 3: Bar.** Show `RepeatIcon` in the chip when a repeat is read. On submit: `addTask(...)`, then `upsertHabitTemplate(task.id, rule)`. If that fails, keep the task and toast "Added, but couldn't set the repeat. Set it in the task's details." The toast for success: `Added to Monday · repeats every weekday` (use `formatRecurrenceShort`).
-- [ ] **Step 4: Gate, browser check in the demo** (the demo client implements the habit RPCs: `create_habit_occurrence`, `remove_habit_template_for_task`), **commit** `feat: set repeats from the input bar`.
+- [x] **Step 1: Failing tests** for every row, plus: `read every chapter` → no repeat, title unchanged; `standup every weekday 9:30` → time 09:30 and weekdays (the existing end loop reads the time first, then the repeat); `every mon` with no other day sets the date to the next Monday (or today if Monday) so the first copy lands on a matching day; a repeat on `@backlog` falls back to today and the chip says `Today · repeats`.
+- [x] **Step 2: Parser.** Add the repeat to the end-of-text loop in `parseCapture` (one more `take` alternative, run once, like the day).
+- [x] **Step 3: Bar.** Show `RepeatIcon` in the chip when a repeat is read. On submit: `addTask(...)`, then `upsertHabitTemplate(task.id, rule)`. If that fails, keep the task and toast "Added, but couldn't set the repeat. Set it in the task's details." The toast for success: `Added to Monday · repeats every weekday` (use `formatRecurrenceShort`).
+- [x] **Step 4: Gate, browser check in the demo** (the demo client implements the habit RPCs: `create_habit_occurrence`, `remove_habit_template_for_task`), **commit** `feat: set repeats from the input bar`.
+
+**As built:** only `every …` phrases count; the plain words `daily`, `weekly`, `monthly` stay in the title ("team weekly" is a meeting name). `every weekday`, `every weekend` and weekday names also start on the next matching day. Pasted lines get their repeats too.
 
 ---
 

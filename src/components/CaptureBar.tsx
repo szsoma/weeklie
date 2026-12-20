@@ -7,7 +7,9 @@ import { dayLabel } from '../lib/day-label'
 import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
 import { IMPORTANT_COLOR } from '../lib/important'
+import { formatRecurrenceShort } from '../lib/habits'
 import { readPastedLines } from '../lib/paste-lines'
+import { readRepeat } from '../lib/repeat-words'
 import { formatTags } from '../lib/tags'
 import { requestReminderPermission } from '../lib/reminders'
 import { runSlashCommand } from '../lib/run-slash-command'
@@ -18,7 +20,7 @@ import { useStore } from '../store'
 import DayPicker from './DayPicker'
 import HighlightInput from './HighlightInput'
 import SlashMenu from './SlashMenu'
-import { CalendarIcon, CloseIcon, NoteIcon, PlusIcon } from './icons'
+import { CalendarIcon, CloseIcon, NoteIcon, PlusIcon, RepeatIcon } from './icons'
 
 const NOTHING_IGNORED: ReadonlySet<string> = new Set()
 
@@ -33,6 +35,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
   const captureDay = useStore((s) => s.captureDay)
   const setCaptureDay = useStore((s) => s.setCaptureDay)
   const setCaptureTarget = useStore((s) => s.setCaptureTarget)
+  const upsertHabitTemplate = useStore((s) => s.upsertHabitTemplate)
   const todayKey = useToday()
 
   const [text, setText] = useState('')
@@ -51,7 +54,9 @@ export default function CaptureBar({ board }: { board: boolean }) {
     () => parseCapture(text, { todayKey, weekStart, fallback, ignored }),
     [text, todayKey, weekStart, fallback, ignored],
   )
-  const date = picked === undefined ? parsed.date : picked
+  const chosen = picked === undefined ? parsed.date : picked
+  // A repeat needs a day; one sent to the backlog starts today.
+  const date = chosen === null && parsed.repeat ? todayKey : chosen
   // "/" at the start makes the bar a command list instead.
   const slash = readSlash(text)
   const slashMatches = useMemo(() => matchSlash(text), [text])
@@ -99,15 +104,30 @@ export default function CaptureBar({ board }: { board: boolean }) {
     void runSlashCommand(match.command.id, match.text, { board })
   }
 
+  /** Sets the repeat typed after a task. The rule, or null if it could not be saved. */
+  const saveRepeat = async (taskId: string, words: string, day: string) => {
+    const rule = readRepeat(words, parseDateKey(day))
+    if (!rule) return null
+    try {
+      await upsertHabitTemplate(taskId, rule)
+      return rule
+    } catch (error) {
+      console.error('saveRepeat failed', error)
+      return null
+    }
+  }
+
   /** One task per pasted line, each read like typed text. */
   const addPastedList = async (lines: string[], skipped: number) => {
     const added: string[] = []
     let refusal: string | null = null
     let failed = false
+    let repeatsFailed = 0
     reset()
     for (const line of lines) {
       const read = parseCapture(line, { todayKey, weekStart, fallback })
-      const day = picked === undefined ? read.date : picked
+      const pickedDay = picked === undefined ? read.date : picked
+      const day = pickedDay === null && read.repeat ? todayKey : pickedDay
       refusal = isDemoMode ? demoLimitMessage(useStore.getState().tasks, day) : null
       if (refusal) break
       const task = await addTask(read.title, day, {
@@ -123,6 +143,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
       }
       added.push(task.id)
       if (read.dueTime) void requestReminderPermission()
+      if (read.repeat && day && !await saveRepeat(task.id, read.repeat, day)) repeatsFailed += 1
     }
 
     if (added.length === 0) {
@@ -137,6 +158,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
         : `Added ${added.length} of ${total} tasks`
     if (refusal) message += `. ${refusal}`
     else if (failed) message += ". Couldn't add the rest."
+    if (repeatsFailed > 0) message += ". Some repeats couldn't be set."
     showToast(message, {
       label: 'Undo',
       run: () => { for (const id of added) void deleteTask(id, { silent: true }) },
@@ -149,7 +171,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
       runCommand(active)
       return
     }
-    const { title, dueTime, important, note, tags } = parsed
+    const { title, dueTime, important, note, tags, repeat } = parsed
     if (!title) {
       inputRef.current?.focus()
       return
@@ -163,8 +185,17 @@ export default function CaptureBar({ board }: { board: boolean }) {
     if (dueTime) void requestReminderPermission()
     const task = await addTask(title, date, { due_time: dueTime, color: important ? IMPORTANT_COLOR : null, note, tags })
     if (task) {
-      const extras = [important && 'important', note && 'with a note', tags.length > 0 && formatTags(tags)]
-        .filter(Boolean).join(', ')
+      const rule = repeat && date ? await saveRepeat(task.id, repeat, date) : null
+      if (repeat && !rule) {
+        showToast("Added, but couldn't set the repeat. Set it in the task's details.")
+        return
+      }
+      const extras = [
+        important && 'important',
+        note && 'with a note',
+        tags.length > 0 && formatTags(tags),
+        rule && `repeats ${formatRecurrenceShort(rule).toLowerCase()}`,
+      ].filter(Boolean).join(', ')
       showToast(`Added to ${dayLabel(date, todayKey)}${dueTime ? `, ${dueTime}` : ''}${extras ? ` · ${extras}` : ''}`, {
         label: 'Undo',
         run: () => { void deleteTask(task.id, { silent: true }) },
@@ -269,7 +300,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
             aria-expanded={pickerOpen}
             aria-label={`Goes to ${dayLabel(date, todayKey)}${parsed.dueTime ? ` at ${parsed.dueTime}` : ''}${
               parsed.important ? ', important' : ''}${parsed.note ? ', with a note' : ''}${
-              parsed.tags.length ? `, tagged ${formatTags(parsed.tags)}` : ''}. Change day`}
+              parsed.tags.length ? `, tagged ${formatTags(parsed.tags)}` : ''}${parsed.repeat ? `, ${parsed.repeat}` : ''}. Change day`}
             onClick={() => {
               // The list opens where the phone shows the last confirmation.
               if (!board) dismissToast()
@@ -281,6 +312,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
             <CalendarIcon className="size-3.5" />
             {dayLabel(date, todayKey)}
             {parsed.dueTime && ` · ${parsed.dueTime}`}
+            {parsed.repeat && <RepeatIcon className="size-3.5" />}
             {parsed.note && <NoteIcon className="size-3.5" />}
             {parsed.tags.length > 0 && (
               <span className="max-w-24 truncate font-medium">

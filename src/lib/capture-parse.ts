@@ -1,6 +1,7 @@
 import { addDays } from 'date-fns'
 import { formatDate, getWeekStart, parseDateKey } from '../dates.ts'
 import { AT_DAY_WORDS, findDueTimeTokens } from './due-time-token.ts'
+import { REPEAT_AT_END, repeatWeekdays } from './repeat-words.ts'
 import { TAG } from './tags.ts'
 
 // "gym fri 7am" → "gym", Friday, 07:00.
@@ -32,6 +33,8 @@ export type CaptureParse = {
   note: string | null
   /** "#acme" words, lower case without "#", each once. */
   tags: string[]
+  /** The "every …" words at the end, read into a rule with readRepeat once the day is known. */
+  repeat: string | null
   /** Ranges of the input that were read as a day, a time, a "!" or the note, in order. */
   matches: CaptureMatch[]
 }
@@ -85,6 +88,17 @@ function readTime(text: string): string | null {
     return null
   }
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+/** The first day from today (or from the week on screen, when planning ahead) that falls on one of `weekdays`. */
+function nextWeekday(weekdays: number[], { todayKey, weekStart }: CaptureContext): string {
+  const today = parseDateKey(todayKey)
+  const start = weekStart > getWeekStart(today) ? weekStart : today
+  for (let offset = 0; offset < 7; offset += 1) {
+    const day = addDays(start, offset)
+    if (weekdays.includes(day.getDay())) return formatDate(day)
+  }
+  return todayKey
 }
 
 export function parseCapture(input: string, context: CaptureContext): CaptureParse {
@@ -158,12 +172,27 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
     dueTime = readTime(text)
     return dueTime !== null
   }
+  let repeat: string | null = null
+  const repeatWords = (text: string) => {
+    repeat = text.replace(/\s+/g, ' ').toLowerCase()
+    return true
+  }
 
   let more = true
   while (more) {
     more =
+      // Before the day, or "every mon" would lose its "mon" to the day.
+      (repeat === null && take(REPEAT_AT_END, true, repeatWords)) ||
       (!dayFound && (take(DAY_AT_END, true, day) || take(DAY_AT_START, false, day))) ||
       (dueTime === null && (take(TIME_AT_END, true, time) || take(TIME_AT_START, false, time)))
+  }
+
+  if (repeat !== null) {
+    // "gym every thu" starts on the next Thursday; a repeat needs a day, so
+    // one going to the backlog starts today.
+    const weekdays = repeatWeekdays(repeat)
+    if (!dayFound && weekdays) date = nextWeekday(weekdays, context)
+    if (date === null) date = context.todayKey
   }
 
   matches.sort((a, b) => a.start - b.start)
@@ -182,8 +211,9 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
       important: false,
       note: null,
       tags: [],
+      repeat: null,
       matches: [],
     }
   }
-  return { title, date, dueTime, important: bangs.length > 0, note, tags, matches }
+  return { title, date, dueTime, important: bangs.length > 0, note, tags, repeat, matches }
 }
