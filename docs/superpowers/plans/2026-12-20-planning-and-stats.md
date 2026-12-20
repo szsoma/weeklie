@@ -158,10 +158,12 @@ Use `getOpenEarlier` for leftovers so Plan mode and "Still open from earlier" ne
 - Modify: `src/store.ts` (`loadEvents`), `src/lib/demo-client.ts` (support `gte` on `created_at` if missing; it has `gte`)
 - Test: `tests/store-planning.test.mjs` (extend)
 
-- [ ] **Step 1: Find every reader of `events`.** Today: `computeWeekReviewStats` (wrap-up's rolled-over list, the current week only) and the optimistic event append. Confirm with `grep -rn "events" src --include=*.ts*` before changing anything.
-- [ ] **Step 2: Failing test:** after `loadEvents`, events older than 8 weeks are not in state.
-- [ ] **Step 3: Change** `loadEvents` to `.gte('created_at', <8 weeks ago ISO>)`. Stats do not read events (Task 6 uses snapshots and tasks).
-- [ ] **Step 4: Gate, commit** `perf: load only recent task history at start`.
+- [x] **Step 1: Find every reader of `events`.** Today: `computeWeekReviewStats` (wrap-up's rolled-over list, the current week only) and the optimistic event append. Confirm with `grep -rn "events" src --include=*.ts*` before changing anything.
+- [x] **Step 2: Failing test:** after `loadEvents`, events older than 8 weeks are not in state.
+- [x] **Step 3: Change** `loadEvents` to `.gte('created_at', <8 weeks ago ISO>)`. Stats do not read events (Task 6 uses snapshots and tasks).
+- [x] **Step 4: Gate, commit** `perf: load only recent task history at start`.
+
+**As built:** wrapping up a week more than 8 weeks old now counts only the moves the app still has loaded for it. Wrap-up is meant for the week just ended, so this was accepted.
 
 ---
 

@@ -75,6 +75,9 @@ export type ToastState = {
 
 let nextToastId = 1
 
+/** How far back loadEvents reads: 8 weeks. */
+const EVENT_HISTORY_DAYS = 56
+
 type State = {
   tasks: Task[]
   events: TaskEvent[]
@@ -267,9 +270,13 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   loadEvents: async () => {
     try {
+      // Only wrap-up reads events, for the week it wraps up; history older
+      // than this would only grow the download every time the app opens.
+      const since = new Date(Date.now() - EVENT_HISTORY_DAYS * 24 * 60 * 60 * 1000).toISOString()
       const events = await fetchAllPages<TaskEvent>((from, to) => supabase
         .from('task_events')
         .select('*')
+        .gte('created_at', since)
         .order('id', { ascending: true })
         .range(from, to))
       set({ events })
