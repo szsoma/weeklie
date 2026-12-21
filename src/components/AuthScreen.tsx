@@ -66,16 +66,16 @@ export default function AuthScreen({ initialError }: { initialError: string | nu
           Continue with Google
         </button>
 
+        {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+
         <p className="mt-4 text-[13px] leading-relaxed text-muted">
           By continuing, you agree to the <a href="/terms" className={legalLinkClass}>terms</a> and
           confirm that you are at least 16. The <a href="/privacy" className={legalLinkClass}>privacy
           policy</a> explains how your data is used. You stay signed in on this device until you sign out.
         </p>
 
-        {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-
         <div className="mt-6 border-t border-rule pt-5 text-center">
-          <a href="/" className={linkClass}>Try the demo without an account</a>
+          <a href="/" className={`${linkClass} -my-3 inline-block py-3`}>Try the demo without an account</a>
         </div>
       </div>
     </div>

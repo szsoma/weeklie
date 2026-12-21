@@ -2,6 +2,7 @@ import { addDays, format } from 'date-fns'
 import { formatDate, getWeekDays, getWeekStart, parseDateKey } from '../dates'
 import { useToday } from '../hooks/useToday'
 import { useStore } from '../store'
+import PickerInput from './PickerInput'
 
 type Props = {
   value: string | null
@@ -43,17 +44,8 @@ export default function DayPicker({ value, onPick }: Props) {
           {label}
         </button>
       ))}
-      <input
-        type="date"
-        aria-label="Another date"
-        min={todayKey}
-        value={otherDate}
-        // Typing a year passes through dates like 0002-12-18; wait for a real one.
-        onChange={(event) => {
-          if (event.target.value >= todayKey) onPick(event.target.value)
-        }}
-        className="chip"
-      />
+      {/* Without a max the year takes six digits, so "2027" doesn't move on to the month. */}
+      <PickerInput type="date" aria-label="Another date" min={todayKey} max="9999-12-31" value={otherDate} onPick={onPick} />
     </div>
   )
 }

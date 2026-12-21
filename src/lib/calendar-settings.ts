@@ -1,5 +1,3 @@
-// Kept apart from calendar-feed.ts so the iCalendar parser loads only for people who link a calendar.
-
 const FEED_KEY = 'weeklie.calendarFeed'
 
 /** The feed link stays on this device only: it is a private address. */

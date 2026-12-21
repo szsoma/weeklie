@@ -1,10 +1,5 @@
-import { useEffect } from "react";
 import { SHORTCUTS } from "../lib/shortcuts";
-import { CloseIcon } from "./icons";
-
-type Props = {
-  onClose: () => void;
-};
+import { Dialog, Kbd } from "../ui";
 
 type FeatureGroup = {
   title: string;
@@ -148,86 +143,39 @@ const groups: FeatureGroup[] = [
   },
 ];
 
-export default function FeaturesScreen({ onClose }: Props) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+export default function FeaturesScreen({ onClose }: { onClose: () => void }) {
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Weekly features"
-    >
-      <div
-        className="w-[min(36rem,calc(100vw-2rem))] max-h-[85dvh] overflow-y-auto bg-surface border border-rule-strong rounded-2xl shadow-2xl p-6"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="font-mono font-semibold text-[20px] tracking-tight">
-            Features
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close features"
-            className="grid place-items-center w-8 h-8 -mr-1 rounded-full text-muted hover:text-ink hover:bg-ink/[0.06] transition"
-          >
-            <CloseIcon className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="space-y-6">
-          {groups.map((group) => (
-            <section key={group.title}>
-              <h3 className="mb-3 text-[13px] font-semibold text-muted">
-                {group.title}
-              </h3>
-              <dl className="space-y-3">
-                {group.items.map((item) => (
-                  <div key={item.name}>
-                    <dt className="text-[14px] font-medium text-ink">
-                      {item.name}
-                    </dt>
-                    <dd className="text-[13px] leading-relaxed text-muted mt-0.5">
-                      {item.desc}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
-        </div>
-
-        <section className="mt-6 pt-5 border-t border-rule">
-          <h3 className="mb-3 text-[13px] font-semibold text-muted">
-            Keyboard shortcuts
-          </h3>
-          <dl className="space-y-1">
-            {SHORTCUTS.map(([label, value]) => (
-              <div
-                key={label}
-                className="flex items-center justify-between gap-4 border-b border-rule py-1.5"
-              >
-                <dt className="text-[13px] text-muted">{label}</dt>
-                <dd className="text-right text-[13px] font-medium text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-[12px] leading-relaxed text-faint">
-            Shortcuts don't fire while typing. Press{" "}
-            <kbd className="font-mono text-[11px] text-muted">?</kbd> anywhere
-            to open this reference again.
-          </p>
-        </section>
-
+    <Dialog open onClose={onClose} size="lg" title="Features">
+      <div className="space-y-6">
+        {groups.map((group) => (
+          <section key={group.title}>
+            <h3 className="mb-3 text-[13px] font-semibold text-muted">{group.title}</h3>
+            <dl className="space-y-3">
+              {group.items.map((item) => (
+                <div key={item.name}>
+                  <dt className="text-[14px] font-medium text-ink">{item.name}</dt>
+                  <dd className="mt-0.5 text-[13px] leading-relaxed text-muted">{item.desc}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
       </div>
-    </div>
+
+      <section className="mt-2 border-t border-rule pt-5">
+        <h3 className="mb-3 text-[13px] font-semibold text-muted">Keyboard shortcuts</h3>
+        <dl className="space-y-1">
+          {SHORTCUTS.map(([label, value]) => (
+            <div key={label} className="flex items-center justify-between gap-4 border-b border-rule py-1.5">
+              <dt className="text-[13px] text-muted">{label}</dt>
+              <dd className="text-right text-[13px] font-medium text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-[12px] leading-relaxed text-faint">
+          Shortcuts don't fire while typing. Press <Kbd>?</Kbd> anywhere to open this reference again.
+        </p>
+      </section>
+    </Dialog>
   );
 }

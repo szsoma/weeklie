@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** 18 December 2026
+**Last updated:** 21 December 2026
 
 Weekly is a planner for one week at a time, at https://tryweekly.vercel.app. This page explains what personal data it uses, why, and what you can do about it.
 
@@ -109,10 +109,11 @@ Weekly sets no advertising or analytics cookies, so there is no cookie banner. I
 | Item | What it is for | Kept until |
 |---|---|---|
 | `sb-…-auth-token` | Keeps you signed in on this device | You sign out |
+| `sb-…-auth-token-code-verifier` | Proves that Google's answer belongs to a sign-in you started here | The sign-in is finished |
 | `weeklie.demo.v4` | Your demo tasks | You reset the demo or clear your browser data |
 | `weeklie.theme` | Remembers light or dark, if you choose one | You go back to the system setting or clear your browser data |
 | `weeklie.appleShortcut` | Remembers that you set up Apple Reminders | You turn it off or clear your browser data |
-| `weeklie.calendarFeed` | The calendar link you chose to show | You remove the calendar or clear your browser data |
+| `weeklie.calendarFeed` | The calendar link you chose to show | You remove the calendar, sign out, delete your account or clear your browser data |
 | `weeklie.installHintShown` | Remembers that you have seen the tip about the Home Screen, so it is not repeated | You clear your browser data |
 | Offline app files | Make Weekly load faster and work as an installed app | Replaced by updates, or removed when you clear your browser data |
 

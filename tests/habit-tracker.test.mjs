@@ -69,7 +69,6 @@ test("store manages habit state and actions", () => {
   assert.match(store, /loadHabitInstancesForWeek/);
   assert.match(store, /generateHabitInstancesForWeek/);
   assert.match(store, /upsertHabitTemplate/);
-  assert.match(store, /archiveHabitTemplate/);
   assert.match(store, /deleteHabitTemplateForTask/);
 });
 
@@ -93,9 +92,8 @@ test("HabitRepeatPopover renders preset and custom controls", () => {
 
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
-test("App loads habits and starts scheduler", () => {
-  assert.match(app, /loadHabitTemplates/);
-  assert.match(app, /loadHabitInstancesForWeek/);
+test("App loads the board and starts the scheduler", () => {
+  assert.match(app, /load\(\)/);
   assert.match(app, /generateHabitInstancesForWeek/);
   assert.match(app, /startWeeklyHabitScheduler/);
 });

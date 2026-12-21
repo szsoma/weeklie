@@ -9,9 +9,8 @@
     "lint": "eslint .",
     "test:weeklie-2-1-schema": "node --test tests/weeklie-2-1-schema.test.mjs",
     "test:keyboard-navigation": "node --test tests/keyboard-navigation.test.mjs",
-    "test:day-checkins": "node --test tests/day-checkins.test.mjs",
     "test:habit-tracker": "node --test tests/habit-tracker.test.mjs",
-    "test:weeklie-2-1": "node --test tests/weeklie-2-1-schema.test.mjs tests/keyboard-navigation.test.mjs tests/day-checkins.test.mjs tests/habit-tracker.test.mjs",
+    "test:weeklie-2-1": "node --test tests/weeklie-2-1-schema.test.mjs tests/keyboard-navigation.test.mjs tests/habit-tracker.test.mjs",
     "test:input-focus-style": "node --test tests/input-focus-style.test.mjs",
     "test:theme-switcher": "node --test tests/theme-switcher.test.mjs",
     "preview": "vite preview",
@@ -28,7 +27,6 @@
     "nanoid": "^5.1.11",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "react-router-dom": "^7.17.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

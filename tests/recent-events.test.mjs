@@ -18,7 +18,7 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, value),
   removeItem: (key) => storage.delete(key),
 }
-globalThis.window = { location: { pathname: '/', hash: '' } }
+globalThis.window = { location: { pathname: '/', hash: '', search: '' } }
 
 const vite = await createServer({
   configFile: false, appType: 'custom', logLevel: 'error',

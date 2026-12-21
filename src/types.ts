@@ -61,17 +61,6 @@ export type WeekStats = {
   done_by_weekday: number[]; // Monday to Sunday
 };
 
-export type QuickCaptureDestination =
-  | 'today'
-  | 'monday'
-  | 'tuesday'
-  | 'wednesday'
-  | 'thursday'
-  | 'friday'
-  | 'saturday'
-  | 'sunday'
-  | 'backlog';
-
 export type FocusColumnId = string | 'backlog' | null;
 
 export type RecurrencePreset =

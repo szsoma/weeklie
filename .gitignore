@@ -37,5 +37,8 @@ dist-ssr
 # ShipStudio metadata
 .shipstudio/
 
+# Supabase CLI
+supabase/.temp/
+
 # Private compliance records (this repository is public)
 docs/legal/private/

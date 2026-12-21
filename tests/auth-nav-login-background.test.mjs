@@ -14,8 +14,12 @@ const authScreenSource = readFileSync(
 
 test("Signing out ends this device's session and returns to the demo", () => {
   assert.match(appSource, /supabase\.auth\.signOut\(\{ scope: 'local' \}\)/);
-  assert.match(appSource, /onSignOut=\{handleSignOut\}/);
   assert.match(appSource, /window\.location\.assign\('\/'\)/);
+});
+
+test("Resetting the demo asks first; signing out does not", () => {
+  assert.match(appSource, /onSignOut=\{isDemoMode \? \(\) => setMenuDialog\('reset-demo'\) : handleSignOut\}/);
+  assert.match(appSource, /onResetDemo=\{handleSignOut\}/);
 });
 
 test("The menu offers sign out, or a reset in the demo", () => {

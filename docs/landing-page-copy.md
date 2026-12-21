@@ -369,7 +369,7 @@ Weekly · [Try the demo] · Privacy · Built with care, not investors.
 
 ### Verified
 - **Product description**: Confirmed from README.md, FeaturesScreen.tsx, types.ts, and the Weekly 2.1 spec — all features listed in the copy exist in the codebase.
-- **Stack / PWA support**: Verified from package.json (`vite-plugin-pwa`, `react-router-dom`, `@supabase/supabase-js`) and README.md.
+- **Stack / PWA support**: Verified from package.json (`vite-plugin-pwa`, `@supabase/supabase-js`) and README.md.
 - **Free, no pricing**: No payment code, pricing page, or Stripe integration found in the codebase. README shows Supabase auth as the only gate.
 - **ICP**: Provided directly by the user: 20–40 age range, IT/marketing/sales/SaaS/startup industries.
 - **Primary CTA is "Try the demo"**: Provided directly by the user.

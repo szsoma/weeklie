@@ -1,12 +1,13 @@
 // "#acme" groups tasks. Stored lower case, without the "#".
 
-/** A tag in text: starts a word, begins with a letter, up to 32 characters. */
-export const TAG = /(^|\s)(#[a-z][\w-]{0,31})(?=\s|$)/gi
+/** A tag in text: starts a word, begins with a letter of any alphabet, up to 32 characters. */
+export const TAG = /(^|\s)(#\p{L}[\p{L}\p{M}\p{N}_-]{0,31})(?=\s|$)/gu
 
-const ONE_TAG = /^#?([a-z][\w-]{0,31})$/i
+const ONE_TAG = /^#?(\p{L}[\p{L}\p{M}\p{N}_-]{0,31})$/u
 
 export function normalizeTag(text: string): string | null {
-  const match = ONE_TAG.exec(text.trim())
+  // The same accented letter can be typed as one character or as two.
+  const match = ONE_TAG.exec(text.trim().normalize('NFC'))
   return match ? match[1].toLowerCase() : null
 }
 

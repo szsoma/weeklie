@@ -56,7 +56,7 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 | `W` | Wrap up the week |
 | `P` | Plan the week one task at a time |
 | `Cmd/Ctrl + Z` | Undo the last change that offered Undo |
-| Arrows, `Enter`, `Space`, `Shift + ←/→`, `Backspace`, `Esc` | Move, open, mark done, move a day, delete, close |
+| Arrows, `Enter`, `Space`, `Shift + ←/→`, `Backspace` or `Delete`, `Esc` | Move, open, mark done, move a day, delete, close |
 
 Buttons with a key show it in their tooltip.
 
@@ -95,7 +95,9 @@ Set the Supabase URL and publishable key in `.env`. Without them the demo still 
 | `npm run preview` | Preview the production build locally |
 | `npm run lint`    | Run ESLint                           |
 
-Component tests live under `tests/` and run on Node's built-in test runner: `npm test` for all of them, `npm run test:all` to include lint and type checks.
+Component tests live under `tests/` and run on Node's built-in test runner: `npm test` for all of them, `npm run test:all` to include lint and type checks. The database tests are skipped unless `WEEKLIE_PG_TEST=1` is set and `psql` reaches a local Postgres 17 as a superuser (`PGHOST`, `PGUSER`); each one makes and removes a database of its own.
+
+GitHub runs lint, every test and the build for each pull request (`.github/workflows/check.yml`). A push to `main` runs the same checks and then updates `master`, the production branch.
 
 ## Project structure
 
@@ -129,11 +131,13 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 
 **Also required before deploying accounts:** apply `supabase/migrations/20261217000000_delete_my_account.sql`. It adds the function behind **Delete account**; without it, deleting an account fails.
 
-**Required before deploying tags:** apply `supabase/migrations/20261221000000_task_tags.sql`. It adds `tasks.tags`. The app sends the column only for tasks that have tags, so plain tasks keep saving if the frontend lands first, but adding or editing tags fails until the migration is applied. Apply it first; it is harmless to older frontends.
+**Deploy order for this release.** Apply these in the Supabase SQL editor, in this order, then deploy the frontend:
 
-**Deploy order for this release:** apply the tags migration, then the stats migration, then deploy the frontend.
-
-**Required before deploying stats:** apply `supabase/migrations/20261221010000_week_stats.sql`. It adds `week_stats` (weekly counts, no titles), the `rollup_week_stats()` function and a daily `pg_cron` job at 03:07 UTC that freezes each ended week. The first run fills in every past week. If `pg_cron` is not available, the job is skipped: run `select public.rollup_week_stats()` yourself, or Stats falls back to wrap-up totals.
+1. `supabase/migrations/20261208000000_remove_sharing_and_legacy_recurrence.sql`, if it is not applied yet (see above).
+2. `supabase/migrations/20261221000000_task_tags.sql` adds `tasks.tags`. The app sends the column only for tasks that have tags, so without it plain tasks still save, but adding or editing tags fails.
+3. `supabase/migrations/20261221010000_week_stats.sql` adds `week_stats` (weekly counts, no titles), the `rollup_week_stats()` function and a daily `pg_cron` job at 03:07 UTC that freezes each ended week. The first run fills in every past week. If `pg_cron` is not available, the job is skipped: run `select public.rollup_week_stats()` yourself, or Stats falls back to wrap-up totals.
+4. `supabase/migrations/20261221020000_beta_fixes.sql` keeps the tags on copies of a repeating task, stops one impossible date from ending everyone's weekly counts, erases the tags of deleted tasks, and tightens access.
+5. `supabase/migrations/20261221030000_limits.sql` limits what an account can store: real dates, and texts and lists of a sensible size. If it stops with "is violated by some row", the message names the rule that an existing row breaks. Fix that row and run it again.
 
 **Also required for the privacy policy:** apply `supabase/migrations/20261217010000_purge_deleted_tasks.sql`. It erases deleted tasks within 30 days, through a daily `pg_cron` job.
 
@@ -143,7 +147,8 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 
 ## Launching accounts
 
-1. Compare the live database's policies with `supabase/schema.sql`.
+1. Compare the live database's policies with `supabase/schema.sql`. In the SQL editor:
+   `select tablename, policyname, cmd, qual, with_check from pg_policies where schemaname = 'public';`
 2. In Google Cloud Console, create a web OAuth client with the redirect URI
    `https://<project-ref>.supabase.co/auth/v1/callback`, and publish the consent
    screen so it is not limited to test users.
@@ -163,6 +168,7 @@ Free has no automatic backups.
 ## Notes
 
 - Row-level security gives each account access to its own rows only.
+- `vercel.json` lets the page load scripts, styles, images and data only from this site and Supabase (a Content-Security-Policy). A new outside service needs its address there. Inline scripts don't run: put them in a file, like `public/theme.js`.
 - Recurring instances are generated on app load and when navigating into a week whose next occurrence is missing.
 - Reminders fire reliably while the app (or installed PWA) is open; background delivery depends on the platform keeping the service worker active.
 - The input bar understands English day and time words only.

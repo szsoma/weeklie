@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
+import { AuthRetryableFetchError } from '@supabase/supabase-js'
 
 const url = (path) => new URL(`../src/${path}`, import.meta.url)
 const read = (path) => readFileSync(url(path), 'utf8')
@@ -22,7 +23,9 @@ test('the button works again after going back from Google', () => {
 })
 
 test('a failed connection is not treated as signed out', () => {
-  assert.match(app, /isAuthRetryableFetchError\(error\)/)
+  assert.match(app, /isConnectionError\(error\)/)
+  // Compared by name, so the demo doesn't have to download the library.
+  assert.ok(read('lib/supabase.ts').includes(`=== '${new AuthRetryableFetchError('', 0).name}'`))
   assert.match(app, /event === 'INITIAL_SESSION'/)
   assert.match(app, /Could not connect/)
   assert.match(app, /setTimeout\(\(\) => setConnectionFailed\(true\), CONNECTION_WAIT_MS\)/)

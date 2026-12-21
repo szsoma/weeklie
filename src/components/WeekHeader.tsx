@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatDate, formatWeekLabel, formatWeekMeta, getWeekStart, nextWeek, parseDateKey, prevWeek } from '../dates'
 import type { ThemeMode } from '../hooks/useTheme'
 import { useToday } from '../hooks/useToday'
@@ -32,18 +32,25 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
   const tagFilter = useStore((s) => s.tagFilter)
   const setTagFilter = useStore((s) => s.setTagFilter)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const thisWeekShown = formatDate(weekStart) === formatDate(getWeekStart(parseDateKey(useToday())))
   const [weekNumber] = formatWeekMeta(weekStart).split(' · ')
   const dates = formatWeekLabel(weekStart)
 
+  /** Leaves focus on the button. A dialog opened from the menu hands it back there when it closes. */
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false)
+    menuButton.current?.focus()
+  }, [])
+
   useEffect(() => {
     if (!menuOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
+      if (event.key === 'Escape') closeMenu()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [menuOpen])
+  }, [menuOpen, closeMenu])
 
   const thisWeekButton = !thisWeekShown && (
     <button
@@ -66,7 +73,8 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
           <a href="/login" className={`${SIGN_IN_CLASS} h-11`}>Sign in</a>
         </div>
       )}
-      <header className={`relative z-20 mx-auto flex w-full flex-none items-end gap-2 ${board ? 'px-6 pt-4 pb-3.5' : 'max-w-[680px] px-4 pt-4 pb-2'}`}>
+      {/* Over the bar at the bottom of a phone, which the open menu reaches. */}
+      <header className={`relative z-40 mx-auto flex w-full flex-none items-end gap-2 ${board ? 'px-6 pt-4 pb-3.5' : 'max-w-[680px] px-4 pt-4 pb-2'}`}>
         <div className="min-w-0">
           <div className="flex items-center gap-2.5 pl-0.5 text-[14px] font-medium whitespace-nowrap text-muted tabular-nums">
             {board || !thisWeekShown ? dates : `${weekNumber} · ${dates}`}
@@ -97,6 +105,7 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
         )}
         <div className={`relative ${board ? '' : '-mr-2'}`}>
           <button
+            ref={menuButton}
             type="button"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -107,9 +116,14 @@ export default function WeekHeader({ board, ...menuProps }: Props) {
           </button>
           {menuOpen && (
             <>
-              <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} aria-hidden />
-              <div className="floating absolute top-full right-0 z-40 mt-1 w-72 rounded-2xl p-1.5">
-                <AppMenu {...menuProps} onDone={() => setMenuOpen(false)} />
+              <div className="fixed inset-0 z-30" onClick={closeMenu} aria-hidden />
+              {/* Taller than a small phone, so it scrolls. The limit is where it starts plus a margin. */}
+              <div
+                className={`floating absolute top-full right-0 z-40 mt-1 w-72 overflow-y-auto overscroll-contain rounded-2xl p-1.5 ${
+                  isDemoMode && !board ? 'max-h-[calc(100dvh-9rem)]' : 'max-h-[calc(100dvh-5.5rem)]'
+                }`}
+              >
+                <AppMenu {...menuProps} onDone={closeMenu} />
               </div>
             </>
           )}

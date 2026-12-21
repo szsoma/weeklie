@@ -48,8 +48,40 @@ test('habit anchor stays at the original planned date after moving its base task
   const task = {
     planned_date: '2026-09-30',
     date: '2026-10-05',
-    created_at: '2026-09-29T12:00:00Z',
+    created_at: new Date(2026, 8, 29, 12).toISOString(),
   }
   assert.equal(formatDate(habits.getHabitAnchorDate(task)), '2026-09-30')
   assert.equal(formatDate(habits.getHabitAnchorDate({ ...task, planned_date: null, date: null })), '2026-09-29')
+})
+
+test('a repeat on the 31st falls on the last day of shorter months', () => {
+  const monthly = { freq: 'monthly', interval: 1, byWeekdays: [], startDayOfMonth: 31 }
+  assert.deepEqual(dates(monthly, '2027-01-25', '2026-12-31'), ['2027-01-31'])
+  assert.deepEqual(dates(monthly, '2027-02-22', '2026-12-31'), ['2027-02-28'])
+  assert.deepEqual(dates(monthly, '2027-04-26', '2026-12-31'), ['2027-04-30'])
+  assert.deepEqual(dates(monthly, '2028-02-28', '2026-12-31'), ['2028-02-29'])
+  // Exactly once in every month of two years.
+  const months = []
+  for (let week = 0; week < 106; week += 1) {
+    const monday = new Date(2026, 11, 28 + week * 7)
+    months.push(...getDueDatesForWeek(monthly, monday, new Date(2026, 11, 31)).map((day) => formatDate(day).slice(0, 7)))
+  }
+  assert.equal(new Set(months).size, months.length)
+  assert.ok(months.length >= 24)
+
+  const leapDay = { freq: 'yearly', interval: 1, byWeekdays: [], startDayOfMonth: 29, startMonth: 2 }
+  assert.deepEqual(dates(leapDay, '2027-02-22', '2024-02-29'), ['2027-02-28'])
+  assert.deepEqual(dates(leapDay, '2028-02-28', '2024-02-29'), ['2028-02-29'])
+})
+
+test('the next day of a repeat is found however far away it is', () => {
+  const next = (rule, anchor, from, accepts = () => true) =>
+    habits.findRepeatDay(rule, new Date(`${anchor}T00:00:00`), from, accepts)
+  const weekly = { freq: 'weekly', interval: 1, byWeekdays: [1, 4] }
+  assert.equal(next(weekly, '2026-12-21', '2026-12-22'), '2026-12-24')
+  assert.equal(next(weekly, '2026-12-21', '2026-12-25'), '2026-12-28')
+  assert.equal(next(weekly, '2026-12-21', '2026-12-22', (day) => day !== '2026-12-24'), '2026-12-28')
+  assert.equal(next({ freq: 'weekly', interval: 2, byWeekdays: [1] }, '2026-12-21', '2026-12-22'), '2027-01-04')
+  assert.equal(next({ freq: 'yearly', interval: 5, byWeekdays: [] }, '2026-12-21', '2026-12-22'), '2031-12-21')
+  assert.equal(next({ freq: 'yearly', interval: 900, byWeekdays: [] }, '2026-12-21', '2026-12-22'), null)
 })

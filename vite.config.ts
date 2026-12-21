@@ -37,7 +37,17 @@ function devApi(): Plugin {
 }
 
 export default defineConfig({
-  build: { rollupOptions: { input: ['index.html', 'privacy.html', 'terms.html', 'tweek-alternative.html'] } },
+  build: {
+    rollupOptions: {
+      input: ['index.html', 'privacy.html', 'terms.html', 'tweek-alternative.html'],
+      output: {
+        codeSplitting: {
+          // Libraries change less often than the app, so an update of Weekly doesn't download them again.
+          groups: [{ name: 'vendor', test: /node_modules[\\/](react|react-dom|scheduler|zustand|date-fns|@dnd-kit)[\\/]/ }],
+        },
+      },
+    },
+  },
   plugins: [
     devApi(),
     legalPages(),
@@ -48,6 +58,12 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
+      // What the app needs to work without a connection. The install icons are
+      // 740 kB, and the browser fetches them itself when someone installs.
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html}', 'assets/geist-latin*.woff2', 'weekly-logo{,-light}.svg', 'icons/icon-192.png'],
+      },
+      includeManifestIcons: false,
       devOptions: {
         enabled: true,
       },

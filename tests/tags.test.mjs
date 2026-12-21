@@ -18,6 +18,17 @@ test('a tag starts with a letter and is stored lower case without #', () => {
   assert.equal(normalizeTag(`#${'a'.repeat(32)}`), 'a'.repeat(32))
 })
 
+test('a tag can use the letters of any alphabet', () => {
+  assert.equal(normalizeTag('#Család'), 'család')
+  assert.equal(normalizeTag('#Büro_2'), 'büro_2')
+  assert.equal(normalizeTag('#работа'), 'работа')
+  assert.equal(normalizeTag('#仕事'), '仕事')
+  // "á" typed as "a" plus an accent is the same tag.
+  assert.equal(normalizeTag('#csala\u0301d'), 'család')
+  assert.deepEqual([parse('vacsora #Család').title, parse('vacsora #Család').tags], ['vacsora', ['család']])
+  assert.equal(normalizeTag('#💼'), null)
+})
+
 test('the details field takes tags with or without #, commas or spaces', () => {
   assert.deepEqual(parseTagList('#Acme, home  #acme'), ['acme', 'home'])
   assert.deepEqual(parseTagList('  '), [])

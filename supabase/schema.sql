@@ -1,6 +1,24 @@
 -- weekly schema (reference; applied via Supabase migrations)
 -- Note: last_rolled_over_at is TEXT (date-only string used in equality comparisons).
 
+-- "2026-12-21" as a date. Null for anything else, including days that do not
+-- exist, where a cast would raise an error.
+create or replace function public.parse_day(p_text text)
+returns date
+language plpgsql
+immutable
+set search_path = ''
+as $$
+begin
+  if p_text is null or p_text !~ '^\d{4}-\d{2}-\d{2}$' then
+    return null;
+  end if;
+  return make_date(substr(p_text, 1, 4)::integer, substr(p_text, 6, 2)::integer, substr(p_text, 9, 2)::integer);
+exception when datetime_field_overflow then
+  return null;
+end;
+$$;
+
 -- ============================================================
 -- Base tables
 -- ============================================================
@@ -170,49 +188,49 @@ alter table public.habit_instances enable row level security;
 drop policy if exists "Users can read own tasks" on public.tasks;
 create policy "Users can read own tasks"
   on public.tasks for select to authenticated
-  using (user_id = auth.uid());
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can create own tasks" on public.tasks;
 create policy "Users can create own tasks"
   on public.tasks for insert to authenticated
-  with check (user_id = auth.uid());
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update own tasks" on public.tasks;
 create policy "Users can update own tasks"
   on public.tasks for update to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid());
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can delete own tasks" on public.tasks;
 create policy "Users can delete own tasks"
   on public.tasks for delete to authenticated
-  using (user_id = auth.uid());
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can read own task events" on public.task_events;
 create policy "Users can read own task events"
   on public.task_events for select to authenticated
-  using (user_id = auth.uid());
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can create own task events" on public.task_events;
 create policy "Users can create own task events"
   on public.task_events for insert to authenticated
-  with check (user_id = auth.uid());
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can read own week reviews" on public.week_reviews;
 create policy "Users can read own week reviews"
   on public.week_reviews for select to authenticated
-  using (user_id = auth.uid());
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can create own week reviews" on public.week_reviews;
 create policy "Users can create own week reviews"
   on public.week_reviews for insert to authenticated
-  with check (user_id = auth.uid());
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can update own week reviews" on public.week_reviews;
 create policy "Users can update own week reviews"
   on public.week_reviews for update to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid());
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Users can read own day_checkins" on public.day_checkins;
 create policy "Users can read own day_checkins"
@@ -302,9 +320,7 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if p_for_date is null or p_period_start is null
-    or p_for_date <> to_char(p_for_date::date, 'YYYY-MM-DD')
-    or p_period_start <> to_char(p_period_start::date, 'YYYY-MM-DD') then
+  if public.parse_day(p_for_date) is null or public.parse_day(p_period_start) is null then
     raise exception 'Habit dates must use YYYY-MM-DD' using errcode = '22007';
   end if;
 
@@ -331,10 +347,10 @@ begin
   end if;
 
   insert into public.tasks (
-    id, title, date, done, color, recurrence, note, due_time, "order", planned_date
+    id, title, date, done, color, recurrence, note, due_time, tags, "order", planned_date
   ) values (
     p_task_id, base_task.title, p_for_date, false, base_task.color, null,
-    base_task.note, base_task.due_time,
+    base_task.note, base_task.due_time, base_task.tags,
     coalesce((
       select max("order") + 1 from public.tasks
       where user_id = auth.uid() and date = p_for_date and deleted_at is null
@@ -454,9 +470,9 @@ begin
   -- app would create that copy again, and deleting a repeat's first task would
   -- delete the whole repeat.
   update public.tasks t
-    set title = '', note = null, due_time = null
+    set title = '', note = null, due_time = null, tags = '{}'
     where t.deleted_at < now() - interval '29 days'
-      and (t.title <> '' or t.note is not null or t.due_time is not null)
+      and (t.title <> '' or t.note is not null or t.due_time is not null or t.tags <> '{}')
       and (exists (select 1 from public.habit_instances i where i.task_id = t.id)
         or exists (select 1 from public.habit_templates h where h.task_id = t.id));
 
@@ -482,8 +498,8 @@ end;
 $$;
 
 -- Weekly counts for Stats. The table and its policy are here; the function
--- that fills it (rollup_week_stats) and its daily job are in
--- migrations/20261221010000_week_stats.sql.
+-- that fills it (rollup_week_stats) is in migrations/20261221020000_beta_fixes.sql
+-- and its daily job in migrations/20261221010000_week_stats.sql.
 create table if not exists public.week_stats (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   week_id text not null,
@@ -499,5 +515,81 @@ alter table public.week_stats enable row level security;
 
 drop policy if exists "Users can read own week_stats" on public.week_stats;
 create policy "Users can read own week_stats"
-  on public.week_stats for select
-  using (auth.uid() = user_id);
+  on public.week_stats for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Supabase gives both roles every right on new tables and leaves the rest to
+-- the policies. Nobody signed out has any business here, and policies do not
+-- cover truncate.
+revoke all on public.tasks, public.task_events, public.week_reviews, public.day_checkins,
+  public.habit_templates, public.habit_instances, public.week_stats from anon;
+revoke truncate, references, trigger on public.tasks, public.task_events, public.week_reviews,
+  public.day_checkins, public.habit_templates, public.habit_instances, public.week_stats from authenticated;
+revoke insert, update, delete on public.week_stats from authenticated;
+
+-- Removing a task looks for its rows in these tables.
+create index if not exists task_events_task_id_idx on public.task_events (task_id);
+create index if not exists habit_templates_task_id_idx on public.habit_templates (task_id);
+create index if not exists habit_instances_task_id_idx on public.habit_instances (task_id);
+
+-- ============================================================
+-- Limits: real dates, and sizes far above what the app allows
+-- (also applied by migrations/20261221030000_limits.sql)
+-- ============================================================
+
+alter table public.tasks
+  drop constraint if exists tasks_dates_valid,
+  add constraint tasks_dates_valid check (
+    (date is null or public.parse_day(date) is not null)
+    and (planned_date is null or public.parse_day(planned_date) is not null)
+  ),
+  drop constraint if exists tasks_text_size,
+  add constraint tasks_text_size check (
+    length(id) <= 64
+    and length(title) <= 5000
+    and length(note) <= 20000
+    and length(color) <= 32
+    and length(due_time) <= 16
+    and length(recurrence) <= 2000
+    and length(last_rolled_over_at) <= 40
+  ),
+  drop constraint if exists tasks_tags_size,
+  add constraint tasks_tags_size check (
+    cardinality(tags) <= 50 and length(array_to_string(tags, ' ')) <= 2000
+  );
+
+alter table public.task_events
+  drop constraint if exists task_events_text_size,
+  add constraint task_events_text_size check (
+    length(id) <= 64
+    and length(type) <= 32
+    and length(from_date) <= 32
+    and length(to_date) <= 32
+  );
+
+alter table public.week_reviews
+  drop constraint if exists week_reviews_week_id_valid,
+  add constraint week_reviews_week_id_valid check (week_id ~ '^\d{4}-W\d{2}$'),
+  drop constraint if exists week_reviews_text_size,
+  add constraint week_reviews_text_size check (
+    length(reflection) <= 50000
+    and length(intention) <= 5000
+    and length(array_to_string(completed_task_ids, ' ')) <= 200000
+    and length(array_to_string(rolled_over_task_ids, ' ')) <= 200000
+  );
+
+alter table public.day_checkins
+  drop constraint if exists day_checkins_text_size,
+  add constraint day_checkins_text_size check (length(mood) <= 200 and length(note) <= 20000);
+
+alter table public.habit_templates
+  drop constraint if exists habit_templates_text_size,
+  add constraint habit_templates_text_size check (
+    length(id) <= 64 and length(recurrence::text) <= 2000
+  );
+
+alter table public.habit_instances
+  drop constraint if exists habit_instances_text_size,
+  add constraint habit_instances_text_size check (
+    length(id) <= 64 and length(for_date) <= 32 and length(period_start) <= 32
+  );

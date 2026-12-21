@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { authStorageKey, hasStoredSession, resolveMode } from '../src/lib/app-mode.ts'
-import { readAuthRedirect } from '../src/lib/auth-redirect.ts'
+import { readSignInProblem } from '../src/lib/auth-redirect.ts'
 
-const mode = (pathname, { hash = '', stored = false } = {}) =>
-  resolveMode({ pathname, hash, hasStoredSession: stored })
+const mode = (pathname, { hash = '', search = '', stored = false, started = false } = {}) =>
+  resolveMode({ pathname, hash, search, hasStoredSession: stored, signInStarted: started })
 
 test('signed-out visitors get the demo everywhere except the login page', () => {
   for (const path of ['/', '/demo', '/demo/', '/anything', '/login-help']) assert.equal(mode(path), 'demo', path)
@@ -16,19 +17,34 @@ test('a stored session opens the account, also on /demo', () => {
 })
 
 test('returning from Google opens the account on any path', () => {
-  assert.equal(mode('/', { hash: '#access_token=a&refresh_token=r&token_type=bearer' }), 'account')
+  assert.equal(mode('/', { search: '?code=abc', started: true }), 'account')
+  assert.equal(mode('/', { search: '?error=access_denied&error_code=signup_disabled' }), 'account')
   assert.equal(mode('/', { hash: '#error=access_denied&error_code=signup_disabled' }), 'account')
   assert.equal(mode('/', { hash: '#section-2' }), 'demo')
+  assert.equal(mode('/', { search: '?code=abc' }), 'demo') // no sign-in was started here
+})
+
+// Otherwise anyone could send a link that opens their own account in someone else's browser.
+test('a link that carries a session does not sign anyone in', () => {
+  assert.equal(mode('/', { hash: '#access_token=a&refresh_token=r&token_type=bearer' }), 'demo')
+  const client = readFileSync(new URL('../src/lib/supabase.ts', import.meta.url), 'utf8')
+  assert.match(client, /flowType: 'pkce'/)
 })
 
 test('reads how a Google sign-in ended', () => {
-  assert.deepEqual(readAuthRedirect('#access_token=a&refresh_token=r'), { kind: 'signed-in' })
-  assert.deepEqual(readAuthRedirect('#error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed'),
-    { kind: 'error', message: 'New accounts are not open yet.' })
-  for (const failed of ['#error=access_denied', '?error=server_error&error_description=Unable+to+exchange+external+code']) {
-    assert.deepEqual(readAuthRedirect(failed), { kind: 'error', message: 'Google sign-in did not finish. Try again.' })
+  const problem = (address) => {
+    const { hash, search } = new URL(address, 'https://weekly.test/login')
+    return readSignInProblem({ hash, search })
   }
-  for (const other of ['', '#', '#section-2', '?utm_source=x']) assert.equal(readAuthRedirect(other), null)
+  const unfinished = 'Google sign-in did not finish. Try again.'
+  assert.equal(problem('#error=access_denied&error_code=signup_disabled&error_description=Signups+not+allowed'), 'New accounts are not open yet.')
+  assert.equal(problem('?error=access_denied&error_code=signup_disabled'), 'New accounts are not open yet.')
+  for (const failed of ['#error=access_denied', '?error=server_error&error_description=Unable+to+exchange+external+code']) {
+    assert.equal(problem(failed), unfinished)
+  }
+  // Shown only if no session follows, such as when the code has expired.
+  assert.equal(problem('?code=abc'), unfinished)
+  for (const other of ['', '#', '#section-2', '?utm_source=x']) assert.equal(problem(other), null)
 })
 
 test('the session key matches the Supabase default, so devices stay signed in', () => {

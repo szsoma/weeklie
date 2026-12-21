@@ -1,6 +1,6 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { authStorageKey, hasStoredSession, resolveMode } from './app-mode'
-import { readAuthRedirect } from './auth-redirect'
+import { readSignInProblem } from './auth-redirect'
 import { demoClient } from './demo-client'
 
 const supabaseUrl: string = import.meta.env.VITE_SUPABASE_URL ?? ''
@@ -12,29 +12,41 @@ const storageKey = authStorageKey(supabaseUrl)
 export const isDemoMode = typeof window !== 'undefined' && resolveMode({
   pathname: window.location.pathname,
   hash: window.location.hash,
+  search: window.location.search,
   hasStoredSession: hasStoredSession(storageKey),
+  signInStarted: hasStoredSession(storageKey && `${storageKey}-code-verifier`),
 }) === 'demo'
 
 /** False when the environment variables are missing. The demo works anyway. */
 export const isAuthConfigured = storageKey !== null && supabaseAnonKey !== ''
 
-// Captured before createClient, which consumes and clears the hash.
-export const initialAuthRedirect =
-  typeof window === 'undefined' || isDemoMode
-    ? null
-    : readAuthRedirect(window.location.hash) ?? readAuthRedirect(window.location.search)
+/** What went wrong if returning from Google brings no session. Null when this page load isn't a return. */
+export const signInProblem = typeof window === 'undefined' || isDemoMode ? null : readSignInProblem(window.location)
 
-// Without configuration main.tsx shows an error, so the fallback is never used.
-export const supabase: SupabaseClient = isDemoMode || !isAuthConfigured
-  ? demoClient
-  : createClient(supabaseUrl, supabaseAnonKey, {
+/** The demo's client, until connectAccount replaces it. Nothing renders before that. */
+export let supabase: SupabaseClient = demoClient
+
+/**
+ * Account mode only. The library is a third of all the code, so it is its own
+ * download and visitors of the demo don't wait for it.
+ */
+export async function connectAccount(): Promise<void> {
+  const { createClient } = await import('@supabase/supabase-js')
+  supabase = createClient(supabaseUrl, supabaseAnonKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
+      // Google's answer then works only in the browser that asked. Without this,
+      // a link could sign anyone in to the account of whoever made it.
+      flowType: 'pkce',
       storageKey: storageKey ?? undefined,
     },
   })
+}
+
+/** The server could not be reached, which says nothing about being signed in. */
+export const isConnectionError = (error: { name: string } | null) => error?.name === 'AuthRetryableFetchError'
 
 /** For a session the server no longer knows, such as after account deletion. */
 export function clearStoredSession() {

@@ -1,14 +1,3 @@
-export async function loadHabitBase(deps: {
-  loadTasks: () => Promise<boolean>
-  loadTemplates: () => Promise<boolean>
-}): Promise<boolean> {
-  const [tasksLoaded, templatesLoaded] = await Promise.all([
-    deps.loadTasks(),
-    deps.loadTemplates(),
-  ])
-  return tasksLoaded && templatesLoaded
-}
-
 export async function loadHabitWeek(
   weekStart: Date,
   deps: {

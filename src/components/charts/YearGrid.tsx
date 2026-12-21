@@ -19,10 +19,12 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export default function YearGrid({ weeks, todayKey }: { weeks: YearDay[][]; todayKey: string }) {
   const { frame, bind, readout } = useChartTip()
   const scroller = useRef<HTMLDivElement>(null)
-  // On a narrow screen the grid scrolls; start at today, the end of it.
+  const today = useRef<HTMLSpanElement>(null)
+  // On a narrow screen the grid scrolls; start with today at the right edge.
   useLayoutEffect(() => {
     const el = scroller.current
-    if (el) el.scrollLeft = el.scrollWidth
+    const cell = today.current
+    if (el && cell) el.scrollLeft = cell.offsetLeft - el.offsetLeft + cell.offsetWidth + 8 - el.clientWidth
   }, [])
   const monthStarts = weeks.map((week) => week.find((day) => day.inYear && day.date.endsWith('-01')))
 
@@ -44,6 +46,7 @@ export default function YearGrid({ weeks, todayKey }: { weeks: YearDay[][]; toda
                   day.inYear && day.date <= todayKey ? (
                     <span
                       key={day.date}
+                      ref={day.date === todayKey ? today : undefined}
                       className={`size-[8px] rounded-[2px] ${LEVEL_CLASS[day.level]} hover:outline-1 hover:outline-ink`}
                       {...bind(day.count === 1 ? '1 done' : `${day.count} done`, format(parseDateKey(day.date), 'EEE, MMM d'))}
                     />
