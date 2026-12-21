@@ -18,3 +18,12 @@ test('the sheet shows the same tasks as the screen', () => {
   assert.match(sheet, /useWeekSections\(\)/)
   assert.match(sheet, /\[\.\.\.openEarlier, \.\.\.open, \.\.\.done\]/)
 })
+
+test('the sheet stays on one page: sized by its width, shrunk before printing', () => {
+  const css = read('index.css')
+  const sheetCss = css.slice(css.indexOf('.print-week {'), css.indexOf('@page'))
+  assert.match(sheetCss, /aspect-ratio: 277 \/ 186/)
+  assert.match(sheetCss, /container-type: size/)
+  assert.doesNotMatch(sheetCss, /\d(mm|pt);/, 'Safari enlarges mm and pt on paper')
+  assert.match(read('components/PrintWeek.tsx'), /addEventListener\('beforeprint'/)
+})

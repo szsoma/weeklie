@@ -216,9 +216,105 @@ pre,
   }
 }
 
-/* Printed week (PrintWeek.tsx): replaces the whole app on paper. */
+/*
+  Printed week (PrintWeek.tsx): replaces the whole app on one A4 page.
+  Every size follows the sheet's width (cqw, then em) instead of mm or pt:
+  Safari enlarges those on paper, which pushed the table onto a second page.
+*/
 .print-week {
   display: none;
+  /* "size" also makes the sheet unbreakable. Otherwise Safari leaves a page
+     gap in the middle of it, which pushes the last tasks off the sheet. */
+  container-type: size;
+  overflow: hidden;
+  /* Slightly flatter than the 277 x 190 printable area, which leaves room for rounding. */
+  aspect-ratio: 277 / 186;
+  color: #1a1a1a;
+}
+/* Laid out off screen for a moment, to find the text size that fits. */
+.print-week[data-measuring] {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: -200vw;
+  width: 1046px;
+  visibility: hidden;
+}
+.print-week-page {
+  height: 100%;
+  font-size: calc(1.21cqw * var(--print-scale, 1));
+  line-height: 1.3;
+}
+.print-week-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  height: 3.3em;
+}
+.print-week-title > * {
+  flex: none;
+}
+/* The week's focus: up to 120 characters, so it may take a second line. */
+.print-week-title > span:not(:last-child) {
+  flex: 0 1 auto;
+  margin: 0 2em;
+  overflow-wrap: anywhere;
+}
+.print-week-title strong {
+  font-size: 1.7em;
+}
+.print-week table {
+  width: 100%;
+  /* Fills the sheet, so empty days leave room to write. */
+  height: calc(100% - 3.3em);
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.print-week th,
+.print-week td {
+  border: 1px solid #999;
+  padding: 0.45em;
+  text-align: left;
+  vertical-align: top;
+}
+.print-week th {
+  height: 2.1em;
+  font-size: 1.15em;
+}
+.print-week th span {
+  float: right;
+}
+/* Equal halves for Saturday and Sunday, until one needs more room. */
+.print-week-weekend {
+  min-height: 12em;
+}
+.print-week-task {
+  display: flex;
+  gap: 0.45em;
+  margin-bottom: 0.3em;
+  padding: 0.3em;
+}
+.print-week-task svg {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin-top: 0.1em;
+}
+.print-week-task > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.print-week-task small {
+  display: block;
+  color: #555;
+  font-size: 0.84em;
+}
+.print-week-important {
+  color: #ad551a;
+}
+.print-week-done {
+  color: #666;
+  text-decoration: line-through;
 }
 
 @page {
@@ -235,80 +331,8 @@ pre,
   body:has(> .print-week) > :not(.print-week) {
     display: none !important;
   }
-
   .print-week {
     display: block;
-    color: #1a1a1a;
-    font-size: 9.5pt;
-    line-height: 1.3;
-  }
-  .print-week-title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    height: 11mm;
-  }
-  .print-week-title strong {
-    font-size: 16pt;
-  }
-  .print-week table {
-    width: 100%;
-    /* Fills the sheet (190mm printable) so empty days leave room to write;
-       busy weeks grow past it onto a second page. */
-    height: 176mm;
-    table-layout: fixed;
-    border-collapse: collapse;
-  }
-  .print-week th,
-  .print-week td {
-    border: 0.3mm solid #999;
-    padding: 1.5mm;
-    text-align: left;
-    vertical-align: top;
-  }
-  .print-week th {
-    height: 8mm;
-    font-size: 11pt;
-  }
-  /* Equal halves for Saturday and Sunday, until one needs more room. */
-  .print-week-weekend {
-    min-height: 40mm;
-  }
-  /* Don't repeat on later pages: Sunday would continue under "Sat". */
-  .print-week thead {
-    break-inside: auto; /* browsers only repeat unbreakable headers */
-  }
-  .print-week th span {
-    float: right;
-  }
-  .print-week-task {
-    display: flex;
-    gap: 1.5mm;
-    margin-bottom: 1mm;
-    padding: 1mm;
-    break-inside: avoid;
-  }
-  .print-week-task svg {
-    flex: none;
-    width: 3.5mm;
-    height: 3.5mm;
-    margin-top: 0.3mm;
-  }
-  .print-week-task > div {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .print-week-task small {
-    display: block;
-    color: #555;
-    font-size: 8pt;
-  }
-  .print-week-important {
-    color: #ad551a;
-  }
-  .print-week-done {
-    color: #666;
-    text-decoration: line-through;
   }
 }
 
