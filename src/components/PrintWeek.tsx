@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { format } from 'date-fns'
 import { formatWeekLabel, formatWeekMeta, parseDateKey } from '../dates'
@@ -36,6 +37,17 @@ function DayTasks({ section }: { section: DaySection }) {
   ))
 }
 
+/** Shrinks the text step by step until the whole week fits on the sheet. */
+function fitToPage(sheet: HTMLElement) {
+  const page = sheet.firstElementChild as HTMLElement
+  sheet.dataset.measuring = ''
+  for (let scale = 1; scale > 0.2; scale *= 0.96) {
+    page.style.setProperty('--print-scale', String(scale))
+    if (page.scrollHeight <= sheet.clientHeight) break
+  }
+  delete sheet.dataset.measuring
+}
+
 /**
  * Paper version of the visible week. Hidden on screen; the print styles in
  * index.css show it in place of the app. It lives directly under <body> so
@@ -47,34 +59,43 @@ export default function PrintWeek() {
   const sections = useWeekSections()
   const weekdays = sections.slice(0, 5)
   const [saturday, sunday] = sections.slice(5)
+  const sheetRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onBeforePrint = () => { if (sheetRef.current) fitToPage(sheetRef.current) }
+    window.addEventListener('beforeprint', onBeforePrint)
+    return () => window.removeEventListener('beforeprint', onBeforePrint)
+  }, [])
 
   return createPortal(
-    <div className="print-week">
-      <div className="print-week-title">
-        <strong>{formatWeekLabel(weekStart)}</strong>
-        {focus && <span>Focus: {focus}</span>}
-        <span>{formatWeekMeta(weekStart)}</span>
+    <div ref={sheetRef} className="print-week">
+      <div className="print-week-page">
+        <div className="print-week-title">
+          <strong>{formatWeekLabel(weekStart)}</strong>
+          {focus && <span>Focus: {focus}</span>}
+          <span>{formatWeekMeta(weekStart)}</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              {[...weekdays, saturday].map(({ dateKey }) => <DayHeading key={dateKey} dateKey={dateKey} />)}
+            </tr>
+          </thead>
+          {/* As on the board, Sunday sits under Saturday; weekdays span both. */}
+          <tbody>
+            <tr>
+              {weekdays.map((section) => (
+                <td key={section.dateKey} rowSpan={3}><DayTasks section={section} /></td>
+              ))}
+              <td><div className="print-week-weekend"><DayTasks section={saturday} /></div></td>
+            </tr>
+            <tr><DayHeading dateKey={sunday.dateKey} /></tr>
+            <tr>
+              <td><div className="print-week-weekend"><DayTasks section={sunday} /></div></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <table>
-        <thead>
-          <tr>
-            {[...weekdays, saturday].map(({ dateKey }) => <DayHeading key={dateKey} dateKey={dateKey} />)}
-          </tr>
-        </thead>
-        {/* As on the board, Sunday sits under Saturday; weekdays span both. */}
-        <tbody>
-          <tr>
-            {weekdays.map((section) => (
-              <td key={section.dateKey} rowSpan={3}><DayTasks section={section} /></td>
-            ))}
-            <td><div className="print-week-weekend"><DayTasks section={saturday} /></div></td>
-          </tr>
-          <tr><DayHeading dateKey={sunday.dateKey} /></tr>
-          <tr>
-            <td><div className="print-week-weekend"><DayTasks section={sunday} /></div></td>
-          </tr>
-        </tbody>
-      </table>
     </div>,
     document.body,
   )

@@ -22,7 +22,7 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 - **Important**: one mark instead of colors. It is stored as `color = 'red'`; other colors from older versions are kept in the database but not shown.
 - **Repeating tasks**: daily, weekdays, weekends, weekly, every two weeks, monthly, yearly or custom; each week gets its own copies.
 - **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
-- **Print week**: prints the week you are viewing from the menu, as an A4 landscape table with a checkbox for every task.
+- **Print week**: prints the week you are viewing from the menu, as one A4 landscape page with a checkbox for every task. Busy weeks print in smaller text.
 
 **Starting the week**
 - **Week focus**: one line under the week's title for what matters most, stored in `week_reviews.intention`. Click it to change it, or use `/focus`.
