@@ -2,7 +2,7 @@
 
 import { clientsClaim } from 'workbox-core'
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching'
-import { MARK_DONE_MESSAGE_TYPE } from './lib/notifications'
+import { MARK_DONE_ACTION, MARK_DONE_MESSAGE_TYPE, doneLink } from './lib/notifications'
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<unknown>;
@@ -18,24 +18,22 @@ cleanupOutdatedCaches()
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const taskId = event.notification.data?.taskId
+  const taskId: string | undefined = event.notification.data?.taskId
+  const { action } = event
 
   event.waitUntil((async () => {
-    const clientsList = await self.clients.matchAll({
+    const windows = await self.clients.matchAll({
       type: 'window',
       includeUncontrolled: true,
     })
-
-    for (const client of clientsList) {
-      client.postMessage({
-        type: MARK_DONE_MESSAGE_TYPE,
-        taskId,
-        action: event.action,
-      })
-      if ('focus' in client) await client.focus()
+    // Not the privacy page or another one that knows nothing about tasks.
+    const app = windows.find((client) => new URL(client.url).pathname === '/')
+    if (app) {
+      app.postMessage({ type: MARK_DONE_MESSAGE_TYPE, taskId, action })
+      await app.focus()
       return
     }
 
-    await self.clients.openWindow('/')
+    await self.clients.openWindow(action === MARK_DONE_ACTION && taskId ? doneLink(taskId) : '/')
   })())
 })

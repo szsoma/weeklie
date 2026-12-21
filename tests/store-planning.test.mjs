@@ -10,7 +10,7 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, value),
   removeItem: (key) => storage.delete(key),
 }
-globalThis.window = { location: { pathname: '/', hash: '' } }
+globalThis.window = { location: { pathname: '/', hash: '', search: '' } }
 
 const vite = await createServer({
   configFile: false,
@@ -157,10 +157,10 @@ test('moving the first task of a series does not bring back its old day', async 
   assert.deepEqual(datesOf('weekly call'), [nextWeekDay(2)])
 })
 
-// Days no other test uses: the demo database persists between tests and
-// holds 3 tasks a day.
+// Days no other test uses, whatever today is: the demo database persists
+// between tests and holds 3 tasks a day.
 test('duplicating a task adds an open copy right below it, and Undo takes it back', async () => {
-  const date = day(11)
+  const date = day(40)
   const first = await add('draft hero copy', date, { note: 'two options', due_time: '10:00', color: '#f00', tags: ['acme'] })
   const second = await add('send to client', date)
   await state().toggleDone(first.id)
@@ -182,7 +182,7 @@ test('duplicating a task adds an open copy right below it, and Undo takes it bac
 })
 
 test('the demo limit applies to duplicates', async () => {
-  const date = day(12)
+  const date = day(41)
   const task = await add('one', date)
   await add('two', date)
   await add('three', date)

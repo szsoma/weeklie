@@ -118,6 +118,7 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
         void toggleDone(task.id)
         break
       case 'Backspace':
+      case 'Delete':
         if (window.confirm('Delete this task?')) void deleteTask(task.id)
         break
       case 'ArrowUp':

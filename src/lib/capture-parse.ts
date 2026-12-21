@@ -2,7 +2,7 @@ import { addDays } from 'date-fns'
 import { formatDate, getWeekStart, parseDateKey } from '../dates.ts'
 import { AT_DAY_WORDS, findDueTimeTokens } from './due-time-token.ts'
 import { REPEAT_AT_END, repeatWeekdays } from './repeat-words.ts'
-import { TAG } from './tags.ts'
+import { TAG, parseTagList } from './tags.ts'
 
 // "gym fri 7am" → "gym", Friday, 07:00.
 //
@@ -132,7 +132,7 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
   const atDays = tokens(AT_DAY)
   const bangs = tokens(LONE_BANG)
   const tagWords = tokens(TAG)
-  const tags = [...new Set(tagWords.map(({ text }) => text.slice(1).toLowerCase()))]
+  const tags = parseTagList(tagWords.map(({ text }) => text).join(' '))
   let dueTime = atTimes.at(-1)?.time ?? null
   let date = context.fallback
   let dayFound = false

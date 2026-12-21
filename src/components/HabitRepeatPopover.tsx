@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDaysToDateKey, formatDate } from "../dates";
-import { formatRecurrenceSummary, getHabitProgress, getWeekdayLabel, presetToRule } from "../lib/habits";
+import {
+  formatRecurrenceSummary,
+  getHabitProgress,
+  getWeekdayLabel,
+  presetToRule,
+  WEEKDAYS_FROM_MONDAY,
+} from "../lib/habits";
 import { useStore } from "../store";
 import type { RecurrencePreset, RecurrenceRule } from "../types";
 
@@ -28,8 +34,6 @@ const FREQ_LABELS: Record<RecurrenceRule["freq"], string> = {
   yearly: "years",
 };
 
-const WEEKDAY_INDEXES = [0, 1, 2, 3, 4, 5, 6] as const;
-
 function isPresetRule(
   rule: RecurrenceRule | null,
   preset: RecurrencePreset,
@@ -48,6 +52,39 @@ function isPresetRule(
     presetRule.byWeekdays.length === rule.byWeekdays.length &&
     presetRule.byWeekdays.every((d) => rule.byWeekdays.includes(d))
   );
+}
+
+const MAX_COUNT = 999;
+
+/** A whole number from 1 up. It may be empty while typing; left that way, the last number returns. */
+function CountInput({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  const [text, setText] = useState(String(value));
+  return (
+    <input
+      type="number"
+      min={1}
+      max={MAX_COUNT}
+      aria-label={label}
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        const next = parseInt(event.target.value, 10);
+        if (next >= 1) onChange(Math.min(next, MAX_COUNT));
+      }}
+      onBlur={() => setText(String(value))}
+      className="field w-16! bg-surface! text-center"
+    />
+  );
+}
+
+/** Notes the day a custom repeat falls on, so it stays the same if its first task moves on. */
+function withStartDay(rule: RecurrenceRule, baseDate: Date): RecurrenceRule {
+  if (rule.freq !== "monthly" && rule.freq !== "yearly") return rule;
+  return {
+    ...rule,
+    startDayOfMonth: rule.startDayOfMonth ?? baseDate.getDate(),
+    startMonth: rule.startMonth ?? baseDate.getMonth() + 1,
+  };
 }
 
 type Props = {
@@ -96,7 +133,7 @@ export default function HabitRepeatPopover({
 
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
-  const save = async (nextRule: RecurrenceRule | null = rule) => {
+  const save = async (nextRule: RecurrenceRule | null) => {
     window.clearTimeout(resetTimer.current);
     // Never earlier than today: past occurrences are history, not plans.
     const today = formatDate(new Date());
@@ -140,11 +177,6 @@ export default function HabitRepeatPopover({
     setRule({ ...rule, byWeekdays: next });
   };
 
-  const updateInterval = (interval: number) => {
-    if (!rule) return;
-    setRule({ ...rule, interval: Math.max(1, interval) });
-  };
-
   const progress =
     template && periodStart
       ? getHabitProgress(template, periodStart, tasks, instances)
@@ -184,14 +216,7 @@ export default function HabitRepeatPopover({
         <div className="grid gap-3 rounded-xl bg-ink/[0.04] p-3">
           <div className="flex items-center gap-2 text-[14px] text-muted">
             Every
-            <input
-              type="number"
-              min={1}
-              aria-label="Repeat interval"
-              value={rule.interval}
-              onChange={(e) => updateInterval(parseInt(e.target.value, 10) || 1)}
-              className="field w-16! bg-surface! text-center"
-            />
+            <CountInput label="Repeat interval" value={rule.interval} onChange={(interval) => setRule({ ...rule, interval })} />
             <select
               aria-label="Repeat unit"
               value={rule.freq}
@@ -206,7 +231,7 @@ export default function HabitRepeatPopover({
 
           {rule.freq === "weekly" && (
             <div className="grid grid-cols-7 gap-1">
-              {WEEKDAY_INDEXES.map((day) => (
+              {WEEKDAYS_FROM_MONDAY.map((day) => (
                 <button
                   key={day}
                   type="button"
@@ -221,18 +246,12 @@ export default function HabitRepeatPopover({
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-[14px] text-muted">
+          <div className="flex items-center gap-2 text-[14px] text-muted">
             Target per period
-            <input
-              type="number"
-              min={1}
-              value={target}
-              onChange={(e) => setTarget(Math.max(1, parseInt(e.target.value, 10) || 1))}
-              className="field w-16! bg-surface! text-center"
-            />
-          </label>
+            <CountInput label="Target per period" value={target} onChange={setTarget} />
+          </div>
 
-          <button type="button" disabled={isSaving} onClick={() => void save()} className="chip chip-solid">
+          <button type="button" disabled={isSaving} onClick={() => void save(withStartDay(rule, baseDate))} className="chip chip-solid">
             Save repeat
           </button>
         </div>

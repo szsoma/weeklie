@@ -32,9 +32,14 @@ function WrapUpDialog() {
 
   const weekId = getWeekId(weekStart)
   const existing = reviews.find((review) => review.week_id === weekId)
-  const [reflection, setReflection] = useState(existing?.reflection ?? '')
   const [savedFocus] = useState(() => getWeekFocus(reviews, nextWeek(weekStart)) ?? '')
-  const [focus, setFocus] = useState(savedFocus)
+  // Kept outside the dialog, so closing it by accident loses nothing.
+  const storedDraft = useStore((s) => s.wrapUpDraft)
+  const setWrapUpDraft = useStore((s) => s.setWrapUpDraft)
+  const draft = storedDraft?.weekId === weekId ? storedDraft : {
+    weekId, reflection: existing?.reflection ?? '', focus: savedFocus,
+  }
+  const { reflection, focus } = draft
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'error'>('idle')
   // Fixed when wrap-up opens: moving unfinished tasks away would otherwise
   // turn "4 of 9" into "4 of 4".
@@ -106,6 +111,7 @@ function WrapUpDialog() {
       setSaveState('error')
       return
     }
+    setWrapUpDraft(null)
     setWrapUpOpen(false)
     if (planNextWeek) {
       await setCurrentWeekStart(nextWeek(weekStart))
@@ -125,7 +131,7 @@ function WrapUpDialog() {
         aria-label="Wrap up the week"
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
-        className="grid max-h-[92dvh] w-full max-w-[560px] gap-5 overflow-y-auto overscroll-contain rounded-t-3xl bg-bg px-5 pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] outline-none lg:rounded-3xl lg:p-7"
+        className="grid max-h-[92dvh] w-full max-w-[560px] gap-5 overflow-y-auto overscroll-contain rounded-t-3xl bg-bg px-5 shadow-2xl ring-1 ring-rule pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] outline-none lg:rounded-3xl lg:p-7"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -183,7 +189,7 @@ function WrapUpDialog() {
           <input
             value={focus}
             maxLength={120}
-            onChange={(event) => setFocus(event.target.value)}
+            onChange={(event) => setWrapUpDraft({ ...draft, focus: event.target.value })}
             placeholder="One thing, like “launch the new homepage”"
             name="next-week-focus"
             autoComplete="off"
@@ -196,7 +202,7 @@ function WrapUpDialog() {
           <textarea
             rows={3}
             value={reflection}
-            onChange={(event) => setReflection(event.target.value)}
+            onChange={(event) => setWrapUpDraft({ ...draft, reflection: event.target.value })}
             placeholder="How did the week go? What would you change?"
             name="reflection"
             className="field resize-y bg-surface! font-normal ring-1 ring-rule"

@@ -14,7 +14,7 @@ export const SHORTCUTS: [label: string, keys: string][] = [
   ['Mark important', 'I'],
   ['Rename a task', 'E or F2'],
   ['Duplicate a task', 'D'],
-  ['Delete a task', 'Backspace'],
+  ['Delete a task', 'Backspace or Delete'],
   ['Plan the week', 'P'],
   ['Wrap up the week', 'W'],
   ['Undo', 'Cmd/Ctrl + Z'],

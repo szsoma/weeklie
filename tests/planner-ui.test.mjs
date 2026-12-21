@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { formatRecurrenceShort } from '../src/lib/habits.ts'
+import * as habits from '../src/lib/habits.ts'
+
+const { formatRecurrenceShort, formatRecurrenceSummary, WEEKDAYS_FROM_MONDAY } = habits
 
 const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 
@@ -30,10 +32,9 @@ test('controls without text are labelled', () => {
 })
 
 test('modal dialogs trap focus', () => {
-  for (const file of ['WrapUp', 'KeyboardShortcutsDialog']) {
-    assert.match(read(`components/${file}.tsx`), /aria-modal="true"/)
-    assert.match(read(`components/${file}.tsx`), /useFocusTrap/)
-  }
+  const modal = globSync('src/{components,ui}/*.tsx').filter((file) => /aria-modal/.test(readFileSync(file, 'utf8')))
+  assert.ok(modal.includes('src/ui/Dialog.tsx') && modal.includes('src/components/WrapUp.tsx'))
+  for (const file of modal) assert.match(readFileSync(file, 'utf8'), /useFocusTrap/, file)
 })
 
 test('every close button uses the shared CloseIcon', () => {
@@ -63,6 +64,13 @@ test('short repeat labels fit a narrow column', () => {
   assert.equal(weekly([1, 3]), 'Weekly on Mon, Wed')
   assert.equal(weekly([3], 2), 'Every 2 weeks on Wed')
   assert.equal(formatRecurrenceShort({ freq: 'daily', interval: 1, byWeekdays: [] }), 'Daily')
+})
+
+test('weekdays are listed from Monday, like the week itself', () => {
+  assert.deepEqual([...WEEKDAYS_FROM_MONDAY], [1, 2, 3, 4, 5, 6, 0])
+  assert.equal(formatRecurrenceSummary({ freq: 'weekly', interval: 1, byWeekdays: [0, 6] }), 'Weekly on Sat, Sun')
+  assert.equal(formatRecurrenceSummary({ freq: 'weekly', interval: 3, byWeekdays: [0, 1, 4] }), 'Every 3 weeks on Mon, Thu, Sun')
+  assert.match(read('components/HabitRepeatPopover.tsx'), /WEEKDAYS_FROM_MONDAY\.map/)
 })
 
 test('Features and About describe the faster planning features', () => {

@@ -15,6 +15,7 @@ import { useStore } from '../store'
 import type { Task } from '../types'
 import DayPicker from './DayPicker'
 import HabitRepeatPopover from './HabitRepeatPopover'
+import PickerInput from './PickerInput'
 
 const TIME_CHOICES = [
   { time: null, label: 'None' },
@@ -22,7 +23,8 @@ const TIME_CHOICES = [
   { time: '12:00', label: '12:00' },
   { time: '17:00', label: '17:00' },
 ]
-const NOTE_MAX_LENGTH = 300
+const TITLE_MAX_LENGTH = 500
+const NOTE_MAX_LENGTH = 2000
 
 /** The task's title as an editable field. Enter saves, Escape restores. */
 export function TitleField({ task, className = '' }: { task: Task; className?: string }) {
@@ -56,6 +58,7 @@ export function TitleField({ task, className = '' }: { task: Task; className?: s
       ref={ref}
       rows={1}
       value={draft}
+      maxLength={TITLE_MAX_LENGTH}
       aria-label="Task title"
       name="task-title"
       autoComplete="off"
@@ -125,19 +128,15 @@ export default function TaskDetails({ task, inline }: Props) {
 
   const saveNote = () => {
     if (!noteGate.close()) return
-    const trimmed = note.trim().slice(0, NOTE_MAX_LENGTH)
+    const trimmed = note.trim()
     if (trimmed !== (task.note ?? '')) void updateTask(task.id, { note: trimmed || null })
   }
 
-  const saveTags = async () => {
+  const saveTags = () => {
     if (!tagGate.close()) return
     const next = parseTagList(tagText)
     setTagText(formatTags(next))
-    if (next.join(' ') === tags.join(' ')) return
-    if (!await updateTask(task.id, { tags: next })) {
-      showToast("Couldn't save the tags. Try again.")
-      setTagText(formatTags(tags))
-    }
+    if (next.join(' ') !== tags.join(' ')) void updateTask(task.id, { tags: next })
   }
 
   const pickDay = async (date: string | null) => {
@@ -145,10 +144,8 @@ export default function TaskDetails({ task, inline }: Props) {
     const { date: previousDate, order: previousOrder } = task
     const staysBeside = !inline && date !== null && isDateInWeek(date, weekStart)
     if (!staysBeside) setOpenTask(null)
-    await moveTask(task.id, date, getEndOrderForDate(useStore.getState().tasks, date))
-    const moved = useStore.getState().tasks.find((item) => item.id === task.id)?.date === date
-    if (!moved) showToast("Couldn't move the task. Try again.")
-    else if (!staysBeside) {
+    const moved = await moveTask(task.id, date, getEndOrderForDate(useStore.getState().tasks, date))
+    if (moved && !staysBeside) {
       showToast(`Moved to ${dayLabel(date, todayKey)}`, {
         label: 'Undo',
         run: () => { void moveTask(task.id, previousDate, previousOrder) },
@@ -158,9 +155,10 @@ export default function TaskDetails({ task, inline }: Props) {
 
   const openInstallHelp = () => useStore.getState().setInstallHelpOpen(true)
 
-  const pickTime = async (time: string | null) => {
-    if (time) setRemindersBlocked(await requestReminderPermission() === 'denied')
+  const pickTime = (time: string | null) => {
     void updateTask(task.id, { due_time: time })
+    if (!time) return
+    void requestReminderPermission().then((permission) => setRemindersBlocked(permission === 'denied'))
   }
 
   const sendToAppleReminders = async () => {
@@ -202,18 +200,17 @@ export default function TaskDetails({ task, inline }: Props) {
               key={label}
               type="button"
               aria-pressed={task.due_time === time}
-              onClick={() => { void pickTime(time) }}
+              onClick={() => pickTime(time)}
               className="chip tabular-nums"
             >
               {label}
             </button>
           ))}
-          <input
+          <PickerInput
             type="time"
             value={customTime}
             aria-label="Another time"
-            onChange={(event) => { void pickTime(event.target.value || null) }}
-            className="chip tabular-nums"
+            onPick={(time) => pickTime(time || null)}
           />
         </div>
         {task.due_time && remindersNeedHomeScreen() ? (
@@ -245,11 +242,11 @@ export default function TaskDetails({ task, inline }: Props) {
             tagGate.open()
             setTagText(event.target.value)
           }}
-          onBlur={() => { void saveTags() }}
+          onBlur={saveTags}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault()
-              void saveTags()
+              saveTags()
             } else if (event.key === 'Escape') {
               tagGate.close()
               setTagText(formatTags(tags))

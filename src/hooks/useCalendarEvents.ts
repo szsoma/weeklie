@@ -1,21 +1,24 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { addDays } from 'date-fns'
-import { fetchFeed } from '../lib/calendar-client'
+import { fetchFeed, readFeed } from '../lib/calendar-client'
 import type { CalendarEvent } from '../lib/calendar-feed'
 import { readFeedUrl } from '../lib/calendar-settings'
 import { isDemoMode } from '../lib/supabase'
+import { useStore } from '../store'
 
 const REFRESH_MS = 15 * 60 * 1000
-const NONE: ReadonlyMap<string, CalendarEvent[]> = new Map()
 
-type Parser = typeof import('../lib/calendar-feed')
+type EventsByDay = ReadonlyMap<string, CalendarEvent[]>
+const NONE: EventsByDay = new Map()
 
-/** Events from the linked calendar for the week, by day key. Empty when no calendar is linked. */
-export function useCalendarEvents(weekStart: Date): ReadonlyMap<string, CalendarEvent[]> {
+/** Events from the linked calendar by day key, for the week and its neighbours. Empty when no calendar is linked. */
+export function useCalendarEvents(weekStart: Date): EventsByDay {
   const [feedUrl, setFeedUrl] = useState(readFeedUrl)
-  // Kept with its link, so a changed link never shows the old calendar.
+  // Both kept with their link, so a changed link never shows the old calendar.
   const [feed, setFeed] = useState<{ url: string; text: string } | null>(null)
-  const [parser, setParser] = useState<Parser | null>(null)
+  const [shown, setShown] = useState<{ url: string; byDay: EventsByDay } | null>(null)
+  const showToast = useStore((s) => s.showToast)
+  const unreadable = useRef<typeof feed>(null)
 
   useEffect(() => {
     const onChange = () => setFeedUrl(readFeedUrl())
@@ -26,32 +29,45 @@ export function useCalendarEvents(weekStart: Date): ReadonlyMap<string, Calendar
   useEffect(() => {
     if (isDemoMode || !feedUrl) return
     let cancelled = false
-    void import('../lib/calendar-feed').then((module) => { if (!cancelled) setParser(module) })
+    const refresh = () => fetchFeed(feedUrl).then((text) => { if (!cancelled) setFeed({ url: feedUrl, text }) })
     const load = () => {
-      fetchFeed(feedUrl)
-        .then((text) => { if (!cancelled) setFeed({ url: feedUrl, text }) })
-        // Keeps the last events shown; the setup dialog reports errors.
-        .catch((error) => console.error('Calendar feed failed', error))
+      refresh().catch((error: Error) => {
+        console.error('Calendar feed failed', error)
+        // Without a word, a busy day would look free.
+        if (!cancelled) showToast(error.message, { label: 'Retry', run: load })
+      })
     }
     load()
-    const interval = window.setInterval(load, REFRESH_MS)
+    // A refresh that fails keeps the last events on screen.
+    const interval = window.setInterval(() => {
+      refresh().catch((error) => console.error('Calendar refresh failed', error))
+    }, REFRESH_MS)
     return () => {
       cancelled = true
       window.clearInterval(interval)
     }
-  }, [feedUrl])
+  }, [feedUrl, showToast])
 
-  return useMemo(() => {
-    if (!feed || feed.url !== feedUrl || isDemoMode || !parser) return NONE
-    try {
-      const byDay = new Map<string, CalendarEvent[]>()
-      for (const event of parser.eventsInRange(feed.text, weekStart, addDays(weekStart, 7))) {
-        byDay.set(event.dateKey, [...(byDay.get(event.dateKey) ?? []), event])
-      }
-      return byDay
-    } catch (error) {
-      console.error('Calendar feed could not be read', error)
-      return NONE
-    }
-  }, [feed, feedUrl, parser, weekStart])
+  useEffect(() => {
+    if (!feed || feed.url !== feedUrl) return
+    let cancelled = false
+    // The weeks beside this one too, so stepping to them shows no gap.
+    readFeed(feed.text, addDays(weekStart, -7), addDays(weekStart, 14))
+      .then((events) => {
+        if (cancelled) return
+        const byDay = new Map<string, CalendarEvent[]>()
+        for (const event of events) byDay.set(event.dateKey, [...(byDay.get(event.dateKey) ?? []), event])
+        setShown({ url: feed.url, byDay })
+      })
+      .catch((error: Error) => {
+        if (cancelled) return
+        console.error('Calendar feed could not be read', error)
+        // Once per download, not for every week looked at.
+        if (unreadable.current !== feed) showToast(error.message)
+        unreadable.current = feed
+      })
+    return () => { cancelled = true }
+  }, [feed, feedUrl, weekStart, showToast])
+
+  return shown && shown.url === feedUrl ? shown.byDay : NONE
 }

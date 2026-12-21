@@ -17,3 +17,12 @@ export function getTaskIdToComplete(data: unknown): string | null {
   if (typeof taskId !== 'string' || taskId.length === 0) return null
   return taskId
 }
+
+/** Opens the app and completes the task, for when no window is open to tell. */
+export function doneLink(taskId: string): string {
+  return `/?done=${encodeURIComponent(taskId)}`
+}
+
+export function readDoneLink(search: string): string | null {
+  return new URLSearchParams(search).get('done') || null
+}

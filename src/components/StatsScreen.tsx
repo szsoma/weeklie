@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
-import { addDaysToDateKey, formatDate, formatWeekLabel, getWeekId, getWeekStart, parseDateKey } from '../dates'
+import { addDaysToDateKey, formatDate, formatWeekLabel, getWeekId, getWeekStart, parseDateKey, weekStartFromId } from '../dates'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useToday } from '../hooks/useToday'
 import {
-  doneByDay, doneByTag, doneByWeekday, finishedShare, notesArchive, slipping, trend, weekStartOfId, yearGrid,
+  doneByDay, doneByTag, doneByWeekday, finishedShare, notesArchive, slipping, trend, yearGrid,
 } from '../lib/stats'
 import { useStore } from '../store'
 import type { Task } from '../types'
@@ -31,7 +31,7 @@ function StatsDialog() {
   const loadWeekStats = useStore((s) => s.loadWeekStats)
   const setStatsOpen = useStore((s) => s.setStatsOpen)
   const todayKey = useToday()
-  const [loading, setLoading] = useState(true)
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [showAllNotes, setShowAllNotes] = useState(false)
   const close = () => setStatsOpen(false)
 
@@ -41,12 +41,16 @@ function StatsDialog() {
     const returnTo = document.activeElement as HTMLElement | null
     dialogRef.current?.focus()
     let live = true
-    void loadWeekStats().finally(() => { if (live) setLoading(false) })
+    void loadWeekStats().then((loaded) => { if (live) setStatus(loaded ? 'ready' : 'failed') })
     return () => {
       live = false
       returnTo?.focus()
     }
   }, [loadWeekStats])
+  const retry = async () => {
+    setStatus('loading')
+    setStatus(await loadWeekStats() ? 'ready' : 'failed')
+  }
   // On the window, so Esc still works after the focused button goes away (Let go).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -83,7 +87,7 @@ function StatsDialog() {
         aria-labelledby="stats-title"
         tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
-        className="grid max-h-[92dvh] w-full max-w-[600px] grid-cols-[minmax(0,1fr)] gap-7 overflow-y-auto overscroll-contain rounded-t-3xl bg-bg px-5 pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] outline-none lg:max-h-[85dvh] lg:rounded-3xl lg:p-7"
+        className="grid max-h-[92dvh] w-full max-w-[600px] grid-cols-[minmax(0,1fr)] gap-7 overflow-y-auto overscroll-contain rounded-t-3xl bg-bg px-5 shadow-2xl ring-1 ring-rule pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] outline-none lg:max-h-[85dvh] lg:rounded-3xl lg:p-7"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -95,6 +99,13 @@ function StatsDialog() {
           </button>
         </div>
 
+        {status === 'failed' && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4 text-[14px] text-muted ring-1 ring-rule">
+            Couldn't load your weekly counts.
+            <button type="button" onClick={() => void retry()} className="secondary-btn">Retry</button>
+          </div>
+        )}
+
         {enough ? (
           <Section title={`Last ${WEEKS} weeks`}>
             {share && (
@@ -103,13 +114,13 @@ function StatsDialog() {
                 over {share.weeks === 1 ? 'one week' : `${share.weeks} weeks`}.
               </p>
             )}
-            <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+            <div className={status === 'loading' ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
               <TrendBars weeks={weeks} />
             </div>
           </Section>
-        ) : (
+        ) : status !== 'failed' && (
           <p className="rounded-2xl bg-surface p-4 text-[14px] leading-relaxed text-muted ring-1 ring-rule" role="status">
-            {loading
+            {status === 'loading'
               ? 'Loading your weeks…'
               : 'Stats fill in as your weeks end; charts appear after three. Wrap up on Sunday to add your notes.'}
           </p>
@@ -161,11 +172,11 @@ function StatsDialog() {
             <>
               <ol className="grid gap-2">
                 {shownArchive.map((week) => {
-                  const start = weekStartOfId(week.weekId)
+                  const start = weekStartFromId(week.weekId)
                   return (
                     <li key={week.weekId} className="rounded-2xl bg-surface p-4 ring-1 ring-rule">
                       <p className="flex flex-wrap justify-between gap-x-3 text-[13px] font-medium text-muted">
-                        <span>{start ? formatWeekLabel(parseDateKey(start)) : week.weekId}</span>
+                        <span>{start ? formatWeekLabel(start) : week.weekId}</span>
                         {week.reviewed && <span className="tabular-nums">{week.done} of {week.planned} done</span>}
                       </p>
                       {week.focus && <p className="mt-1 text-[15px] font-semibold wrap-anywhere">{week.focus}</p>}
@@ -213,8 +224,7 @@ function SlippingRow({ task, todayKey }: { task: Task; todayKey: string }) {
     openPlan([task.id])
   }
   const park = async () => {
-    await moveTasksToBacklog([task.id])
-    showToast('Moved to the backlog')
+    if (await moveTasksToBacklog([task.id])) showToast('Moved to the backlog')
   }
 
   return (

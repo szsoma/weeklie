@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  doneByDay, doneByTag, doneByWeekday, finishedShare, niceMax, notesArchive, slipping, trend, weekStartOfId, yearGrid,
+  doneByDay, doneByTag, doneByWeekday, finishedShare, niceMax, notesArchive, slipping, trend, yearGrid,
 } from '../src/lib/stats.ts'
 
 const task = (id, fields = {}) => ({
@@ -134,14 +134,6 @@ test('the archive keeps weeks with a focus or a finished wrap-up, newest first, 
   ])
 })
 
-test('a week id turns back into its Monday', () => {
-  assert.equal(weekStartOfId('2026-W50'), '2026-12-07')
-  assert.equal(weekStartOfId('2026-W01'), '2025-12-29')
-  assert.equal(weekStartOfId('2026-W53'), '2026-12-28')
-  assert.equal(weekStartOfId('2027-W01'), '2027-01-04')
-  assert.equal(weekStartOfId('nonsense'), null)
-})
-
 test('the axis top is a round number at or above the largest value', () => {
   assert.deepEqual([0, 1, 3, 4, 5, 7, 11, 23, 60].map(niceMax), [1, 1, 3, 4, 5, 10, 20, 50, 100])
 })
@@ -152,5 +144,5 @@ test('Stats opens from the menu and from /stats', async () => {
   assert.equal(matchSlash('/stats')[0].command.id, 'stats')
   assert.match(readFileSync('src/components/AppMenu.tsx', 'utf8'), /setStatsOpen\(true\)\)\} className=\{ITEM_CLASS\}>Stats</)
   assert.match(readFileSync('src/lib/run-slash-command.ts', 'utf8'), /case 'stats':\s+state\.setStatsOpen\(true\)/)
-  assert.match(readFileSync('src/App.tsx', 'utf8'), /<StatsScreen \/>/)
+  assert.match(readFileSync('src/components/Dialogs.tsx', 'utf8'), /<StatsScreen \/>/)
 })

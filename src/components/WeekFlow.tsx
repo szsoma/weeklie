@@ -103,7 +103,7 @@ function Day({ section, events }: { section: DaySection; events: CalendarEvent[]
         className={className}
       >
         {label}
-        <span className="font-semibold text-accent">+ Add</span>
+        <span className="px-1 font-semibold text-accent">+ Add</span>
       </button>
     )
   }

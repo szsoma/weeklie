@@ -143,14 +143,6 @@ export function notesArchive(
     .sort((a, b) => (a.weekId < b.weekId ? 1 : -1))
 }
 
-/** "2026-W50" → "2026-12-07", the Monday of that ISO week. */
-export function weekStartOfId(weekId: string): string | null {
-  const match = /^(\d{4})-W(\d{2})$/.exec(weekId)
-  if (!match) return null
-  const firstWeek = getWeekStart(new Date(Number(match[1]), 0, 4))
-  return formatDate(addWeeks(firstWeek, Number(match[2]) - 1))
-}
-
 /** A round top for a value axis: 1, 2, 5 or 10 times a power of ten. */
 export function niceMax(value: number): number {
   if (value <= 4) return Math.max(1, Math.ceil(value))

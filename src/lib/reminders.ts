@@ -1,10 +1,10 @@
-import { toLocalDateKey } from '../dates'
-import { MARK_DONE_ACTION } from './notifications'
-import type { Task } from '../types'
+import { toLocalDateKey } from '../dates.ts'
+import { MARK_DONE_ACTION } from './notifications.ts'
+import type { Task } from '../types.ts'
 
-const PRESET_TIMES = ['07:00', '09:00', '12:00', '15:00', '17:00', '20:00'] as const
-
-export const REMINDER_PRESET_TIMES = PRESET_TIMES
+const CHECK_EVERY_MS = 10_000
+/** Later than this, a reminder says when it was due. */
+const LATE_MS = 60_000
 
 type ReminderStop = () => void
 type NotificationOptionsWithActions = NotificationOptions & {
@@ -12,20 +12,20 @@ type NotificationOptionsWithActions = NotificationOptions & {
   data?: { taskId: string };
 }
 
-function timeToToday(time: string): Date | null {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null
-  const [hours, minutes] = time.split(':').map(Number)
-  const date = new Date()
-  date.setHours(hours, minutes, 0, 0)
-  return date
+/** When the task's reminder is due today, as a timestamp. Null if it isn't. */
+function dueToday(task: Task, now: Date): number | null {
+  if (!task.due_time || task.done || task.deleted_at !== null || task.date !== toLocalDateKey(now)) return null
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(task.due_time)) return null
+  const [hours, minutes] = task.due_time.split(':').map(Number)
+  return new Date(now).setHours(hours, minutes, 0, 0)
 }
 
-async function showReminder(task: Task) {
+async function showReminder(task: Task, isLate: boolean) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
 
   const registration = await navigator.serviceWorker?.ready.catch(() => null)
   const options: NotificationOptionsWithActions = {
-    body: task.note ?? '',
+    body: [isLate && `Was due at ${task.due_time}.`, task.note].filter(Boolean).join(' '),
     tag: `weeklie-task-${task.id}`,
     data: { taskId: task.id },
     requireInteraction: false,
@@ -49,40 +49,24 @@ export async function requestReminderPermission(): Promise<NotificationPermissio
   return Notification.permission
 }
 
+/**
+ * Shows today's reminders as they come due. It looks every few seconds rather
+ * than setting a timer per task: timers stop while the computer sleeps, and the
+ * first look afterwards finds what came due in the meantime.
+ */
 export function startReminderScheduler(getTasks: () => Task[]): ReminderStop {
-  const timeouts = new Map<string, number>()
-
-  const clear = () => {
-    for (const timeoutId of timeouts.values()) window.clearTimeout(timeoutId)
-    timeouts.clear()
-  }
-
-  const schedule = () => {
-    clear()
+  let seenUntil = Date.now()
+  const check = () => {
     const now = new Date()
     for (const task of getTasks()) {
-      if (!task.due_time || task.done || task.deleted_at !== null || task.date === null) continue
-      const taskDate = task.date
-      const todayKey = toLocalDateKey(now)
-      if (taskDate !== todayKey) continue
-
-      const dueAt = timeToToday(task.due_time)
-      if (!dueAt || dueAt.getTime() <= now.getTime()) continue
-
-      const delay = dueAt.getTime() - now.getTime()
-      const timeoutId = window.setTimeout(() => {
-        showReminder(task).catch((error) => console.error('showReminder failed', error))
-        timeouts.delete(task.id)
-      }, delay)
-      timeouts.set(task.id, timeoutId)
+      const due = dueToday(task, now)
+      if (due === null || due <= seenUntil || due > now.getTime()) continue
+      showReminder(task, now.getTime() - due > LATE_MS)
+        .catch((error) => console.error('showReminder failed', error))
     }
+    seenUntil = now.getTime()
   }
 
-  schedule()
-  const intervalId = window.setInterval(schedule, 60_000)
-
-  return () => {
-    window.clearInterval(intervalId)
-    clear()
-  }
+  const intervalId = window.setInterval(check, CHECK_EVERY_MS)
+  return () => window.clearInterval(intervalId)
 }

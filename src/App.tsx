@@ -1,37 +1,39 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { DndContext, DragOverlay, useDndContext } from '@dnd-kit/core'
-import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
-import AboutScreen from './components/AboutScreen'
+import type { Session } from '@supabase/supabase-js'
 import AuthScreen from './components/AuthScreen'
-import CalendarSetup from './components/CalendarSetup'
-import DeleteAccountDialog from './components/DeleteAccountDialog'
-import FeaturesScreen from './components/FeaturesScreen'
-import InstallHelp from './components/InstallHelp'
-import AppleRemindersSetup from './components/AppleRemindersSetup'
-import KeyboardShortcutsDialog from './components/KeyboardShortcutsDialog'
-import PastWeeks from './components/PastWeeks'
+import type { MenuDialog } from './components/Dialogs'
+import LoadProblem from './components/LoadProblem'
 import PrintWeek, { PrintSignIn } from './components/PrintWeek'
 import Toast from './components/Toast'
 import WeekBoard from './components/WeekBoard'
 import WeekFlow from './components/WeekFlow'
 import WeekHeader from './components/WeekHeader'
-import WrapUp from './components/WrapUp'
-import PlanMode from './components/PlanMode'
-import StatsScreen from './components/StatsScreen'
 import { formatDate, getWeekStart, parseDateKey } from './dates'
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts'
 import { useIsBoard } from './hooks/useIsBoard'
 import { useTaskDrag } from './hooks/useTaskDrag'
 import { useTheme } from './hooks/useTheme'
 import { useToday } from './hooks/useToday'
-import { getTaskIdToComplete } from './lib/notifications'
-import { loadHabitBase, loadHabitWeek } from './lib/habit-startup'
+import { unlinkCalendar } from './lib/calendar-client'
+import { getTaskIdToComplete, readDoneLink } from './lib/notifications'
+import { loadHabitWeek } from './lib/habit-startup'
 import { startReminderScheduler } from './lib/reminders'
 import { startWeeklyHabitScheduler } from './lib/scheduler'
-import { initialAuthRedirect, isDemoMode, supabase } from './lib/supabase'
+import { isConnectionError, isDemoMode, signInProblem, supabase } from './lib/supabase'
 import { useStore } from './store'
 
 const CONNECTION_WAIT_MS = 10_000
+/** Coming back to the app sooner than this shows what was already loaded. */
+const REFRESH_AFTER_MS = 60_000
+
+// A separate download, so the week itself shows sooner. It starts right away
+// rather than at the first press: a deploy in between would remove the file.
+const Dialogs = lazy(() => import('./components/Dialogs').catch((error) => {
+  console.error('The dialogs did not load', error)
+  useStore.getState().showToast("Part of Weekly didn't load", { label: 'Reload', run: () => window.location.reload() })
+  return { default: () => null }
+}))
 
 function TaskDragOverlay() {
   const { active } = useDndContext()
@@ -58,16 +60,13 @@ export default function App() {
   const toast = useStore(s => s.toast)
   const showToast = useStore(s => s.showToast)
   const dismissToast = useStore(s => s.dismissToast)
-  const loadTasks = useStore(s => s.loadTasks)
-  const loadEvents = useStore(s => s.loadEvents)
-  const loadReviews = useStore(s => s.loadReviews)
-  const loadHabitTaskIds = useStore(s => s.loadHabitTaskIds)
-  const loadHabitTemplates = useStore(s => s.loadHabitTemplates)
+  const load = useStore(s => s.load)
   const loadHabitInstancesForWeek = useStore(s => s.loadHabitInstancesForWeek)
   const generateHabitInstancesForWeek = useStore(s => s.generateHabitInstancesForWeek)
   const currentWeekStart = useStore(s => s.currentWeekStart)
   const isLoading = useStore(s => s.isLoading)
-  const tasks = useStore(s => s.tasks)
+  const loadFailed = useStore(s => s.loadFailed)
+  const loadedAt = useStore(s => s.loadedAt)
   const toggleDone = useStore(s => s.toggleDone)
   const setCurrentWeekStart = useStore(s => s.setCurrentWeekStart)
   const clearSessionData = useStore(s => s.clearSessionData)
@@ -75,12 +74,10 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [connectionFailed, setConnectionFailed] = useState(false)
+  const [signInError, setSignInError] = useState(signInProblem)
   const loadedUserId = useRef<string | null>(null)
-  const [showAbout, setShowAbout] = useState(false)
-  const [showFeatures, setShowFeatures] = useState(false)
-  const [showDeleteAccount, setShowDeleteAccount] = useState(false)
+  const [menuDialog, setMenuDialog] = useState<MenuDialog | null>(null)
   const userId = session?.user.id ?? null
-  const [habitBaseReadyFor, setHabitBaseReadyFor] = useState<string | null>(null)
 
   useGlobalShortcuts(isBoard)
   const drag = useTaskDrag()
@@ -104,20 +101,23 @@ export default function App() {
       window.clearTimeout(slowConnection)
       // Another tab signed in to a different account: start clean.
       if (next && loadedUserId.current && next.user.id !== loadedUserId.current) {
+        unlinkCalendar()
         window.location.reload()
         return
       }
       loadedUserId.current = next?.user.id ?? null
       setSession(next)
+      if (next) setSignInError(null)
       if (!next) {
         clearSessionData()
-        setHabitBaseReadyFor(null)
+        // A private address, so it must not wait here for whoever signs in next.
+        unlinkCalendar()
       }
       setAuthReady(true)
     }
     supabase.auth.getSession().then(({ data, error }) => {
       // Offline with an expired token. The session is still stored.
-      if (isAuthRetryableFetchError(error)) setConnectionFailed(true)
+      if (isConnectionError(error)) setConnectionFailed(true)
       else applySession(data.session)
     }).catch(() => setConnectionFailed(true))
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
@@ -141,24 +141,35 @@ export default function App() {
   }, [authReady, session])
 
   useEffect(() => {
+    if (userId) void load()
+  }, [userId, load])
+
+  // Coming back to the app picks up what changed on other devices.
+  useEffect(() => {
+    if (!userId || isDemoMode) return
+    const refresh = () => {
+      const { loadedAt } = useStore.getState()
+      if (document.visibilityState !== 'visible' || loadedAt === null) return
+      if (Date.now() - loadedAt > REFRESH_AFTER_MS) void load()
+    }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    window.addEventListener('online', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('online', refresh)
+    }
+  }, [userId, load])
+
+  useEffect(() => {
     if (!userId) return
-    let cancelled = false
-    void loadHabitBase({ loadTasks, loadTemplates: loadHabitTemplates }).then((ready) => {
-      if (!cancelled && ready) setHabitBaseReadyFor(userId)
-    })
-    void loadHabitTaskIds()
-    void loadEvents()
-    void loadReviews()
-    return () => { cancelled = true }
-  }, [userId, loadTasks, loadEvents, loadReviews, loadHabitTaskIds, loadHabitTemplates])
-
-  useEffect(() => {
-    if (!session || isLoading) return
     return startReminderScheduler(() => useStore.getState().tasks)
-  }, [session, isLoading, tasks])
+  }, [userId])
 
+  // Again after every load, because repeats may have changed on another device.
   useEffect(() => {
-    if (!userId || habitBaseReadyFor !== userId) return
+    if (!userId || loadedAt === null) return
     let cancelled = false
     void loadHabitWeek(currentWeekStart, {
       loadInstances: async (weekStart) => {
@@ -168,7 +179,7 @@ export default function App() {
       generate: generateHabitInstancesForWeek,
     }).catch((error) => console.error('Habit initialization failed', error))
     return () => { cancelled = true }
-  }, [userId, habitBaseReadyFor, currentWeekStart, loadHabitInstancesForWeek, generateHabitInstancesForWeek])
+  }, [userId, loadedAt, currentWeekStart, loadHabitInstancesForWeek, generateHabitInstancesForWeek])
 
   useEffect(() => {
     if (!session) return
@@ -178,18 +189,28 @@ export default function App() {
     })
   }, [session, generateHabitInstancesForWeek])
 
+  // "Mark done" on a reminder: a message, or the address when it opened the app.
+  const doneFromLink = useRef(readDoneLink(window.location.search))
   useEffect(() => {
+    const complete = (taskId: string) => {
+      const task = useStore.getState().tasks.find((item) => item.id === taskId)
+      if (task && !task.done) void toggleDone(taskId)
+    }
+    if (loadedAt !== null && doneFromLink.current) {
+      complete(doneFromLink.current)
+      doneFromLink.current = null
+      window.history.replaceState(null, '', '/')
+    }
     if (!('serviceWorker' in navigator)) return
     const handleMessage = (event: MessageEvent) => {
       const taskId = getTaskIdToComplete(event.data)
-      if (!taskId) return
-      const task = useStore.getState().tasks.find((item) => item.id === taskId)
-      if (task && !task.done) toggleDone(taskId)
+      if (taskId) complete(taskId)
     }
     navigator.serviceWorker.addEventListener('message', handleMessage)
     return () => navigator.serviceWorker.removeEventListener('message', handleMessage)
-  }, [toggleDone])
+  }, [loadedAt, toggleDone])
 
+  // In the demo this starts over with the sample tasks.
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) {
@@ -202,9 +223,8 @@ export default function App() {
 
   if (connectionFailed && !authReady) {
     return (
-      <div role="alert" className="grid h-[100dvh] place-content-center justify-items-center gap-4 text-muted">
-        Could not connect.
-        <button type="button" onClick={() => window.location.reload()} className="secondary-btn">Retry</button>
+      <div className="flex h-[100dvh]">
+        <LoadProblem message="Could not connect." onRetry={() => window.location.reload()} />
       </div>
     )
   }
@@ -218,22 +238,24 @@ export default function App() {
   }
 
   if (!session) {
-    return <AuthScreen initialError={initialAuthRedirect?.kind === 'error' ? initialAuthRedirect.message : null} />
+    return <AuthScreen initialError={signInError} />
   }
 
   return (
     <DndContext {...drag}>
       <div className="relative flex h-dvh flex-col overflow-hidden">
-        {isLoading ? (
+        {loadFailed ? (
+          <LoadProblem message="Couldn't load your week. Check your connection." onRetry={() => { void load() }} />
+        ) : isLoading ? (
           <div className="grid flex-1 place-items-center text-sm text-muted">Loading your week…</div>
         ) : (
           <>
             <WeekHeader
               board={isBoard}
-              onShowAbout={() => setShowAbout(true)}
-              onShowFeatures={() => setShowFeatures(true)}
-              onDeleteAccount={() => setShowDeleteAccount(true)}
-              onSignOut={handleSignOut}
+              onShowAbout={() => setMenuDialog('about')}
+              onShowFeatures={() => setMenuDialog('features')}
+              onDeleteAccount={() => setMenuDialog('delete-account')}
+              onSignOut={isDemoMode ? () => setMenuDialog('reset-demo') : handleSignOut}
               theme={theme}
               onThemeChange={setTheme}
             />
@@ -242,17 +264,14 @@ export default function App() {
           </>
         )}
       </div>
-      <WrapUp />
-      <PlanMode />
-      <StatsScreen />
-      <PastWeeks />
-      <CalendarSetup />
-      <InstallHelp />
-      <KeyboardShortcutsDialog />
-      {showAbout && <AboutScreen onClose={() => setShowAbout(false)} />}
-      {showFeatures && <FeaturesScreen onClose={() => setShowFeatures(false)} />}
-      {showDeleteAccount && <DeleteAccountDialog email={session.user.email ?? ''} onClose={() => setShowDeleteAccount(false)} />}
-      <AppleRemindersSetup />
+      <Suspense fallback={null}>
+        <Dialogs
+          menuDialog={menuDialog}
+          onClose={() => setMenuDialog(null)}
+          email={session.user.email ?? ''}
+          onResetDemo={handleSignOut}
+        />
+      </Suspense>
       {toast && (
         <Toast
           // A new toast remounts, restarting its timer.

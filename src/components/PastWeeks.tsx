@@ -44,7 +44,7 @@ function PastWeeksDialog() {
                   </Button>
                 </div>
                 {review.intention?.trim() && (
-                  <p className="text-[15px]"><span className="text-muted">Aim: </span>{review.intention}</p>
+                  <p className="text-[15px]"><span className="text-muted">Focus: </span>{review.intention}</p>
                 )}
                 {wrapped ? (
                   <p className="text-[14px] text-muted tabular-nums">

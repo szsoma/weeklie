@@ -7,7 +7,6 @@ import {
   subWeeks,
   eachDayOfInterval,
   isToday,
-  isBefore,
   parseISO,
   startOfDay,
   getISOWeek,
@@ -49,12 +48,6 @@ export function formatDate(date: Date): string {
   return format(date, 'yyyy-MM-dd')
 }
 
-export function isTaskOverdue(dateStr: string): boolean {
-  const taskDate = startOfDay(new Date(dateStr))
-  const today = startOfDay(new Date())
-  return isBefore(taskDate, today)
-}
-
 export function toLocalDateKey(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -68,10 +61,6 @@ export function parseDateKey(dateKey: string): Date {
 
 export function addDaysToDateKey(dateKey: string, days: number): string {
   return formatDate(addDays(parseDateKey(dateKey), days))
-}
-
-export function addWeeksToDateKey(dateKey: string, weeks: number): string {
-  return formatDate(addWeeks(parseDateKey(dateKey), weeks))
 }
 
 export function isDateInWeek(dateKey: string, weekStart: Date): boolean {

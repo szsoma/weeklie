@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fetchFeed, forgetFeed } from '../lib/calendar-client'
+import { fetchFeed, readFeed, unlinkCalendar } from '../lib/calendar-client'
 import { looksLikeFeedUrl, readFeedUrl, writeFeedUrl } from '../lib/calendar-settings'
 import { useStore } from '../store'
 import { Button, Dialog, Field, Input } from '../ui'
@@ -34,9 +34,7 @@ function CalendarSetupDialog() {
     setChecking(true)
     setError(null)
     try {
-      const text = await fetchFeed(next, { fresh: true })
-      const { eventsInRange } = await import('../lib/calendar-feed')
-      eventsInRange(text, new Date(), new Date())
+      await readFeed(await fetchFeed(next, { fresh: true }), new Date(), new Date())
     } catch (caught) {
       setChecking(false)
       setError(caught instanceof Error ? caught.message : "Couldn't read that calendar.")
@@ -49,8 +47,7 @@ function CalendarSetupDialog() {
   }
 
   const remove = () => {
-    forgetFeed()
-    writeFeedUrl('')
+    unlinkCalendar()
     showToast('Calendar removed')
     close()
   }

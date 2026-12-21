@@ -1,5 +1,7 @@
-import { formatDate, getWeekDays } from '../dates.ts'
+import { addWeeks } from 'date-fns'
+import { formatDate, getWeekDays, getWeekStart, parseDateKey } from '../dates.ts'
 import type { HabitInstance, HabitTemplate, RecurrencePreset, RecurrenceRule, Task } from '../types'
+import { formatTags, taskTags } from './tags.ts'
 
 export const JS_WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const FULL_WEEKDAY_LABELS = [
@@ -11,6 +13,9 @@ export const FULL_WEEKDAY_LABELS = [
   'Friday',
   'Saturday',
 ]
+
+/** Weekday numbers (0 is Sunday) in the order the week shows them. */
+export const WEEKDAYS_FROM_MONDAY = [1, 2, 3, 4, 5, 6, 0] as const
 
 export function getHabitAnchorDate(
   task: Pick<Task, 'planned_date' | 'date' | 'created_at'>,
@@ -65,6 +70,9 @@ export function getDueDatesForWeek(
   const anchorDay = dayNumber(anchorDate)
 
   const isOnOrAfterAnchor = (day: Date) => dayNumber(day) >= anchorDay
+  // The 31st falls on the last day of a shorter month, and 29 February on the 28th.
+  const isDayOfMonth = (day: Date, dayOfMonth: number) =>
+    day.getDate() === Math.min(dayOfMonth, new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate())
 
   if (rule.freq === 'daily') {
     return days.filter((day) =>
@@ -87,7 +95,7 @@ export function getDueDatesForWeek(
     return days.filter((day) => {
       const monthsSinceAnchor = (day.getFullYear() - anchorDate.getFullYear()) * 12
         + day.getMonth() - anchorDate.getMonth()
-      return isOnOrAfterAnchor(day) && day.getDate() === dayOfMonth
+      return isOnOrAfterAnchor(day) && isDayOfMonth(day, dayOfMonth)
         && monthsSinceAnchor % interval === 0
     })
   }
@@ -96,13 +104,43 @@ export function getDueDatesForWeek(
     const dayOfMonth = rule.startDayOfMonth ?? anchorDate.getDate()
     const month = rule.startMonth ?? anchorDate.getMonth() + 1
     return days.filter((day) =>
-      isOnOrAfterAnchor(day) && day.getDate() === dayOfMonth
+      isOnOrAfterAnchor(day) && isDayOfMonth(day, dayOfMonth)
         && day.getMonth() + 1 === month
         && (day.getFullYear() - anchorDate.getFullYear()) % interval === 0,
     )
   }
 
   return []
+}
+
+const WEEKS_AHEAD = 100 * 53
+
+/** The first day of a repeat, from `fromKey` on, that `accepts`. Null when there is none within a lifetime. */
+export function findRepeatDay(
+  rule: RecurrenceRule,
+  anchorDate: Date,
+  fromKey: string,
+  accepts: (dateKey: string) => boolean,
+): string | null {
+  let week = getWeekStart(parseDateKey(fromKey))
+  for (let i = 0; i < WEEKS_AHEAD; i += 1, week = addWeeks(week, 1)) {
+    for (const day of getDueDatesForWeek(rule, week, anchorDate)) {
+      const dateKey = formatDate(day)
+      if (dateKey >= fromKey && accepts(dateKey)) return dateKey
+    }
+  }
+  return null
+}
+
+/** True while a copy is exactly as the repeat made it, on its own day. */
+export function isUntouchedCopy(copy: Task, first: Task, dateKey: string): boolean {
+  return !copy.done
+    && copy.date === dateKey
+    && copy.title === first.title
+    && copy.note === first.note
+    && copy.color === first.color
+    && copy.due_time === first.due_time
+    && formatTags(taskTags(copy)) === formatTags(taskTags(first))
 }
 
 export function formatRecurrenceSummary(rule: RecurrenceRule): string {
@@ -114,10 +152,9 @@ export function formatRecurrenceSummary(rule: RecurrenceRule): string {
     if (rule.byWeekdays.length === 0) {
       return rule.interval === 1 ? 'Weekly' : `Every ${rule.interval} weeks`
     }
-    const days = rule.byWeekdays
-      .slice()
-      .sort((a, b) => a - b)
-      .map((d) => JS_WEEKDAY_LABELS[d])
+    const days = WEEKDAYS_FROM_MONDAY
+      .filter((day) => rule.byWeekdays.includes(day))
+      .map((day) => JS_WEEKDAY_LABELS[day])
       .join(', ')
     if (rule.interval === 2) return `Every 2 weeks on ${days}`
     return rule.interval === 1

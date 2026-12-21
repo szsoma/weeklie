@@ -60,15 +60,19 @@ function PlanDialog({ only }: { only?: string[] }) {
     dialogRef.current?.focus()
   }
 
-  const act = async (run: () => Promise<void>, change: Partial<Tally>) => {
+  /** Goes on only when it was saved; the store says so when it wasn't. */
+  const act = async (run: () => Promise<boolean>, change: Partial<Tally>) => {
     if (busy) return
     setBusy(true)
+    let saved: boolean
     try {
-      await run()
+      saved = await run()
     } finally {
       setBusy(false)
     }
-    next(change)
+    if (saved) next(change)
+    // The button was disabled while saving, which drops the focus and with it the keys.
+    else dialogRef.current?.focus()
   }
 
   const sendTo = (day: string) => {
@@ -85,7 +89,7 @@ function PlanDialog({ only }: { only?: string[] }) {
   const keep = () => {
     if (!item) return
     const { task, source } = item
-    void act(() => source === 'earlier' ? moveTasksToBacklog([task.id]) : Promise.resolve(), { kept: 1 })
+    void act(() => source === 'earlier' ? moveTasksToBacklog([task.id]) : Promise.resolve(true), { kept: 1 })
   }
   const skip = () => { if (item && !busy) next({}) }
   // The store's delete toast offers Undo, so no confirm here.
@@ -122,7 +126,7 @@ function PlanDialog({ only }: { only?: string[] }) {
         tabIndex={-1}
         onKeyDown={onKeyDown}
         onMouseDown={(event) => event.stopPropagation()}
-        className="grid max-h-[92dvh] w-full max-w-[600px] gap-5 overflow-y-auto overscroll-contain rounded-t-3xl bg-bg px-5 pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] outline-none lg:rounded-3xl lg:p-7"
+        className="grid max-h-[92dvh] w-full max-w-[600px] gap-5 overflow-y-auto overscroll-contain rounded-t-3xl bg-bg px-5 shadow-2xl ring-1 ring-rule pt-5 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] outline-none lg:rounded-3xl lg:p-7"
       >
         <div className="flex items-start justify-between gap-3">
           <div>

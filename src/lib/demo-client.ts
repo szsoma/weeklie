@@ -219,7 +219,7 @@ function rpc(name: string, args: Record<string, string>): Promise<Result> {
     const sameDay = d.tasks.filter(t => t.date === args.p_for_date && !t.deleted_at).map(t => Number(t.order))
     const task = tableDefaults('tasks', {
       id: args.p_task_id, title: base.title, date: args.p_for_date, color: base.color,
-      note: base.note, due_time: base.due_time, planned_date: args.p_for_date,
+      note: base.note, due_time: base.due_time, tags: base.tags ?? [], planned_date: args.p_for_date,
       order: sameDay.length ? Math.max(...sameDay) + 1 : 1,
     })
     const instance = tableDefaults('habit_instances', {

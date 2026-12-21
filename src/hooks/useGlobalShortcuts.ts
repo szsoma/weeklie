@@ -14,8 +14,10 @@ export function useGlobalShortcuts(isBoard: boolean) {
       const {
         openTaskId, backlogOpen, setOpenTask, setBacklogOpen, openKeyboardHelp,
         currentWeekStart, setCurrentWeekStart, setWrapUpOpen, toast, dismissToast,
-        tagFilter, setTagFilter, openPlan,
+        tagFilter, setTagFilter, openPlan, loadedAt,
       } = useStore.getState()
+      // Nothing to act on yet.
+      if (loadedAt === null) return
 
       if (event.key === 'Escape') {
         if (openTaskId) {
