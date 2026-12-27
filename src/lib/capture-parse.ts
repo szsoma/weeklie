@@ -1,6 +1,7 @@
 import { addDays } from 'date-fns'
 import { formatDate, getWeekStart, parseDateKey } from '../dates.ts'
 import { AT_DAY_WORDS, findDueTimeTokens } from './due-time-token.ts'
+import { parseEstimate } from './estimate.ts'
 import { REPEAT_AT_END, repeatWeekdays } from './repeat-words.ts'
 import { TAG, parseTagList } from './tags.ts'
 
@@ -8,7 +9,7 @@ import { TAG, parseTagList } from './tags.ts'
 //
 // Plain words count only at the very start or end of the text, so "buy sat nav"
 // keeps its "sat". "@12:00" times and "@fri" days work anywhere (see
-// due-time-token.ts). A lone "!" marks the task important, and " // " starts
+// due-time-token.ts), and so do lengths: "=0.5h". A lone "!" marks the task important, and " // " starts
 // its note: "call Anna fri ! // ask about the invoice".
 
 export type CaptureContext = {
@@ -27,6 +28,8 @@ export type CaptureParse = {
   title: string
   date: string | null
   dueTime: string | null
+  /** Minutes from "=0.5h", or null. */
+  estimate: number | null
   /** A lone "!" in the text. */
   important: boolean
   /** The text after " // ", or null. */
@@ -35,7 +38,7 @@ export type CaptureParse = {
   tags: string[]
   /** The "every …" words at the end, read into a rule with readRepeat once the day is known. */
   repeat: string | null
-  /** Ranges of the input that were read as a day, a time, a "!" or the note, in order. */
+  /** Ranges of the input that were read as a day, a time, a length, a "!" or the note, in order. */
   matches: CaptureMatch[]
 }
 
@@ -49,6 +52,8 @@ const TIME = '(?:at\\s+)?\\d{1,2}(?::\\d{2})?\\s?(?:am|pm)|(?:at\\s+)?\\d{1,2}:\
 
 const AT_DAY = new RegExp(`(^|\\s)(@(?:${AT_DAY_WORDS.join('|')}))(?=\\s|$)`, 'gi')
 const LONE_BANG = /(^|\s)(!)(?=\s|$)/g
+// "=1h 30m" is one length although it has a space; every other form is one word.
+const LENGTH = /(^|\s)(=(?:\d+h \d{1,2}m(?:in)?|[\d.,]\S*))(?=\s|$)/gi
 const NOTE_MARK = /\s(\/\/)(?=\s|$)/
 
 const DAY_AT_END = new RegExp(`(?:^|\\s)(${DAY})$`, 'i')
@@ -132,6 +137,9 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
   const atDays = tokens(AT_DAY)
   const bangs = tokens(LONE_BANG)
   const tagWords = tokens(TAG)
+  const lengths = tokens(LENGTH).filter(({ text }) => parseEstimate(text.slice(1)) !== null)
+  const lastLength = lengths.at(-1)
+  const estimate = lastLength ? parseEstimate(lastLength.text.slice(1)) : null
   const tags = parseTagList(tagWords.map(({ text }) => text).join(' '))
   let dueTime = atTimes.at(-1)?.time ?? null
   let date = context.fallback
@@ -143,7 +151,7 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
   }
 
   // Blank out the @ words and the "!", then take words off either end until nothing fits.
-  const found: CaptureMatch[] = [...atTimes, ...atDays, ...bangs, ...tagWords].map(({ start, end }) => ({ start, end }))
+  const found: CaptureMatch[] = [...atTimes, ...atDays, ...bangs, ...tagWords, ...lengths].map(({ start, end }) => ({ start, end }))
   matches.push(...found)
   let rest = body
   for (const { start, end } of found) {
@@ -208,6 +216,7 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
       title: input.replace(/\s+/g, ' ').trim(),
       date: context.fallback,
       dueTime: null,
+      estimate: null,
       important: false,
       note: null,
       tags: [],
@@ -215,5 +224,5 @@ export function parseCapture(input: string, context: CaptureContext): CapturePar
       matches: [],
     }
   }
-  return { title, date, dueTime, important: bangs.length > 0, note, tags, repeat, matches }
+  return { title, date, dueTime, estimate, important: bangs.length > 0, note, tags, repeat, matches }
 }

@@ -10,6 +10,7 @@ const STUB = file('./fixtures/supabase-auth-stub.sql')
 const SCHEMA = file('../supabase/schema.sql')
 const FIXES = migration('20261221020000_beta_fixes')
 const LIMITS = migration('20261221030000_limits')
+const ESTIMATE = migration('20261227000000_task_estimate')
 const USER = '00000000-0000-0000-0000-000000000001'
 const OTHER = '00000000-0000-0000-0000-000000000002'
 const TABLES = ['tasks', 'task_events', 'week_reviews', 'day_checkins', 'habit_templates', 'habit_instances', 'week_stats']
@@ -56,6 +57,7 @@ test('schema.sql and the migrations end in the same place, also when run again',
     for (let i = 0; i < 2; i += 1) {
       psql('-f', FIXES)
       psql('-f', LIMITS)
+      psql('-f', ESTIMATE)
       assert.equal(describe(admin), reference)
     }
   })
@@ -107,20 +109,20 @@ test("one person's impossible date does not stop the weekly counts of everyone e
   })
 })
 
-test('copies of a repeating task keep its tags, and old deleted copies lose them', options, () => {
+test('copies of a repeating task keep its tags and estimate, and old deleted copies lose them', options, () => {
   withDatabase(({ psql, admin, asUser }) => {
     psql('-f', SCHEMA)
     admin(`insert into auth.users (id) values ('${USER}')`)
-    asUser(USER, `insert into public.tasks (id, title, date, planned_date, note, tags) values ('base', 'Gym', '2026-12-21', '2026-12-21', 'legs', '{health,home}');
+    asUser(USER, `insert into public.tasks (id, title, date, planned_date, note, tags, estimate_minutes) values ('base', 'Gym', '2026-12-21', '2026-12-21', 'legs', '{health,home}', 90);
       insert into public.habit_templates (id, task_id) values ('h', 'base')`)
     const create = (date) => asUser(USER, `select public.create_habit_occurrence('h', 'copy', 'i', 'e', '${date}', '2026-12-28')`)
     assert.throws(() => create('2026-02-30'), /Habit dates must use YYYY-MM-DD/)
     create('2026-12-28')
-    assert.equal(admin(`select title || note || tags::text from public.tasks where id = 'copy'`), 'Gymlegs{health,home}')
+    assert.equal(admin(`select title || note || tags::text || estimate_minutes from public.tasks where id = 'copy'`), 'Gymlegs{health,home}90')
 
     admin(`update public.tasks set deleted_at = now() - interval '30 days' where id = 'copy'`)
     admin('select public.purge_deleted_tasks()')
-    assert.equal(admin(`select title || coalesce(note, '') || tags::text from public.tasks where id = 'copy'`), '{}')
+    assert.equal(admin(`select title || coalesce(note, '') || tags::text || coalesce(estimate_minutes::text, '') from public.tasks where id = 'copy'`), '{}')
   })
 })
 
@@ -160,6 +162,8 @@ test('sizes have a limit well above what the app allows', options, () => {
       ['title, note', `'x', repeat('x', 20001)`, 'tasks_text_size'],
       ['title, date', `'x', '2026-13-45'`, 'tasks_dates_valid'],
       ['title, planned_date', `'x', 'soon'`, 'tasks_dates_valid'],
+      ['title, estimate_minutes', `'x', 0`, 'tasks_estimate_valid'],
+      ['title, estimate_minutes', `'x', 1441`, 'tasks_estimate_valid'],
       ['title, tags', `'x', array_fill('tag'::text, array[51])`, 'tasks_tags_size'],
       ['title, tags', `'x', array[repeat('x', 2001)]`, 'tasks_tags_size'],
     ]) assert.throws(() => add(columns, values), new RegExp(rule), columns)

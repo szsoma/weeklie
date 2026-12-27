@@ -6,6 +6,7 @@ import { parseCapture } from '../lib/capture-parse'
 import { dayLabel } from '../lib/day-label'
 import { demoLimitMessage } from '../lib/demo-limits'
 import { findPendingDueTimeToken } from '../lib/due-time-token'
+import { formatEstimate } from '../lib/estimate'
 import { remindersNeedHomeScreen, takeInstallHint } from '../lib/install'
 import { IMPORTANT_COLOR } from '../lib/important'
 import { formatRecurrenceShort } from '../lib/habits'
@@ -133,6 +134,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
       if (refusal) break
       const task = await addTask(read.title, day, {
         due_time: read.dueTime,
+        estimate_minutes: read.estimate,
         color: read.important ? IMPORTANT_COLOR : null,
         note: read.note,
         tags: read.tags,
@@ -172,7 +174,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
       runCommand(active)
       return
     }
-    const { title, dueTime, important, note, tags, repeat } = parsed
+    const { title, dueTime, estimate, important, note, tags, repeat } = parsed
     if (!title) {
       inputRef.current?.focus()
       return
@@ -184,7 +186,9 @@ export default function CaptureBar({ board }: { board: boolean }) {
     }
     reset()
     if (dueTime) void requestReminderPermission()
-    const task = await addTask(title, date, { due_time: dueTime, color: important ? IMPORTANT_COLOR : null, note, tags })
+    const task = await addTask(title, date, {
+      due_time: dueTime, estimate_minutes: estimate, color: important ? IMPORTANT_COLOR : null, note, tags,
+    })
     if (task) {
       const rule = repeat && date ? await saveRepeat(task.id, repeat, date) : null
       if (repeat && !rule) {
@@ -192,6 +196,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
         return
       }
       const extras = [
+        estimate && formatEstimate(estimate),
         important && 'important',
         note && 'with a note',
         tags.length > 0 && formatTags(tags),
@@ -307,6 +312,7 @@ export default function CaptureBar({ board }: { board: boolean }) {
             type="button"
             aria-expanded={pickerOpen}
             aria-label={`Goes to ${dayLabel(date, todayKey)}${parsed.dueTime ? ` at ${parsed.dueTime}` : ''}${
+              parsed.estimate ? `, takes ${formatEstimate(parsed.estimate)}` : ''}${
               parsed.important ? ', important' : ''}${parsed.note ? ', with a note' : ''}${
               parsed.tags.length ? `, tagged ${formatTags(parsed.tags)}` : ''}${parsed.repeat ? `, ${parsed.repeat}` : ''}. Change day`}
             onClick={() => {
@@ -320,6 +326,10 @@ export default function CaptureBar({ board }: { board: boolean }) {
             <CalendarIcon className="size-3.5" />
             {dayLabel(date, todayKey)}
             {parsed.dueTime && ` · ${parsed.dueTime}`}
+            {parsed.estimate && (
+              // Beside a time it would leave no room for the text on a phone.
+              <span className={parsed.dueTime ? 'hidden lg:inline' : ''}>· {formatEstimate(parsed.estimate)}</span>
+            )}
             {parsed.repeat && <RepeatIcon className="size-3.5" />}
             {parsed.note && <NoteIcon className="size-3.5" />}
             {parsed.tags.length > 0 && (

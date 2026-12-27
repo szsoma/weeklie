@@ -13,6 +13,7 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 - **Important and notes**: a lone `!` marks the task important; text after ` // ` becomes its note, as in `call Anna fri ! // ask about the invoice`.
 - **Paste a list**: several lines pasted into the empty bar become one task each (up to 50). Bullets, numbers and checkboxes are removed; one Undo removes them all.
 - **Tags**: `#acme` anywhere in the text tags the task (stored lower case in `tasks.tags`). Tags show in the task row, can be edited in Task details, and **Show only** or `/tag acme` dims every other task until `Esc` or the header pill clears it.
+- **Length**: `=0.5h`, `=45m`, `=1h30` or `=1:30` anywhere in the text sets how long a task should take (up to 24h); a bare number is minutes. Task details has a **Length** section to change it. The row shows it faintly at the right of the title. Stored in `tasks.estimate_minutes`.
 - **Repeats as you type**: a task ending in `every day`, `every weekday`, `every weekend`, `every week`, `every other week`, `every 2 weeks`, `every month`, `every year` or a weekday list (`every mon wed`) is saved as a repeating task.
 - **Slash commands**: `/` at the start of the bar lists commands: `/this week`, `/next week`, `/last week`, `/backlog`, `/plan`, `/wrap up`, `/stats`, `/print`, `/focus <text>`, `/tag <name>`, `/shortcuts`. Arrows choose, Tab completes, Enter runs. A leading space adds the text as a task instead.
 
@@ -138,6 +139,7 @@ Apply `supabase/migrations/20261005010000_harden_habit_rpc_execute.sql` immediat
 3. `supabase/migrations/20261221010000_week_stats.sql` adds `week_stats` (weekly counts, no titles), the `rollup_week_stats()` function and a daily `pg_cron` job at 03:07 UTC that freezes each ended week. The first run fills in every past week. If `pg_cron` is not available, the job is skipped: run `select public.rollup_week_stats()` yourself, or Stats falls back to wrap-up totals.
 4. `supabase/migrations/20261221020000_beta_fixes.sql` keeps the tags on copies of a repeating task, stops one impossible date from ending everyone's weekly counts, erases the tags of deleted tasks, and tightens access.
 5. `supabase/migrations/20261221030000_limits.sql` limits what an account can store: real dates, and texts and lists of a sensible size. If it stops with "is violated by some row", the message names the rule that an existing row breaks. Fix that row and run it again.
+6. `supabase/migrations/20261227000000_task_estimate.sql` adds `tasks.estimate_minutes` and keeps the estimate on copies of a repeating task. Without it tasks still save, but setting a length fails.
 
 **Also required for the privacy policy:** apply `supabase/migrations/20261217010000_purge_deleted_tasks.sql`. It erases deleted tasks within 30 days, through a daily `pg_cron` job.
 

@@ -1,6 +1,7 @@
 /** Shown in the shortcuts dialog and on the Features page. */
 export const SHORTCUTS: [label: string, keys: string][] = [
   ['Add a task', 'N or Cmd/Ctrl + K'],
+  ['Set the length as you add', '=0.5h or =45m'],
   ['Open or close the backlog', 'B'],
   ['Find in the backlog', '/'],
   ['Go to today', 'T'],
