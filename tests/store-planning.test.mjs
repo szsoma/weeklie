@@ -161,7 +161,7 @@ test('moving the first task of a series does not bring back its old day', async 
 // between tests and holds 3 tasks a day.
 test('duplicating a task adds an open copy right below it, and Undo takes it back', async () => {
   const date = day(40)
-  const first = await add('draft hero copy', date, { note: 'two options', due_time: '10:00', color: '#f00', tags: ['acme'] })
+  const first = await add('draft hero copy', date, { note: 'two options', due_time: '10:00', color: '#f00', tags: ['acme'], estimate_minutes: 45 })
   const second = await add('send to client', date)
   await state().toggleDone(first.id)
 
@@ -170,7 +170,7 @@ test('duplicating a task adds an open copy right below it, and Undo takes it bac
   assert.equal(copy.title, 'draft hero copy')
   assert.equal(copy.done, false)
   assert.equal(copy.rolled_over_count, 0)
-  assert.deepEqual([copy.note, copy.due_time, copy.color, copy.tags], ['two options', '10:00', '#f00', ['acme']])
+  assert.deepEqual([copy.note, copy.due_time, copy.color, copy.tags, copy.estimate_minutes], ['two options', '10:00', '#f00', ['acme'], 45])
   assert.ok(copy.order > find(first.id).order && copy.order < find(second.id).order)
   assert.equal(saved(copy.id).title, 'draft hero copy')
   assert.equal(state().toast.message, 'Task duplicated')

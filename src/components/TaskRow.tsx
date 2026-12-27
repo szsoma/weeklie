@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useTaskSeries } from '../hooks/useTaskSeries'
+import { formatEstimate } from '../lib/estimate'
 import { formatRecurrenceShort } from '../lib/habits'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
 import { findNeighborRow, focusNeighborColumn, focusTaskRow, focusTaskTitle } from '../lib/keyboard'
@@ -197,15 +198,22 @@ export default function TaskRow({ task, inlineDetails, dense = false }: Props) {
             onClick={() => setOpenTask(isOpen ? null : task.id)}
             className={`grid min-w-0 gap-0.5 text-left ${dense ? 'py-2.5 pr-2.5' : 'py-3.5 pr-4'}`}
           >
-            <span
-              className={`min-w-0 leading-snug font-medium wrap-anywhere transition-colors ${dense ? 'text-[14px]' : 'text-[16px]'} ${
-                task.done ? 'text-faint line-through decoration-1' : 'text-ink'
-              }`}
-            >
-              {isImportant(task) && (
-                <span title="Important" className="mr-2 inline-block size-2 rounded-full bg-warn align-middle" />
-              )}
-              {task.title}
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span
+                className={`min-w-0 flex-1 leading-snug font-medium wrap-anywhere transition-colors ${dense ? 'text-[14px]' : 'text-[16px]'} ${
+                  task.done ? 'text-faint line-through decoration-1' : 'text-ink'
+                }`}
+              >
+                {isImportant(task) && (
+                  <span title="Important" className="mr-2 inline-block size-2 rounded-full bg-warn align-middle" />
+                )}
+                {task.title}
+              </span>
+              {task.estimate_minutes ? (
+                <span title="Estimated length" className="shrink-0 text-[12px] text-ink tabular-nums opacity-50">
+                  {formatEstimate(task.estimate_minutes)}
+                </span>
+              ) : null}
             </span>
             {(task.due_time || series || moves > 0 || tags.length > 0) && (
               <span className="flex flex-wrap items-center gap-x-2.5 text-[13px] text-muted">

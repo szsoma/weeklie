@@ -140,6 +140,7 @@ export function isUntouchedCopy(copy: Task, first: Task, dateKey: string): boole
     && copy.note === first.note
     && copy.color === first.color
     && copy.due_time === first.due_time
+    && (copy.estimate_minutes ?? null) === (first.estimate_minutes ?? null)
     && formatTags(taskTags(copy)) === formatTags(taskTags(first))
 }
 

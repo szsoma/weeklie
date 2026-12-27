@@ -52,6 +52,13 @@ alter table public.tasks
   add column if not exists tags text[] not null default '{}';
 create index if not exists tasks_user_tags_idx on public.tasks using gin (tags);
 
+-- How long a task should take, see migrations/20261227000000_task_estimate.sql.
+alter table public.tasks
+  add column if not exists estimate_minutes integer;
+alter table public.tasks
+  drop constraint if exists tasks_estimate_valid,
+  add constraint tasks_estimate_valid check (estimate_minutes between 1 and 1440);
+
 create table if not exists public.task_events (
   id text primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -347,10 +354,10 @@ begin
   end if;
 
   insert into public.tasks (
-    id, title, date, done, color, recurrence, note, due_time, tags, "order", planned_date
+    id, title, date, done, color, recurrence, note, due_time, tags, estimate_minutes, "order", planned_date
   ) values (
     p_task_id, base_task.title, p_for_date, false, base_task.color, null,
-    base_task.note, base_task.due_time, base_task.tags,
+    base_task.note, base_task.due_time, base_task.tags, base_task.estimate_minutes,
     coalesce((
       select max("order") + 1 from public.tasks
       where user_id = auth.uid() and date = p_for_date and deleted_at is null
@@ -470,9 +477,10 @@ begin
   -- app would create that copy again, and deleting a repeat's first task would
   -- delete the whole repeat.
   update public.tasks t
-    set title = '', note = null, due_time = null, tags = '{}'
+    set title = '', note = null, due_time = null, tags = '{}', estimate_minutes = null
     where t.deleted_at < now() - interval '29 days'
-      and (t.title <> '' or t.note is not null or t.due_time is not null or t.tags <> '{}')
+      and (t.title <> '' or t.note is not null or t.due_time is not null or t.tags <> '{}'
+        or t.estimate_minutes is not null)
       and (exists (select 1 from public.habit_instances i where i.task_id = t.id)
         or exists (select 1 from public.habit_templates h where h.task_id = t.id));
 

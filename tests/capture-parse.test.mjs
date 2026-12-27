@@ -152,3 +152,44 @@ test('the bar saves the mark and the note, and shows both before saving', async 
   // A word being typed is never marked twice (overlapping marks break the input).
   assert.match(bar, /match\.start <= pending && pending < match\.end/)
 })
+
+test('"=" sets the length anywhere in the text', () => {
+  const length = (text, overrides) => {
+    const { title, estimate, dueTime } = parse(text, overrides)
+    return [title, estimate, dueTime]
+  }
+  assert.deepEqual(length('gym =0.5h'), ['gym', 30, null])
+  assert.deepEqual(length('=45m call Anna'), ['call Anna', 45, null])
+  assert.deepEqual(length('gym =1h fri 7am'), ['gym', 60, '07:00'])
+  assert.deepEqual(length('gym fri 7am =1h30'), ['gym', 90, '07:00'])
+  assert.deepEqual(length('gym =1h 30m 7am'), ['gym', 90, '07:00'])
+  assert.deepEqual(length('gym =1h 3pm'), ['gym', 60, '15:00'])
+  assert.deepEqual(length('gym =1:30'), ['gym', 90, null])
+  assert.deepEqual(length('gym =1H =2h'), ['gym', 120, null])
+  assert.equal(parse('gym =1h every mon').repeat, 'every mon')
+  assert.equal(parse('gym fri =1h').date, '2026-12-18')
+
+  const text = 'gym =1h 30m // not =2h'
+  const read = parse(text)
+  assert.deepEqual([read.title, read.estimate, read.note], ['gym', 90, 'not =2h'])
+  assert.ok(read.matches.some(({ start, end }) => text.slice(start, end) === '=1h 30m'))
+})
+
+test('a "=" that is not a length stays in the title', () => {
+  for (const text of ['a = b', 'x=1h', 'check =sum', 'gym =25h', 'gym =0', '=1h', 'gym ==1h']) {
+    const { title, estimate, matches } = parse(text)
+    assert.deepEqual([title, estimate, matches], [text, null, []])
+  }
+  const kept = parse('gym =1h', { ignored: new Set(['=1h']) })
+  assert.deepEqual([kept.title, kept.estimate], ['gym =1h', null])
+})
+
+test('the bar saves the length, from typed and pasted text, and the help lists it', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const src = (path) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8')
+  const bar = await src('components/CaptureBar.tsx')
+  assert.match(bar, /estimate_minutes: read\.estimate/)
+  assert.match(bar, /estimate_minutes: estimate/)
+  assert.match(await src('lib/shortcuts.ts'), /=0\.5h/)
+  assert.match(await src('components/FeaturesScreen.tsx'), /=0\.5h/)
+})

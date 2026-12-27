@@ -5,6 +5,7 @@ import { useTaskSeries } from '../hooks/useTaskSeries'
 import { useToday } from '../hooks/useToday'
 import { isAppleDevice, sendTaskToAppleReminders } from '../lib/apple-reminders'
 import { dayLabel } from '../lib/day-label'
+import { formatEstimate, parseEstimate } from '../lib/estimate'
 import { IMPORTANT_COLOR, isImportant } from '../lib/important'
 import { formatTags, parseTagList, taskTags } from '../lib/tags'
 import { createEditGate, resolveTitleCommit } from '../lib/inline-edit'
@@ -23,6 +24,7 @@ const TIME_CHOICES = [
   { time: '12:00', label: '12:00' },
   { time: '17:00', label: '17:00' },
 ]
+const LENGTH_CHOICES = [null, 15, 30, 60, 120]
 const TITLE_MAX_LENGTH = 500
 const NOTE_MAX_LENGTH = 2000
 
@@ -83,6 +85,46 @@ export function TitleField({ task, className = '' }: { task: Task; className?: s
   )
 }
 
+/** Any length that is not among the chips, typed as "45m" or "1h 30m". */
+function LengthField({ value, onPick }: { value: number | null; onPick: (minutes: number | null) => void }) {
+  const saved = value === null ? '' : formatEstimate(value)
+  /** What is being typed; null when the field shows the saved length. */
+  const [draft, setDraft] = useState<string | null>(null)
+  const showToast = useStore((s) => s.showToast)
+
+  const save = () => {
+    if (draft === null) return
+    setDraft(null)
+    const text = draft.trim()
+    if (text === saved) return
+    const minutes = parseEstimate(text)
+    if (text && minutes === null) showToast('Type a length like 45m or 1h 30m, up to 24h')
+    else onPick(minutes)
+  }
+
+  return (
+    <input
+      value={draft ?? saved}
+      placeholder="Other"
+      aria-label="Another length, like 45m or 1h 30m"
+      name="task-length"
+      autoComplete="off"
+      maxLength={20}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={save}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          save()
+        } else if (event.key === 'Escape') {
+          setDraft(null)
+        }
+      }}
+      className={`chip w-24 text-center tabular-nums placeholder:text-muted ${saved && draft === null ? 'chip-solid' : ''}`}
+    />
+  )
+}
+
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="grid gap-1.5">
@@ -125,6 +167,11 @@ export default function TaskDetails({ task, inline }: Props) {
   const isLaterOccurrence = series !== undefined && series.task_id !== task.id
   const baseDate = task.date ? parseDateKey(task.date) : getWeekStart(new Date())
   const customTime = TIME_CHOICES.some((choice) => choice.time === task.due_time) ? '' : task.due_time ?? ''
+
+  const estimate = task.estimate_minutes ?? null
+  const pickLength = (minutes: number | null) => {
+    if (minutes !== estimate) void updateTask(task.id, { estimate_minutes: minutes })
+  }
 
   const saveNote = () => {
     if (!noteGate.close()) return
@@ -228,6 +275,23 @@ export default function TaskDetails({ task, inline }: Props) {
         {task.due_time && task.date === null && (
           <p className="text-[13px] text-muted">The reminder starts once the task has a day.</p>
         )}
+      </Section>
+
+      <Section label="Length">
+        <div className="flex flex-wrap gap-1.5">
+          {LENGTH_CHOICES.map((minutes) => (
+            <button
+              key={minutes ?? 'none'}
+              type="button"
+              aria-pressed={estimate === minutes}
+              onClick={() => pickLength(minutes)}
+              className="chip tabular-nums"
+            >
+              {minutes === null ? 'None' : formatEstimate(minutes)}
+            </button>
+          ))}
+          <LengthField value={LENGTH_CHOICES.includes(estimate) ? null : estimate} onPick={pickLength} />
+        </div>
       </Section>
 
       <Section label="Tags">

@@ -75,7 +75,7 @@ const FOLD_DELAY_MS = 1000
 
 type AddTaskOptions = Partial<Pick<
   Task,
-  'color' | 'note' | 'due_time' | 'planned_date' | 'order'
+  'color' | 'note' | 'due_time' | 'estimate_minutes' | 'planned_date' | 'order'
 >> & {
   silent?: boolean;
   tags?: string[];
@@ -530,6 +530,8 @@ export const useStore = create<State & Actions>((set, get) => ({
       // Sent only when there are tags, so adding plain tasks keeps working on a
       // database without the column (see 20261221000000_task_tags.sql).
       ...(options.tags?.length ? { tags: options.tags } : {}),
+      // The same for estimates (see 20261227000000_task_estimate.sql).
+      ...(options.estimate_minutes ? { estimate_minutes: options.estimate_minutes } : {}),
     }
     // optimistic insert; revert on error
     set({ tasks: [...tasks, task] })
@@ -559,6 +561,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       note: task.note,
       due_time: task.due_time,
       tags: task.tags ?? undefined,
+      estimate_minutes: task.estimate_minutes,
       order: getOrderAfter(tasks, task),
     })
     if (!copy) {

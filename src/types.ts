@@ -7,6 +7,7 @@ export type Task = {
   color: string | null; // "red" means important; older colors are kept but not shown
   note: string | null;
   due_time: string | null;
+  estimate_minutes?: number | null; // expected length; missing on rows saved before estimates
   order: number;
   created_at: string;
   updated_at: string;

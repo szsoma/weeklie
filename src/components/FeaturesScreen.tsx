@@ -27,6 +27,10 @@ const groups: FeatureGroup[] = [
         desc: "Add #words to group tasks: “homepage hero #acme”. Open a task and press its tag, or type /tag acme, to see only those tasks.",
       },
       {
+        name: "Length",
+        desc: "Add = and how long a task should take, anywhere in the text: “gym =0.5h”, “write report =1h30”, “call Anna =15m”. The length shows at the right of the task. Change it under Length in the task's details.",
+      },
+      {
         name: "Repeats as you type",
         desc: "End a task with “every weekday”, “every mon wed” or “every month” to repeat it.",
       },
@@ -82,7 +86,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "Task details",
-        desc: "Open a task to change its note, day, time or repeat, to mark it important, or to duplicate it. On a selected task, E renames it and D duplicates it.",
+        desc: "Open a task to change its note, day, time, length or repeat, to mark it important, or to duplicate it. On a selected task, E renames it and D duplicates it.",
       },
       {
         name: "Reminders",
