@@ -7,7 +7,7 @@ type Options = {
 }
 
 /**
- * Unfinished tasks from before today, waiting for a decision.
+ * Unfinished tasks from before today, for Plan mode and wrap-up to ask about.
  *
  * Repeating tasks are left out: the app already creates their next occurrence,
  * so asking about a missed one would only invite duplicates. Until we know

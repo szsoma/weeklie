@@ -12,7 +12,6 @@ import BacklogPopover from './BacklogPopover'
 import CaptureBar from './CaptureBar'
 import DayEvents from './DayEvents'
 import { PlusIcon } from './icons'
-import OpenEarlier from './OpenEarlier'
 import TaskList from './TaskList'
 import TaskPanel from './TaskPanel'
 
@@ -43,14 +42,13 @@ export default function WeekBoard() {
   )
 }
 
-function emptyText({ isToday, done, openEarlier }: DaySection): string | undefined {
+function emptyText({ isToday, done }: DaySection): string | undefined {
   if (!isToday) return undefined
-  if (done.length > 0) return 'Nothing left for today.'
-  return openEarlier.length > 0 ? undefined : 'Nothing planned for today.'
+  return done.length > 0 ? 'Nothing left for today.' : 'Nothing planned for today.'
 }
 
 function DayColumn({ section, events }: { section: DaySection; events: CalendarEvent[] | undefined }) {
-  const { dateKey, isToday, isPast, open, done, openEarlier } = section
+  const { dateKey, isToday, isPast, open, done } = section
   const setFocusedColumn = useStore((s) => s.setFocusedColumn)
   const { setNodeRef, isTarget } = useDayDrop(section)
   const date = parseDateKey(dateKey)
@@ -98,9 +96,6 @@ function DayColumn({ section, events }: { section: DaySection; events: CalendarE
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-3">
         <DayEvents events={events} className={`mb-1.5 px-2.5 ${isPast ? 'opacity-60' : ''}`} />
-        {openEarlier.length > 0 && (
-          <div className="mx-1 mb-2"><OpenEarlier tasks={openEarlier} inlineDetails={false} /></div>
-        )}
         <TaskList
           id={`day-${dateKey}`}
           open={open}

@@ -9,7 +9,7 @@ import { getNextWeekDate, getWrapUpOpen } from '../lib/wrap-up'
 import { useStore } from '../store'
 import type { WeekReview } from '../types'
 import { CloseIcon } from './icons'
-import { DecisionList } from './OpenEarlier'
+import DecisionList from './DecisionList'
 
 /** Ends a week: what got done, where the rest goes, and a short note. */
 export default function WrapUp() {
@@ -169,7 +169,7 @@ function WrapUpDialog() {
             <h3 className="font-semibold">Still open</h3>
             {stillOpen.length > 0 ? (
               <>
-                <p className="mb-1 text-[14px] text-muted">Anything you leave waits at the top of today.</p>
+                <p className="mb-1 text-[14px] text-muted">Anything you leave stays on its day.</p>
                 <DecisionList
                   tasks={stillOpen}
                   keepLabel="Next week"

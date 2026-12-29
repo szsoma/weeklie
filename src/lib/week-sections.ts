@@ -1,6 +1,5 @@
 import { formatDate, getWeekDays } from '../dates.ts'
 import type { Task } from '../types.ts'
-import { getOpenEarlier } from './open-earlier.ts'
 
 export type DaySection = {
   dateKey: string
@@ -9,15 +8,12 @@ export type DaySection = {
   /** Still to do, plus tasks checked off a moment ago that have not folded yet. */
   open: Task[]
   done: Task[]
-  /** Only filled for today. */
-  openEarlier: Task[]
 }
 
 type Options = {
   tasks: Task[]
   weekStart: Date
   todayKey: string
-  habitTaskIds: ReadonlySet<string> | null
   foldingIds: ReadonlySet<string>
 }
 
@@ -31,21 +27,23 @@ function split(tasks: Task[], foldingIds: ReadonlySet<string>) {
   }
 }
 
-/** What each day of the visible week shows. Every task appears exactly once. */
+/** What each day of the visible week shows. A task stays on its day, done or not. */
 export function buildWeekSections({
-  tasks, weekStart, todayKey, habitTaskIds, foldingIds,
+  tasks, weekStart, todayKey, foldingIds,
 }: Options): DaySection[] {
-  const keys = getWeekDays(weekStart).map(formatDate)
-  const openEarlier = keys.includes(todayKey) ? getOpenEarlier(tasks, { todayKey, habitTaskIds }) : []
-  const waiting = new Set(openEarlier.map(t => t.id))
-
-  return keys.map(dateKey => ({
+  return getWeekDays(weekStart).map(formatDate).map(dateKey => ({
     dateKey,
     isToday: dateKey === todayKey,
     isPast: dateKey < todayKey,
-    ...split(tasks.filter(t => t.date === dateKey && !waiting.has(t.id)), foldingIds),
-    openEarlier: dateKey === todayKey ? openEarlier : [],
+    ...split(tasks.filter(t => t.date === dateKey), foldingIds),
   }))
+}
+
+/** What the folded "Earlier this week" line says about its days. */
+export function earlierSummary(days: DaySection[]) {
+  const open = days.reduce((sum, day) => sum + day.open.length, 0)
+  const done = days.reduce((sum, day) => sum + day.done.length, 0)
+  return { hasOpen: open > 0, label: open > 0 ? `${open} open · ${done} done` : `${done} done` }
 }
 
 export function splitBacklog(tasks: Task[], foldingIds: ReadonlySet<string>) {

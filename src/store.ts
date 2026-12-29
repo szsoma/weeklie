@@ -737,7 +737,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       const habitTaskIds = await fetchHabitTaskIds()
       if (isCurrent() || get().habitTaskIds === null) set({ habitTaskIds })
     } catch (error) {
-      // Left as it was: unfinished tasks stay hidden until the next load.
+      // Left as it was: leftovers are not asked about until the next load.
       console.error('loadHabitTaskIds failed', error)
     }
   },

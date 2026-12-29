@@ -217,7 +217,7 @@ function SlippingRow({ task, todayKey }: { task: Task; todayKey: string }) {
   const plannable = task.date === null || task.date < todayKey
   const where = task.date === null
     ? 'In the backlog'
-    : task.date < todayKey ? 'Still open from earlier' : `On ${format(parseDateKey(task.date), 'EEE, MMM d')}`
+    : `On ${format(parseDateKey(task.date), 'EEE, MMM d')}`
 
   const planIt = () => {
     setStatsOpen(false)

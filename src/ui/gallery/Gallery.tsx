@@ -92,7 +92,7 @@ export default function Gallery() {
           <Heading level={3} size="display">Display · This week</Heading>
           <Heading level={3} size="title">Title · Week 51</Heading>
           <Heading level={3} size="section">Section · Wrap up the week</Heading>
-          <Heading level={3} size="subsection">Subsection · Still open from earlier</Heading>
+          <Heading level={3} size="subsection">Subsection · Earlier this week</Heading>
           <p className="text-[16px]">Body · Type a task in plain words, drag it to the day that suits.</p>
           <p className="text-[14px] text-muted">Secondary · 15–21 Dec</p>
           <SectionLabel>Section label</SectionLabel>

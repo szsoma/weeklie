@@ -16,7 +16,7 @@ test('accounts print the visible week on an A4 landscape sheet; the demo asks to
 test('the sheet shows the same tasks as the screen', () => {
   const sheet = read('components/PrintWeek.tsx')
   assert.match(sheet, /useWeekSections\(\)/)
-  assert.match(sheet, /\[\.\.\.openEarlier, \.\.\.open, \.\.\.done\]/)
+  assert.match(sheet, /\[\.\.\.open, \.\.\.done\]/)
 })
 
 test('the sheet stays on one page: sized by its width, shrunk before printing', () => {
