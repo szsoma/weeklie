@@ -21,13 +21,13 @@ const nowIso = () => new Date().toISOString()
 
 function seed(): Db {
   // Days are capped at Sunday so every sample is in the visible week, except
-  // yesterday's, which shows how unfinished tasks wait for a decision.
+  // yesterday's, which shows that an unfinished task stays on its day.
   const today = startOfDay(new Date())
   const sunday = addDays(startOfWeek(today, { weekStartsOn: 1 }), 6)
   const daysLeft = differenceInCalendarDays(sunday, today)
   const day = (n: number) => format(addDays(today, Math.min(n, daysLeft)), 'yyyy-MM-dd')
   const samples: Row[] = [
-    { title: 'Unfinished yesterday: move it, park it or drop it', date: day(-1) },
+    { title: 'Unfinished yesterday: it stays here until you tick it', date: day(-1) },
     { title: 'Welcome to Weekly, this is a demo', date: day(0), done: true },
     { title: 'Click a task to change its day, time, length or note', date: day(0), color: 'red' },
     { title: 'Drag a task to another day', date: day(0), note: 'On a computer: select it and press 1 to 7 for Monday to Sunday, E to rename, D to duplicate. Press ? for every shortcut.' },
@@ -52,7 +52,7 @@ const HISTORY_DAYS = [1, 2, 0, 3, 1, 4, 2, 5, 1, 2, 6, 3]
 
 /**
  * Ten finished weeks before this one, so Stats has something to show: done
- * tasks in past weeks (never open ones, which would wait in "Still open"),
+ * tasks in past weeks (never open ones, which Plan mode would ask about),
  * "Renew passport" carried three times, and a few finished wrap-ups.
  */
 function sampleHistory(today: Date, tasks: Row[]): Pick<Db, 'tasks' | 'task_events' | 'week_reviews'> {

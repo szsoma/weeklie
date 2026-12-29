@@ -18,17 +18,17 @@ A calm planner for one week at a time. Type a task in plain words, give the week
 - **Slash commands**: `/` at the start of the bar lists commands: `/this week`, `/next week`, `/last week`, `/backlog`, `/plan`, `/wrap up`, `/stats`, `/print`, `/focus <text>`, `/tag <name>`, `/shortcuts`. Arrows choose, Tab completes, Enter runs. A leading space adds the text as a task instead.
 
 **Day to day**
-- **Still open from earlier**: unfinished tasks wait at the top of today until you choose **Today**, **Backlog** or **×**. Nothing moves by itself. Missed repeating tasks stay on their own day.
+- **Unfinished tasks stay put**: a task you don't tick stays on its day, and you can tick it later. Nothing moves by itself. On a phone, **Earlier this week** unfolds while something in it is unfinished.
 - **Task details**: note, day, time, repeat, important, duplicate and delete, beside the task on the board and in place on the phone.
 - **Important**: one mark instead of colors. It is stored as `color = 'red'`; other colors from older versions are kept in the database but not shown.
 - **Repeating tasks**: daily, weekdays, weekends, weekly, every two weeks, monthly, yearly or custom; each week gets its own copies.
-- **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task still waiting from an earlier day does not remind until you move it to today.
+- **Reminders**: a task with a time sends a browser notification on its day, with a **Mark done** action. A task left on an earlier day does not remind until you move it to today.
 - **Print week**: prints the week you are viewing from the menu, as one A4 landscape page with a checkbox for every task. Busy weeks print in smaller text.
 
 **Starting the week**
 - **Week focus**: one line under the week's title for what matters most, stored in `week_reviews.intention`. Click it to change it, or use `/focus`.
 
-- **Plan mode**: goes through the tasks still open from earlier days, then the backlog, one at a time: `1`–`7` sends it to a day, `B` keeps it in the backlog, `S` skips, `X` lets it go (with Undo). Opens with `P`, the **Plan** button, `/plan`, or **Save and plan next week** in wrap-up.
+- **Plan mode**: goes through the tasks left unfinished on earlier days, then the backlog, one at a time: `1`–`7` sends it to a day, `B` keeps it in the backlog, `S` skips, `X` lets it go (with Undo). Opens with `P`, the **Plan** button, `/plan`, or **Save and plan next week** in wrap-up.
 
 - **Your calendar**: paste a calendar's .ics link under **Show your calendar**. Events show read-only above each day's tasks. The link stays in this browser; `api/ics.ts` fetches the feed for signed-in users, because calendar providers don't allow browsers to fetch it directly (no CORS).
 
@@ -105,7 +105,7 @@ GitHub runs lint, every test and the build for each pull request (`.github/workf
 ```
 src/
 ├── components/      # UI: WeekBoard (desktop) and WeekFlow (phone), TaskRow,
-│                    #     TaskDetails, OpenEarlier, CaptureBar, BacklogPopover,
+│                    #     TaskDetails, DecisionList, CaptureBar, BacklogPopover,
 │                    #     WrapUp, WeekHeader, dialogs
 ├── ui/              # UI kit: Button, Field, Dialog, Popover, … (see src/ui/README.md;
 │                    #     gallery at /ui in dev)

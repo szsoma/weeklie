@@ -35,7 +35,7 @@
   --rule-strong: #c9ccd1;
   --accent: #0b7a5d; /* now, done or selected */
   --accent-soft: #e1f3ec;
-  --warn: #ad551a; /* important, or still open from earlier */
+  --warn: #ad551a; /* important, or a task that keeps slipping */
   --warn-soft: #fbf1e8;
   --danger: #b42318; /* deleting, errors */
   --danger-soft: #fdeeec;
@@ -76,7 +76,7 @@
   --rule-strong: #c9ccd1;
   --accent: #0b7a5d; /* now, done or selected */
   --accent-soft: #e1f3ec;
-  --warn: #ad551a; /* important, or still open from earlier */
+  --warn: #ad551a; /* important, or a task that keeps slipping */
   --warn-soft: #fbf1e8;
   --danger: #b42318; /* deleting, errors */
   --danger-soft: #fdeeec;

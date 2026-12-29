@@ -11,7 +11,7 @@ export function useDayDrop({ dateKey, isPast }: DaySection) {
   const thisWeekShown = formatDate(weekStart) === formatDate(getWeekStart(parseDateKey(useToday())))
   const { setNodeRef } = useDroppable({
     id: `day-${dateKey}`,
-    // A task dropped on a past day would go straight to "still open".
+    // Planning is for today and later: a day that has gone takes no new tasks.
     data: { date: dateKey, blocked: isPast && thisWeekShown },
   })
   const { active, over } = useDndContext()

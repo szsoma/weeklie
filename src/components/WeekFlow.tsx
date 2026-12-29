@@ -8,14 +8,13 @@ import { useToday } from '../hooks/useToday'
 import { useWeekSections } from '../hooks/useWeekSections'
 import { addTaskTo } from '../lib/navigation'
 import type { CalendarEvent } from '../lib/calendar-feed'
-import type { DaySection } from '../lib/week-sections'
+import { earlierSummary, type DaySection } from '../lib/week-sections'
 import { getWeekFocus } from '../lib/week-focus'
 import { useStore } from '../store'
 import BacklogList from './BacklogList'
 import CaptureBar from './CaptureBar'
 import DayEvents from './DayEvents'
 import { ChevronRightIcon } from './icons'
-import OpenEarlier from './OpenEarlier'
 import TaskList from './TaskList'
 
 /** Phone and tablet: one scrolling list for the week, today first. */
@@ -25,11 +24,14 @@ export default function WeekFlow() {
   const setWrapUpOpen = useStore((s) => s.setWrapUpOpen)
   const openPlan = useStore((s) => s.openPlan)
   const focus = useStore((s) => getWeekFocus(s.reviews, s.currentWeekStart))
-  const [earlierOpen, setEarlierOpen] = useState(false)
+  const [earlierOpen, setEarlierOpen] = useState<boolean | null>(null)
   const thisWeekShown = sections.some((day) => day.isToday)
   const earlier = thisWeekShown ? sections.filter((day) => day.isPast) : []
   const rest = sections.slice(earlier.length)
-  const earlierDone = earlier.reduce((sum, day) => sum + day.done.length, 0)
+  const summary = earlierSummary(earlier)
+  // Unfolds by itself for something unfinished, then stays as it is: ticking
+  // the last one off must not fold the day away under your finger.
+  if (earlierOpen === null && summary.hasOpen) setEarlierOpen(true)
 
   return (
     <>
@@ -49,13 +51,13 @@ export default function WeekFlow() {
           {earlier.length > 0 && (
             <button
               type="button"
-              aria-expanded={earlierOpen}
+              aria-expanded={earlierOpen === true}
               onClick={() => setEarlierOpen(!earlierOpen)}
               className="flex h-11 w-full items-center gap-2 px-1 text-[14px] text-muted"
             >
               <ChevronRightIcon className={`size-3.5 transition-transform ${earlierOpen ? 'rotate-90' : ''}`} />
               Earlier this week
-              <span className="ml-auto text-[13px] text-faint tabular-nums">{earlierDone} done</span>
+              <span className="ml-auto text-[13px] text-faint tabular-nums">{summary.label}</span>
             </button>
           )}
           {earlierOpen && earlier.map((day) => <Day key={day.dateKey} section={day} events={events.get(day.dateKey)} />)}
@@ -79,7 +81,7 @@ export default function WeekFlow() {
 }
 
 function Day({ section, events }: { section: DaySection; events: CalendarEvent[] | undefined }) {
-  const { dateKey, isToday, isPast, open, done, openEarlier } = section
+  const { dateKey, isToday, isPast, open, done } = section
   const setFocusedColumn = useStore((s) => s.setFocusedColumn)
   const todayKey = useToday()
   const { setNodeRef, isTarget } = useDayDrop(section)
@@ -136,15 +138,12 @@ function Day({ section, events }: { section: DaySection; events: CalendarEvent[]
         )}
       </header>
       <DayEvents events={events} className="mb-2.5 px-1" />
-      {openEarlier.length > 0 && (
-        <div className="mb-3"><OpenEarlier tasks={openEarlier} inlineDetails /></div>
-      )}
       <TaskList
         id={`day-${dateKey}`}
         open={open}
         done={done}
         showDone={isPast}
-        emptyText={!isToday ? undefined : done.length > 0 ? 'Nothing left for today.' : openEarlier.length > 0 ? undefined : 'Nothing planned for today.'}
+        emptyText={!isToday ? undefined : done.length > 0 ? 'Nothing left for today.' : 'Nothing planned for today.'}
         inlineDetails
       />
     </section>

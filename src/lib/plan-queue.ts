@@ -11,9 +11,9 @@ type Options = {
 }
 
 /**
- * What Plan mode asks about: leftovers first, in the same order as "Still
- * open from earlier", then the backlog in its own order. Repeating tasks are
- * left out, as they are from the leftovers.
+ * What Plan mode asks about: leftovers first, most moved first, then the
+ * backlog in its own order. Repeating tasks are left out, as they are from
+ * the leftovers.
  */
 export function buildPlanQueue(tasks: Task[], { todayKey, habitTaskIds, only }: Options): PlanItem[] {
   const live = tasks.filter((task) => !task.deleted_at && (!only || only.includes(task.id)))

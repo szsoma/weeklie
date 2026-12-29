@@ -79,7 +79,7 @@ function PlanDialog({ only }: { only?: string[] }) {
     if (!item || !canMoveTo(day, weekDays, todayKey)) return
     const { task, source } = item
     void act(
-      // A leftover keeps its first planned day and counts as moved, as from "Still open".
+      // A leftover keeps its first planned day and counts as moved, as in wrap-up.
       () => source === 'earlier'
         ? carryTasks([task.id], day)
         : moveTask(task.id, day, getEndOrderForDate(useStore.getState().tasks, day)),

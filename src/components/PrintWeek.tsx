@@ -15,8 +15,8 @@ function DayHeading({ dateKey }: { dateKey: string }) {
 }
 
 function DayTasks({ section }: { section: DaySection }) {
-  const { openEarlier, open, done, dateKey } = section
-  return [...openEarlier, ...open, ...done].map((task) => (
+  const { open, done } = section
+  return [...open, ...done].map((task) => (
     <div key={task.id} className="print-week-task">
       {/* Drawn as SVG: prints the same in every browser. */}
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden>
@@ -28,7 +28,6 @@ function DayTasks({ section }: { section: DaySection }) {
           {isImportant(task) && <strong className="print-week-important">! </strong>}
           {task.title}
         </div>
-        {task.date && task.date !== dateKey && <small>From {format(parseDateKey(task.date), 'EEE, MMM d')}</small>}
         {task.due_time && <small>{task.due_time}</small>}
         {task.note && <small>{task.note}</small>}
         {taskTags(task).length > 0 && <small>{taskTags(task).map((tag) => `#${tag}`).join(' ')}</small>}

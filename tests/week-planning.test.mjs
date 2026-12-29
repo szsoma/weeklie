@@ -6,7 +6,7 @@ import { dayLabel } from '../src/lib/day-label.ts'
 import { isImportant } from '../src/lib/important.ts'
 import { getOpenEarlier } from '../src/lib/open-earlier.ts'
 import { getEndOrderForDate } from '../src/lib/reorder.ts'
-import { buildWeekSections, splitBacklog } from '../src/lib/week-sections.ts'
+import { buildWeekSections, earlierSummary, splitBacklog } from '../src/lib/week-sections.ts'
 import { getNextWeekDate, getWrapUpOpen } from '../src/lib/wrap-up.ts'
 
 const TODAY = '2026-12-15'
@@ -35,27 +35,34 @@ test('nothing waits until it is known which tasks repeat', () => {
   assert.deepEqual(getOpenEarlier([task('mon', '2026-12-14')], { todayKey: TODAY, habitTaskIds: null }), [])
 })
 
-test('every task is shown exactly once in the current week', () => {
+test('unfinished tasks stay on the day they were planned for', () => {
   const tasks = [
     task('waiting', '2026-12-14'),
-    task('missed-habit', '2026-12-14', { order: 2 }),
     task('today', TODAY),
     task('sunday', '2026-12-20'),
   ]
-  for (const habitTaskIds of [new Set(['missed-habit']), null]) {
-    const days = sections(tasks, { habitTaskIds })
-    const shown = days.flatMap(d => [...ids(d.openEarlier), ...ids(d.open), ...ids(d.done)])
-    assert.deepEqual(shown.slice().sort(), ids(tasks).sort())
-  }
-  const [monday, tuesday] = sections(tasks, { habitTaskIds: new Set(['missed-habit']) })
-  assert.deepEqual(ids(monday.open), ['missed-habit'])
-  assert.deepEqual(ids(tuesday.openEarlier), ['waiting'])
+  const days = sections(tasks)
+  assert.deepEqual(ids(days[0].open), ['waiting'])
+  assert.deepEqual(ids(days[1].open), ['today'])
+  const shown = days.flatMap(d => [...ids(d.open), ...ids(d.done)])
+  assert.deepEqual(shown.slice().sort(), ids(tasks).sort())
 })
 
-test('a past week shows its own unfinished tasks and no waiting group', () => {
+test('a past week shows its own unfinished tasks', () => {
   const days = sections([task('old', '2026-12-09')], { weekStart: new Date(2026, 11, 7) })
   assert.deepEqual(ids(days[2].open), ['old'])
-  assert.ok(days.every(d => d.openEarlier.length === 0 && !d.isToday && d.isPast))
+  assert.ok(days.every(d => !d.isToday && d.isPast))
+})
+
+test('the folded earlier days say what is still open', () => {
+  const monday = tasks => sections(tasks).filter(d => d.isPast)
+  assert.deepEqual(
+    earlierSummary(monday([task('a', '2026-12-14'), task('b', '2026-12-14', { done: true })])),
+    { hasOpen: true, label: '1 open · 1 done' })
+  assert.deepEqual(
+    earlierSummary(monday([task('b', '2026-12-14', { done: true })])),
+    { hasOpen: false, label: '1 done' })
+  assert.deepEqual(earlierSummary([]), { hasOpen: false, label: '0 done' })
 })
 
 test('a task just checked off stays in place until it folds', () => {
@@ -68,7 +75,7 @@ test('a task just checked off stays in place until it folds', () => {
 test('an empty week has seven empty days', () => {
   const days = sections([])
   assert.equal(days.length, 7)
-  assert.ok(days.every(d => d.open.length + d.done.length + d.openEarlier.length === 0))
+  assert.ok(days.every(d => d.open.length + d.done.length === 0))
 })
 
 test('the backlog splits into open and done by order', () => {

@@ -61,7 +61,7 @@ const groups: FeatureGroup[] = [
       },
       {
         name: "The whole week at once",
-        desc: "On a computer, every day is on one screen. On a phone, the week is one list that starts with today.",
+        desc: "On a computer, every day is on one screen. On a phone, the week is one list: today, with earlier days above it while something there is unticked.",
       },
       {
         name: "Drag and drop",
@@ -81,8 +81,8 @@ const groups: FeatureGroup[] = [
     title: "Day to day",
     items: [
       {
-        name: "Still open from earlier",
-        desc: "Unfinished tasks wait at the top of today until you decide: today, backlog or delete. Nothing moves by itself. Missed repeating tasks stay on their day.",
+        name: "Unfinished tasks stay put",
+        desc: "A task you don't tick stays on the day you planned it, and you can tick it later. Nothing moves by itself. Plan mode and wrap-up ask where leftovers should go.",
       },
       {
         name: "Task details",
